@@ -1,9 +1,9 @@
 import { showCompany as cleanCompany } from "@/lib/tidy";
 import Link from "next/link";
-import { placeOf, type PublicRole } from "@/lib/publicRoles";
+import { placeIn, type PublicRole } from "@/lib/publicRoles";
 
 /** A plain list of open roles, each linking to its own page. */
-export function PublicRoleList({ roles, showCompany = true }: { roles: PublicRole[]; showCompany?: boolean }) {
+export function PublicRoleList({ roles, showCompany = true, city }: { roles: PublicRole[]; showCompany?: boolean; city?: string }) {
   return (
     <ul className="mt-4 divide-y divide-line border-y border-line">
       {roles.map((j) => (
@@ -12,7 +12,7 @@ export function PublicRoleList({ roles, showCompany = true }: { roles: PublicRol
             <span className="font-medium">
               {j.title} {showCompany && <span className="font-normal text-ink-2">at {cleanCompany(j.company)}</span>}
             </span>
-            <span className="text-sm text-ink-3">{placeOf(j)}</span>
+            <span className="text-sm text-ink-3">{placeIn(j, city)}</span>
           </Link>
         </li>
       ))}

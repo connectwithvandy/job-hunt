@@ -1,6 +1,6 @@
 import { CITIES, FAMILIES, type Family } from "../../convex/lib/publicRole";
 import { LEGAL } from "./legal";
-import { placeOf, rolesInCity, type PublicRole } from "./publicRoles";
+import { placeIn, rolesInCity, type PublicRole } from "./publicRoles";
 
 // Open sales roles for AI tools: /api/jobs (for /openapi.json readers) and the Claude connector at /mcp (28 Nov 2026).
 // Read from the same 6-hour copies the city pages use, so a question here doesn't read the database again.
@@ -28,19 +28,10 @@ const cityOf = (city: string) => {
   return CITIES.find((x) => x.slug === c || x.words.test(c) || x.name.toLowerCase() === c);
 };
 
-/**
- * A role listed in several cities shows the one asked for: a "New Delhi; Bengaluru" role found in a Bengaluru search
- * read "New Delhi" (28 Nov), since placeOf shows the first city only.
- */
-const placeIn = (r: PublicRole, city?: (typeof CITIES)[number]) => {
-  const here = city && city.slug !== "remote" ? r.location.split(/[;|]/).map((p) => p.trim()).find((p) => city.words.test(p)) : undefined;
-  return here ? placeOf({ ...r, location: here }) : placeOf(r);
-};
-
 const shape = (r: PublicRole, city?: (typeof CITIES)[number]) => ({
   title: r.title,
   company: r.company,
-  place: placeIn(r, city),
+  place: placeIn(r, city?.slug),
   type: FAMILIES[r.family as Family] ?? FAMILIES.other,
   posted: r.postedAt?.slice(0, 10) ?? null,
   link: `${LEGAL.site}${r.href}`,

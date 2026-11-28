@@ -82,7 +82,7 @@ export default async function CityPage({ params }: { params: Promise<{ city: str
           <h2 className="display text-2xl">
             {FAMILIES[g.family]} jobs {city.slug === "remote" ? "(remote)" : `in ${city.name}`} ({g.roles.length})
           </h2>
-          <PublicRoleList roles={g.roles.slice(0, PER_GROUP)} />
+          <PublicRoleList roles={g.roles.slice(0, PER_GROUP)} city={city.slug} />
           {g.roles.length > PER_GROUP && <p className="mt-2 text-sm text-ink-3">And {g.roles.length - PER_GROUP} more. JobPipe shows them all, scored against your CV.</p>}
         </section>
       ))}

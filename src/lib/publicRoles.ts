@@ -34,6 +34,16 @@ export const rolesInCity = (city: string) =>
     .catch(() => [] as PublicRole[]);
 export const rolesAtCompany = (companySlug: string) => cachedQuery<PublicRole[]>("publicRoles:atCompany", { companySlug }).then(onceEach).catch(() => [] as PublicRole[]);
 
+/**
+ * The place, showing the city asked for when a role is listed in several: a "New Delhi; Bengaluru" role on the
+ * Bengaluru page read "New Delhi" (28 Nov), since placeOf shows the first city only.
+ */
+export const placeIn = (r: { location: string; workSetting?: string }, citySlug?: string) => {
+  const city = CITIES.find((c) => c.slug === citySlug && c.slug !== "remote");
+  const here = city ? r.location.split(/[;|]/).map((p) => p.trim()).find((p) => city.words.test(p)) : undefined;
+  return here ? placeOf({ ...r, location: here }) : placeOf(r);
+};
+
 /** "Bengaluru · hybrid": the place written one way ("India - Bangalore" and "Bangalore, India" both read "Bengaluru"). */
 export const placeOf = (r: { location: string; workSetting?: string }) => {
   const raw = r.location.split(";")[0].trim();
