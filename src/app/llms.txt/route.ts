@@ -31,6 +31,7 @@ ${CITIES.map((c) => `- [${c.slug === "remote" ? "Remote sales jobs for India" : 
 - [Privacy policy](${LEGAL.site}/privacy)
 - [Terms](${LEGAL.site}/terms)
 - [Contact](${LEGAL.site}/contact): ${LEGAL.email}
+- [Use JobPipe in Claude (MCP connector: ${LEGAL.site}/mcp)](${LEGAL.site}/claude)
 - [JobPipe on LinkedIn](${LEGAL.linkedin})
 - [Source code](https://github.com/connectwithvandy/job-hunt)
 `;

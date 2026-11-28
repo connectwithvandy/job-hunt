@@ -85,6 +85,12 @@ export default function Privacy() {
         applications, and sending you service emails (your welcome email, sign-in codes, and the morning summary if you turn it on). We don&apos;t sell
         your information, use it for advertising, or use it to train AI models.
       </p>
+      <h2 className="display text-xl text-ink">The JobPipe connector for Claude and other AI tools</h2>
+      <p>
+        The connector at {LEGAL.site}/mcp, and the job feed at {LEGAL.site}/api/jobs, need no account. They receive only the search an AI tool sends:
+        a role, a city or a company. They don&apos;t receive your name, email, CV or conversation, and we don&apos;t store the searches. Our hosting
+        provider keeps short-lived technical request logs, as it does for every page on this site. Nothing from the connector is shared with anyone else.
+      </p>
       <h2 className="display text-xl text-ink">Who we share it with</h2>
       <p>
         Only these service providers, and only to run the features above: Convex (database and servers), Vercel (website hosting, and counting page visits without cookies or anything that identifies you), Anthropic (Claude AI,
