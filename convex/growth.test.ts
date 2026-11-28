@@ -64,6 +64,7 @@ test("jobs sort into SDRs, AEs and sales managers", () => {
   expect(postGroup("Senior Business Development Representative")).toBe("sdr");
   expect(postGroup("Inside Sales Executive")).toBe("sdr");
   expect(postGroup("Enterprise Account Executive")).toBe("ae");
+  expect(postGroup("Senior Account Executive - Inside Sales")).toBe("ae");
   expect(postGroup("Sales Manager")).toBe("manager");
   expect(postGroup("SDR Team Lead")).toBe("manager");
   expect(postGroup("Business Development Manager")).toBe("manager");

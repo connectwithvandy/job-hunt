@@ -64,6 +64,8 @@ export function postGroup(title: string): "sdr" | "ae" | "manager" | "am" | null
   // Account managers (added 21 Nov 2026): checked before sales managers, since the title also says "manager".
   if (/\b(account manager|kam)\b/i.test(title)) return "am";
   if (/\b(manager|head|director|vp|vice president|lead)\b/i.test(title)) return /\b(sales|sdr|bdr|business development|revenue)\b/i.test(title) ? "manager" : null;
+  // "Senior Account Executive - Inside Sales" closes deals: an AE, though "inside sales" alone reads as SDR work (28 Nov).
+  if (/\baccount executive\b/i.test(title)) return "ae";
   if (/\b(sdr|bdr|bde|sales development|business development|inside sales|lead development|market development|account development|outbound sales)\b/i.test(title)) return "sdr";
   if (/\b(account executive|ae|sales executive)\b/i.test(title)) return "ae";
   return null;

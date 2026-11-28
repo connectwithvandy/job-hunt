@@ -28,10 +28,19 @@ const cityOf = (city: string) => {
   return CITIES.find((x) => x.slug === c || x.words.test(c) || x.name.toLowerCase() === c);
 };
 
-const shape = (r: PublicRole) => ({
+/**
+ * A role listed in several cities shows the one asked for: a "New Delhi; Bengaluru" role found in a Bengaluru search
+ * read "New Delhi" (28 Nov), since placeOf shows the first city only.
+ */
+const placeIn = (r: PublicRole, city?: (typeof CITIES)[number]) => {
+  const here = city && city.slug !== "remote" ? r.location.split(/[;|]/).map((p) => p.trim()).find((p) => city.words.test(p)) : undefined;
+  return here ? placeOf({ ...r, location: here }) : placeOf(r);
+};
+
+const shape = (r: PublicRole, city?: (typeof CITIES)[number]) => ({
   title: r.title,
   company: r.company,
-  place: placeOf(r),
+  place: placeIn(r, city),
   type: FAMILIES[r.family as Family] ?? FAMILIES.other,
   posted: r.postedAt?.slice(0, 10) ?? null,
   link: `${LEGAL.site}${r.href}`,
@@ -63,7 +72,7 @@ export async function findJobs(args: { role?: string; city?: string; company?: s
     .sort((a, b) => (Date.parse(b.postedAt ?? "") || 0) - (Date.parse(a.postedAt ?? "") || 0));
   return {
     total: roles.length,
-    jobs: roles.slice(0, MAX).map(shape),
+    jobs: roles.slice(0, MAX).map((r) => shape(r, city)),
     more: city ? `${LEGAL.site}/sales-jobs/in/${city.slug}` : `${LEGAL.site}/sales-jobs`,
     note: "From company careers pages, checked every morning. To get roles like these scored against your CV each day, sign up free at https://jobpipe.in",
   };
