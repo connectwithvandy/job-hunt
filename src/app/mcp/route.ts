@@ -13,7 +13,7 @@ const TOOLS = [
   {
     name: "find_sales_jobs",
     title: "Find sales jobs in India",
-    description: `Open B2B and SaaS sales jobs (SDR, BDR, Account Executive, account manager, pre-sales, sales manager and leader) in India and remote, from company careers pages, checked every morning. Newest first, up to 20. Cities: ${CITY_NAMES}. Each job has a link to its page on jobpipe.in; show it as given.`,
+    description: `Open B2B and SaaS sales jobs (SDR, BDR, Account Executive, account manager, pre-sales, sales manager and leader) in India and remote, from company careers pages, checked every morning. Newest first, up to 20. Cities: ${CITY_NAMES}. Each job has a link to its page on jobpipe.in.`,
     inputSchema: {
       type: "object",
       properties: {
@@ -67,7 +67,7 @@ async function answer(msg: Rpc) {
         protocolVersion: VERSIONS.includes(asked) ? asked : VERSIONS[0],
         capabilities: { tools: { listChanged: false } },
         serverInfo: { name: "jobpipe", title: "JobPipe", version: "1.0.0", websiteUrl: LEGAL.site },
-        instructions: "JobPipe finds open sales jobs in India and remote from company careers pages. Use find_sales_jobs for job searches and get_sales_pay_guide for SDR or Account Executive pay. Show job links exactly as given; never invent jobs or salaries.",
+        instructions: "JobPipe finds open sales jobs in India and remote from company careers pages. find_sales_jobs searches open roles; get_sales_pay_guide gives typical SDR and Account Executive pay.",
       });
     }
     case "ping":
