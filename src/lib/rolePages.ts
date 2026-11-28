@@ -10,8 +10,13 @@ export type RolePage = {
   seoTitle?: string;
   description: string; // 140-160 characters, for Google
   intro: string;
+  /**
+   * The short answer, as label and fact pairs, shown in a box under the title. Google's answer box and AI tools
+   * quote a page that states its facts plainly near the top. Only facts the page already says further down.
+   */
+  quick?: [string, string][];
   /** Explainer guides (not job lists) carry their own sections: a heading with text, a comparison table, or both. */
-  sections?: { heading: string; text?: string; table?: { head: string[]; rows: string[][] } }[];
+  sections?: { heading: string; text?: string; table?: { head: string[]; rows: string[][] }; links?: { href: string; label: string }[] }[];
   looksFor?: string[];
   /** Heading over the live roles, when "Open roles right now" would be unclear on an explainer. */
   jobsHeading?: string;
@@ -148,6 +153,13 @@ export const ROLE_PAGES: RolePage[] = [
     // Shown ~180 times a month at about spot 7 with almost no clicks (Search Console, Nov 2026): the range in the title gives a reason to click.
     seoTitle: "SDR & BDR Salary in India 2026: ₹10–22 LPA (Fixed + Variable)",
     jobsHeading: "SDR and BDR roles open right now",
+    quick: [
+      ["Total pay (OTE)", "About ₹10–22 lakh a year at SaaS companies, fixed plus variable"],
+      ["Variable paid on", "Meetings held or pipeline created, monthly or quarterly"],
+      ["Pays more", "Roles selling into the US, UK or Europe, and funded or global SaaS companies"],
+      ["Starts lower", "Fresher roles and roles selling only into India"],
+      ["Next step", "Account Executive, usually within one to two years: about ₹17–30 lakh a year"],
+    ],
     description: "SDRs and BDRs in India earn about ₹10–22 LPA in 2026. See the fixed vs variable split, why US-shift roles pay more, and SDR jobs open today.",
     intro:
       "SDRs and BDRs at SaaS companies in India typically earn ₹10–22 lakh a year in total pay (fixed plus variable), from what I have seen working in sales development. How much of that is fixed depends on the company. Freshers, and roles selling only into India, often start lower.",
@@ -183,6 +195,13 @@ export const ROLE_PAGES: RolePage[] = [
     // Shown ~130 times a month at about spot 6 with no clicks (Search Console, Nov 2026).
     seoTitle: "Account Executive Salary in India 2026: ₹17–30 LPA + OTE",
     jobsHeading: "Account Executive roles open right now",
+    quick: [
+      ["Total pay (OTE)", "About ₹17–30 lakh a year at SaaS companies, fixed plus commission"],
+      ["Commission paid on", "Revenue closed against quota, monthly or quarterly"],
+      ["Pays more", "Enterprise roles at large global software companies"],
+      ["Pays less", "SMB and India-only roles"],
+      ["Ask before you accept", "What share of AEs hit quota last year, and whether commission is capped"],
+    ],
     description: "Account Executives in India earn about ₹17–30 LPA in 2026. See OTE vs fixed pay, enterprise vs SMB pay, quota questions to ask, and AE jobs open today.",
     intro:
       "Account Executives (AEs) at SaaS companies in India typically earn ₹17–30 lakh a year in total pay (fixed plus variable), from what I have seen working in sales. How much of that is fixed depends on the company. Enterprise roles at large global software companies often pay more; SMB and India-only roles often pay less.",
@@ -235,6 +254,13 @@ export const ROLE_PAGES: RolePage[] = [
   {
     slug: "saas-sales-jobs-india",
     title: "SaaS, tech and B2B sales jobs in India",
+    // Shown ~90 times in two weeks at about spot 27 (Search Console, 14–27 Nov 2026): more depth and links to the city and pay pages.
+    quick: [
+      ["Entry role", "SDR or BDR: finds buyers and books meetings"],
+      ["Closing role", "Account Executive: runs deals to a signed contract"],
+      ["Pay", "SDRs about ₹10–22 lakh a year, Account Executives about ₹17–30 lakh, fixed plus variable"],
+      ["Most openings", "Bengaluru, then Gurugram, Mumbai, Pune and Hyderabad, plus remote"],
+    ],
     description: "SaaS, tech and B2B sales jobs in India and remote: SDR, Account Executive, pre-sales and account management roles at software companies, updated daily.",
     intro:
       "SaaS sales means selling software that customers pay for by subscription, usually to other businesses (B2B). The main roles are SDR or BDR (booking meetings), Account Executive (closing deals), Solutions Engineer (the technical side) and Account Manager (growing existing customers). Bengaluru has the most openings in India, followed by Gurugram, Mumbai, Pune and Hyderabad.",
@@ -254,6 +280,38 @@ export const ROLE_PAGES: RolePage[] = [
       {
         heading: "How SaaS sales differs from other sales",
         text: "Deals are recurring, so companies care about how long customers stay, not just the first sale. Sales is mostly inside sales, done over video calls. Teams are split by stage (SDR, AE, account management), and pay is usually fixed plus variable against a target.",
+      },
+      {
+        heading: "How to get a SaaS sales job",
+        text: "Most people start as an SDR or BDR, then move to Account Executive after hitting target for a year or two. Hiring managers look for numbers on your CV: targets you hit, meetings or deals you created, and the market you sold into. Apply soon after a role is posted, and apply to both SDR and BDR titles, since many companies use them for the same job.",
+        links: [
+          { href: "/sales-jobs/sdr-vs-bdr", label: "SDR vs BDR: what is the difference?" },
+          { href: "/sales-jobs/sales-resume", label: "How to write a sales CV" },
+          { href: "/sales-jobs/sdr-interview-questions", label: "SDR interview questions" },
+          { href: "/cv-review", label: "Free CV review for sales jobs" },
+        ],
+      },
+      {
+        heading: "What SaaS sales jobs pay",
+        text: "Offers are quoted as OTE, on-target earnings: fixed pay plus the variable you earn at 100% of target. SDRs are paid variable on meetings or pipeline; Account Executives on closed revenue. Roles selling into the US, UK or Europe usually pay more than India-only roles.",
+        links: [
+          { href: "/sales-jobs/sdr-salary-india", label: "SDR salary in India" },
+          { href: "/sales-jobs/account-executive-salary-india", label: "Account Executive salary in India" },
+          { href: "/tools/ote-calculator", label: "OTE calculator" },
+        ],
+      },
+      {
+        heading: "SaaS sales jobs by city",
+        text: "Open sales roles at software companies, grouped by where they are based. Each page is updated from company careers pages.",
+        links: [
+          { href: "/sales-jobs/in/bengaluru", label: "Sales jobs in Bengaluru" },
+          { href: "/sales-jobs/in/delhi-ncr", label: "Sales jobs in Delhi NCR and Gurugram" },
+          { href: "/sales-jobs/in/mumbai", label: "Sales jobs in Mumbai" },
+          { href: "/sales-jobs/in/pune", label: "Sales jobs in Pune" },
+          { href: "/sales-jobs/in/hyderabad", label: "Sales jobs in Hyderabad" },
+          { href: "/sales-jobs/in/chennai", label: "Sales jobs in Chennai" },
+          { href: "/sales-jobs/in/remote", label: "Remote sales jobs in India" },
+        ],
       },
     ],
     faq: [
@@ -516,4 +574,4 @@ export const ROLE_PAGES: RolePage[] = [
 ];
 
 /** When the guide text last changed. Shown on each guide and given to search engines; move it on when you edit a guide. */
-export const GUIDES_UPDATED = "2026-11-25";
+export const GUIDES_UPDATED = "2026-11-28";

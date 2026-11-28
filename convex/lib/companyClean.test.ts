@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { cleanCompany } from "./company";
+import { cleanCompany, junkCompany } from "./company";
+import { showCompany } from "../../src/lib/tidy";
 
 describe("cleanCompany", () => {
   it("unglues a careers-site id with the legal suffix", () => {
@@ -13,5 +14,17 @@ describe("cleanCompany", () => {
   it("keeps real names", () => {
     for (const n of ["Databricks", "PHONEPE LIMITED", "Weekday (YC W21)", "Edumilestones.com", "Unlimited", "Salesforce, Inc."]) expect(cleanCompany(n)).toBe(n);
     expect(cleanCompany("GoKwik GoKwik")).toBe("GoKwik");
+  });
+});
+
+describe("company names on public pages", () => {
+  it("drops a page heading posing as a company", () => {
+    expect(junkCompany("Best Omnichannel and Multichannel Retail Software Solutions")).toBe(true);
+    expect(junkCompany("Top Rated Sales Software")).toBe(true);
+    for (const n of ["Best Buy", "Topmate", "BestDoc Health", "Databricks"]) expect(junkCompany(n)).toBe(false);
+  });
+  it("shows the name without a board's tagline", () => {
+    expect(showCompany("Rewardsentives, Payouts, Perks, Loyalty & Engagement")).toBe("Rewardsentives");
+    expect(showCompany("Salesforce, Inc.")).toBe("Salesforce, Inc.");
   });
 });

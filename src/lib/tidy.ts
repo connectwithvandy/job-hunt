@@ -99,7 +99,10 @@ export const showCompany = (company: string) =>
         // Words a board cut short or prefixed: "Cravingcode Technologie" → "Technologies", "Us Scimplify" → "Scimplify".
         .replace(/\bTechnologie$/, "Technologies")
         .replace(/\bSolution$/, "Solutions")
-        .replace(/^Us\s+(?=[A-Z])/, "");
+        .replace(/^Us\s+(?=[A-Z])/, "")
+        // A board's tagline after the name: "Rewardsentives, Payouts, Perks, Loyalty & Engagement" → "Rewardsentives".
+        .replace(/^([^,]+),(?:[^,]*,)+[^,]*$/, "$1")
+        .trim();
 
 export { hiringFor } from "../../convex/lib/company";
 

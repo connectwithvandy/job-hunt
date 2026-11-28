@@ -13,6 +13,7 @@ export const LEGAL = {
   /** The founder, as shown on the landing page and in the welcome email. */
   founder: "Vandy",
   founderLinkedIn: "https://www.linkedin.com/in/meet-vandana/",
+  linkedin: "https://www.linkedin.com/company/jobpipe",
   updated: "31 October 2026",
 };
 

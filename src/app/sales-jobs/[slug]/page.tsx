@@ -67,6 +67,16 @@ export default async function RoleGuide({ params }: PageProps<"/sales-jobs/[slug
         </Link>
         , sales development leader · Updated {new Date(GUIDES_UPDATED).toLocaleDateString("en-IN", { day: "numeric", month: "long", year: "numeric" })}
       </p>
+      {page.quick && (
+        <dl className="mt-6 grid gap-x-6 gap-y-2 border-l-2 border-accent pl-4 text-sm sm:grid-cols-[auto_1fr]" aria-label="Short answer">
+          {page.quick.map(([k, v]) => (
+            <div key={k} className="contents">
+              <dt className="font-medium text-ink">{k}</dt>
+              <dd className="text-ink-2">{v}</dd>
+            </div>
+          ))}
+        </dl>
+      )}
       <p className="mt-5 text-lg text-ink-2">{page.intro}</p>
       <p className="mt-5 text-sm text-ink-2">
         Applying for these roles?{" "}
@@ -106,6 +116,17 @@ export default async function RoleGuide({ params }: PageProps<"/sales-jobs/[slug
             </div>
           )}
           {sec.text && <p className="mt-4 text-ink-2">{sec.text}</p>}
+          {sec.links && (
+            <ul className="mt-4 flex flex-wrap gap-x-5 gap-y-2 text-sm">
+              {sec.links.map((l) => (
+                <li key={l.href}>
+                  <Link href={l.href} className="underline decoration-accent underline-offset-4 hover:text-ink">
+                    {l.label}
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          )}
         </section>
       ))}
       {roles.length > 0 && (

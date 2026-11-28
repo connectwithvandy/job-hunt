@@ -92,7 +92,8 @@ export function landingJsonLd() {
       name: LEGAL.product,
       url: LEGAL.site,
       email: LEGAL.email,
-      sameAs: ["https://github.com/connectwithvandy/job-hunt"],
+      // Where else JobPipe lives, so search engines and AI tools can tell it apart from other "JobPipe"s.
+      sameAs: [LEGAL.linkedin, "https://github.com/connectwithvandy/job-hunt"],
       founder: { "@type": "Person", name: LEGAL.founder, jobTitle: "Sales leader", url: LEGAL.founderLinkedIn, sameAs: [LEGAL.founderLinkedIn] },
     },
     {

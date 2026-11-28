@@ -1,6 +1,7 @@
 import { LEGAL } from "@/lib/legal";
 import { DEFINITION, FAQ, STEPS } from "@/lib/marketing";
 import { ROLE_PAGES } from "@/lib/rolePages";
+import { CITIES } from "../../../convex/lib/publicRole";
 
 // A plain-text summary for AI tools (the llms.txt convention), built from the same words as the landing page.
 export const dynamic = "force-static";
@@ -20,12 +21,17 @@ ${FAQ.map(([q, a]) => `### ${q}\n${a}`).join("\n\n")}
 - [Home](${LEGAL.site}/)
 - [Free CV review for sales jobs](${LEGAL.site}/cv-review)
 ${ROLE_PAGES.map((r) => `- [${r.title}](${LEGAL.site}/sales-jobs/${r.slug})`).join("\n")}
+- [All open sales jobs](${LEGAL.site}/sales-jobs)
+${CITIES.map((c) => `- [${c.slug === "remote" ? "Remote sales jobs for India" : `Sales jobs in ${c.name}`}](${LEGAL.site}/sales-jobs/in/${c.slug})`).join("\n")}
+- [India Sales Hiring Index: who is hiring sales people this week](${LEGAL.site}/sales-jobs/india-sales-hiring-index)
+- [Sales OTE calculator](${LEGAL.site}/tools/ote-calculator)
 - [JobPipe compared with Teal, Jobscan, Huntr, Naukri and LinkedIn Premium](${LEGAL.site}/compare)
 - [About the founder](${LEGAL.site}/about)
 - [Pricing](${LEGAL.site}/pricing)
 - [Privacy policy](${LEGAL.site}/privacy)
 - [Terms](${LEGAL.site}/terms)
 - [Contact](${LEGAL.site}/contact): ${LEGAL.email}
+- [JobPipe on LinkedIn](${LEGAL.linkedin})
 - [Source code](https://github.com/connectwithvandy/job-hunt)
 `;
   return new Response(body, { headers: { "Content-Type": "text/plain; charset=utf-8" } });
