@@ -325,6 +325,69 @@ export const ROLE_PAGES: RolePage[] = [
     jobs: { titles: ["Account Executive", "Sales Development Representative", "Solutions Engineer", "Account Manager"], exclude: /\bkey account\b|executive\s*-\s*account management|\btalent account\b/i, regions: ["india", "blr", "remote"], india: true },
   },
   {
+    slug: "best-job-sites-for-sales-jobs-india",
+    // The question people ask ChatGPT and Google ("best job sites for sales professionals in India"); answers named
+    // only the big boards (28 Nov 2026). An honest comparison, JobPipe included, and where each one is strongest.
+    title: "Best job sites for sales jobs in India (2026)",
+    seoTitle: "Best Job Sites for Sales Jobs in India (2026): SDR, AE & SaaS",
+    description: "The best places to find sales jobs in India in 2026: LinkedIn, Naukri, Indeed, foundit, company careers pages, referrals and JobPipe, and what each is best for.",
+    intro:
+      "For B2B and SaaS sales jobs in India (SDR, BDR, Account Executive and sales leader roles), use LinkedIn for reach, company careers pages for the newest roles, and referrals for the best odds of an interview. Naukri, Indeed and foundit list far more sales jobs, but many of them are field, retail or insurance sales rather than B2B software sales.",
+    quick: [
+      ["Most SaaS sales roles", "LinkedIn Jobs and company careers pages"],
+      ["Most sales jobs overall", "Naukri, then Indeed and foundit, with many field and retail roles"],
+      ["Newest roles first", "Company careers pages: roles often appear there before job boards"],
+      ["Best odds of an interview", "A referral from someone at the company"],
+      ["Only B2B sales roles, scored against your CV", "JobPipe"],
+    ],
+    sections: [
+      {
+        heading: "The main job sites compared",
+        table: {
+          head: ["Where", "Best for", "Watch out for"],
+          rows: [
+            ["LinkedIn Jobs", "SaaS and tech sales roles, and recruiters who search profiles", "Hundreds of applicants on popular roles; apply early"],
+            ["Naukri", "Indian companies and the widest range of sales jobs", "Many field, retail, insurance and BFSI sales roles mixed in"],
+            ["Indeed", "Volume: it collects jobs from many sites", "Mixed quality and repeated listings"],
+            ["foundit (formerly Monster)", "Indian and multinational companies", "Fewer startup and SaaS roles"],
+            ["Company careers pages", "The newest roles, straight from the employer", "No single place to check them; you have to visit each one"],
+            ["Referrals and sales communities", "Getting your CV read by a person", "Takes relationships built before you need them"],
+            ["JobPipe", "Only B2B and SaaS sales roles from careers pages, each scored against your CV", "Covers sales roles only, in India, remote and selected regions"],
+          ],
+        },
+      },
+      {
+        heading: "How to use them together",
+        text: "Keep your LinkedIn profile current so recruiters find you, and turn on job alerts for exact titles (SDR, BDR, Account Executive) and your city. Check the careers pages of 20 to 30 companies you want to work for every few days, since many roles appear there first. Ask for a referral for any role you really want, and apply within a few days of a role being posted. Track every application and follow up after a week.",
+        links: [
+          { href: "/sales-jobs/sdr-bdr-jobs-india", label: "SDR and BDR jobs in India" },
+          { href: "/sales-jobs/saas-sales-jobs-india", label: "SaaS sales jobs in India" },
+          { href: "/sales-jobs/in/bengaluru", label: "Sales jobs in Bengaluru" },
+          { href: "/sales-jobs/in/remote", label: "Remote sales jobs for India" },
+        ],
+      },
+      {
+        heading: "Where JobPipe fits",
+        text: "JobPipe reads company careers pages every morning and lists only sales roles: SDR, BDR, Account Executive, account management, pre-sales and sales leadership. It scores each role against your CV and says why it fits or doesn't, tailors your CV for the roles worth applying to, and tracks your applications. There is a free plan. Use it alongside LinkedIn and referrals, not instead of them.",
+        links: [
+          { href: "/", label: "How JobPipe works" },
+          { href: "/compare", label: "JobPipe compared with other tools" },
+          { href: "/pricing", label: "Pricing" },
+        ],
+      },
+    ],
+    faq: [
+      ["Which is the best job site for sales jobs in India?", "For B2B and SaaS sales, LinkedIn Jobs plus company careers pages. For the widest range of sales jobs, including field and retail sales, Naukri. Most people find the best results using two or three together, plus referrals."],
+      ["Is Naukri or LinkedIn better for sales jobs?", "LinkedIn has more SaaS and tech sales roles and more recruiters searching profiles. Naukri has more sales jobs overall, especially at Indian companies and in field, insurance and retail sales."],
+      ["Where do SaaS companies post sales jobs first?", "Usually on their own careers page. Many roles then appear on LinkedIn and other job boards, often days later, so checking careers pages helps you apply early."],
+      ["How do I find remote sales jobs in India?", "Filter for remote on LinkedIn, check careers pages of global SaaS companies that hire in India, and look for roles selling into the US, UK, Europe or APAC, which are often remote or on shifted hours."],
+      ["Do referrals matter for sales jobs?", "Yes. A referral usually gets your CV read by a person, which matters most for popular roles at well-known SaaS companies."],
+      ["Is there a job site only for sales people?", "JobPipe lists only sales roles, from company careers pages, and scores each one against your CV. It covers India, remote roles and selected regions."],
+    ],
+    jobsHeading: "Sales roles open on company careers pages now",
+    jobs: { titles: ["Account Executive", "Sales Development Representative", "Business Development Representative", "Sales Manager"], exclude: /\bkey account\b|executive\s*-\s*account management|\btalent account\b/i, regions: ["india", "blr", "remote"], india: true },
+  },
+  {
     slug: "business-development-jobs-india",
     title: "Business development jobs in Bengaluru and India",
     description: "Business development jobs in Bengaluru, India and remote: BDR, business development executive and manager roles at B2B and software companies.",
