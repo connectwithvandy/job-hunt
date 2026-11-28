@@ -22,6 +22,7 @@ describe("company names on public pages", () => {
     expect(junkCompany("Best Omnichannel and Multichannel Retail Software Solutions")).toBe(true);
     expect(junkCompany("Top Rated Sales Software")).toBe(true);
     expect(junkCompany("US")).toBe(true);
+    expect(junkCompany("Role")).toBe(true);
     for (const n of ["Best Buy", "Topmate", "BestDoc Health", "Databricks"]) expect(junkCompany(n)).toBe(false);
   });
   it("shows the name without a board's tagline", () => {
