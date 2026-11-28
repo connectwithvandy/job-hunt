@@ -78,6 +78,7 @@ async function answer(msg: Rpc) {
       const args = (params.arguments ?? {}) as Record<string, unknown>;
       if (params.name === "find_sales_jobs") {
         const str = (v: unknown) => (typeof v === "string" ? v : "");
+        // No sign-up line in the answer: the directory treats promotional content as an ad. The job links lead to jobpipe.in.
         return ok(id, text(await findJobs({ role: str(args.role), city: str(args.city), company: str(args.company) })));
       }
       if (params.name === "get_sales_pay_guide") {

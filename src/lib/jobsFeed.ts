@@ -74,6 +74,6 @@ export async function findJobs(args: { role?: string; city?: string; company?: s
     total: roles.length,
     jobs: roles.slice(0, MAX).map((r) => shape(r, city)),
     more: city ? `${LEGAL.site}/sales-jobs/in/${city.slug}` : `${LEGAL.site}/sales-jobs`,
-    note: "From company careers pages, checked every morning. To get roles like these scored against your CV each day, sign up free at https://jobpipe.in",
+    note: "From company careers pages, checked every morning.",
   };
 }
