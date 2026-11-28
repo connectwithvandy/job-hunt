@@ -12,6 +12,8 @@ const nextConfig: NextConfig = {
       { source: "/unsubscribe", destination: "https://cautious-sheep-495.convex.site/unsubscribe" },
       // The founding-offer email's one-click answers (convex/http.ts).
       { source: "/offer", destination: "https://cautious-sheep-495.convex.site/offer" },
+      // Tools that look for /favicon.ico (Claude's connector list, some crawlers) got a 404 and showed a placeholder (28 Nov).
+      { source: "/favicon.ico", destination: "/jobpipe-icon.png" },
     ];
   },
   async redirects() {
