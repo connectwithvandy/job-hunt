@@ -96,6 +96,8 @@ export const AGGREGATORS =
 export function junkCompany(name: string) {
   const n = name.trim();
   if (n.length < 2) return true;
+  // A country code in the company slot ("US"), as cleanCompany blanks it.
+  if (/^(us|usa|uk|in|india|global|remote)$/i.test(n)) return true;
   if (/^(llp|pvt|pvt\.? ltd\.?|ltd\.?|inc\.?|limited|private limited|company|careers?|n\/?a|none|null|undefined|unknown|confidential)$/i.test(n)) return true;
   if (/\b(not (listed|disclosed|mentioned|specified)|undisclosed|company name)\b/i.test(n)) return true;
   // A job board's name in the company slot means the employer is unknown ("Company not listed" on cards).
