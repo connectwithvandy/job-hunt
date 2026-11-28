@@ -45,13 +45,23 @@ const where = (j: GuideRole) => {
   return [place, j.workSetting && !place.toLowerCase().includes(j.workSetting.toLowerCase()) ? j.workSetting : null].filter(Boolean).join(" · ");
 };
 
+/**
+ * "GTM Engineer at Plotline, Bengaluru": the place makes a short title long enough for Bing (28 Nov: "page titles
+ * too short") and matches searches like "SDR jobs Bengaluru". Left off when the title would pass ~60 characters.
+ */
+const roleTitle = (j: GuideRole) => {
+  const base = `${j.title} at ${j.company}`;
+  const place = remoteForIndia(j) ? "Remote" : j.location.split(/[;,|]/)[0].trim();
+  return place && base.length + place.length + 2 <= 50 ? `${base}, ${place}` : base;
+};
+
 export async function generateMetadata({ params }: PageProps<"/sales-jobs/role/[code]">): Promise<Metadata> {
   const { code } = await params;
   const found = await find(code);
   if (!found) return {};
   const { job } = found;
   return {
-    title: `${job.title} at ${job.company}`,
+    title: roleTitle(job),
     description: `${job.title} at ${job.company}, ${where(job)}. Read the full role, apply on ${job.company}'s site, and see how well your CV fits with JobPipe.`.slice(0, 160),
     alternates: { canonical: roleHref(job) },
   };

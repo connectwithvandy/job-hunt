@@ -4,7 +4,7 @@ import { PricingPlans } from "@/components/PricingPlans";
 import { PLANS } from "@/lib/legal";
 
 export const metadata: Metadata = {
-  title: "Pricing",
+  title: "Pricing: Free Plan and Paid Plans for Sales Job Seekers",
   description:
     "Free forever: daily sales jobs, a tracker, 3 fit scores a day and 1 tailored CV to try. Every AI tool: 1 month ₹699 (₹499 founding) or 3 months ₹1,499 (₹999 founding).",
   alternates: { canonical: "/pricing" },
