@@ -396,6 +396,11 @@ export default defineSchema({
 
   roleSightings: defineTable({ key: v.string(), firstSeen: v.number(), reposts: v.number(), lastClosedAt: v.optional(v.number()) }).index("by_key", ["key"]),
 
+  /** The AI's one-time answer to "is this title a B2B sales job?" (lib/titleCheck.ts). "No" titles never reach members' lists. */
+  titleVerdicts: defineTable({ key: v.string(), title: v.string(), company: v.string(), sales: v.boolean(), reason: v.string(), at: v.number() })
+    .index("by_key", ["key"])
+    .index("by_sales_and_at", ["sales", "at"]),
+
   /** Gmail messages already read, so the hourly script never counts one twice. */
   /** Every recruiting email the Gmail script matched to a job, so the job page shows the whole conversation. */
   jobEmails: defineTable({

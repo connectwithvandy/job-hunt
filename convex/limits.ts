@@ -56,6 +56,8 @@ export const rateLimiter = new RateLimiter(components.rateLimiter, {
   appError: { kind: "fixed window", rate: 30, period: DAY },
   /** Fresh job alerts for the whole app, leaving room in the email plan's daily limit for everything else. */
   freshAlert: { kind: "fixed window", rate: FRESH_ALERTS_A_DAY, period: DAY },
+  /** AI title checks for the whole app (lib/titleCheck.ts): 300 batches of 100 titles, about 60 cents at most. */
+  titleCheck: { kind: "fixed window", rate: 300, period: DAY },
 });
 
 /** What the free plan says when its allowance is used up. */
@@ -280,6 +282,23 @@ export const aiPaused = query({
     if (isOwnerEmail(user?.email)) return false;
     const { ok } = await rateLimiter.check(ctx, "appAi", { count: AI_UNITS.score ?? 1, config: aiLimit() });
     return !ok;
+  },
+});
+
+/**
+ * Spends one AI title-check batch (100 titles, about $0.002) from its own daily cap and one unit of the app-wide
+ * AI budget. False when either is used up: the search then saves the unchecked jobs, as before the check existed.
+ */
+export const spendTitleCheck = internalMutation({
+  args: {},
+  returns: v.boolean(),
+  handler: async (ctx) => {
+    const { ok: appOk } = await rateLimiter.check(ctx, "appAi", { count: 1, config: aiLimit() });
+    if (!appOk) return false;
+    const { ok } = await rateLimiter.limit(ctx, "titleCheck");
+    if (!ok) return false;
+    await rateLimiter.limit(ctx, "appAi", { count: 1, config: aiLimit() });
+    return true;
   },
 });
 

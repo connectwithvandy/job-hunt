@@ -12,7 +12,7 @@ import type Anthropic from "@anthropic-ai/sdk";
 import { isOwnerEmail, requireUserId } from "./lib/auth";
 import { recentPosts, searchJobs, searchPosts } from "./lib/apify";
 import { unverifiedNumbers } from "./lib/facts";
-import { buildLetter, buildPack, callScript, chatSystemPrompt, lessonsFromNoes, storiesFromCv, draftReferralNotes, extractJob, findAndWriteTo, findDomains, findFundedCompanies, findVcPortfolio, interviewPrep, parseResume, personaliseOutreach, researchCompany, scoreJob, scoreProspects, suggestDreamCompanies, suggestTitles, draftFormAnswers, estimatePay, readHiringPosts, suggestCompanyLines as askCompanyLines, tailorQuestions as askTailorQuestions, writeEmailReply, writeFollowUp, type No, type PastOutcome, type Voice } from "./lib/brain";
+import { checkTitles, buildLetter, buildPack, callScript, chatSystemPrompt, lessonsFromNoes, storiesFromCv, draftReferralNotes, extractJob, findAndWriteTo, findDomains, findFundedCompanies, findVcPortfolio, interviewPrep, parseResume, personaliseOutreach, researchCompany, scoreJob, scoreProspects, suggestDreamCompanies, suggestTitles, draftFormAnswers, estimatePay, readHiringPosts, suggestCompanyLines as askCompanyLines, tailorQuestions as askTailorQuestions, writeEmailReply, writeFollowUp, type No, type PastOutcome, type Voice } from "./lib/brain";
 import type { ContactWithChat } from "./lib/chats";
 import { AGGREGATORS, companyKey, junkCompany, storeRetailJob } from "./lib/company";
 import { tidyMessage } from "./lib/messageText";
@@ -25,6 +25,7 @@ import { inBengaluru, remoteForIndia } from "./lib/places";
 import { companyListings, dreamworkIdFromUrl, getListing, listingGone, searchListings, type Listing } from "./lib/dreamwork";
 import { cvMatch } from "./lib/cvMatch";
 import { withCompanyLinks } from "./lib/directLink";
+import { TITLE_BATCH, chunks, keepSales, titleKey, unseenTitles } from "./lib/titleCheck";
 import { htmlToText, openTo, readPlace, searchOtherSources, searchPlace, titleMatches, type CachedSearch, type Found } from "./lib/sources";
 import { BLOCK_MS, FRESH_MS } from "./sourceCache";
 import { TOP_UP_OVERLAP_MS, TOP_UP_WITHIN_MS, dreamworkTitles, mergeListings } from "./lib/dreamworkPlan";
@@ -414,6 +415,42 @@ async function sharedDreamwork(ctx: ActionCtx, title: string, location: string):
   }
 }
 
+/**
+ * Drops jobs whose title the AI says is not a B2B sales job (lib/titleCheck.ts). Titles seen before use the saved
+ * verdict; new ones go to the cheapest model in batches of 100. Anything that fails (AI down, today's cap used)
+ * keeps the jobs, so a search never loses roles because of the check.
+ */
+async function aiTitleFilter<J extends { title: string; company: string }>(ctx: ActionCtx, jobs: J[]): Promise<J[]> {
+  try {
+    const notSales = new Set<string>();
+    const known = new Set<string>();
+    const keys = [...new Set(jobs.map((j) => titleKey(j.title)))];
+    for (const part of chunks(keys, 1000)) {
+      const rows: { key: string; sales: boolean }[] = await ctx.runQuery(internal.titleVerdicts.verdictsFor, { keys: part });
+      for (const r of rows) {
+        known.add(r.key);
+        if (!r.sales) notSales.add(r.key);
+      }
+    }
+    // Four batches at a time, so a new member's first search (hundreds of new titles) doesn't wait minutes.
+    // A batch that fails or finds the cap used keeps its jobs; the others still count.
+    const settled = await settleLimited(chunks(unseenTitles(jobs, known), TITLE_BATCH), 4, async (batch) => {
+      if (!(await ctx.runMutation(internal.limits.spendTitleCheck, {}))) return 0;
+      const verdicts = await checkTitles(batch);
+      const save = [...verdicts].map(([i, r]) => ({ ...batch[i], ...r }));
+      for (const r of save) if (!r.sales) notSales.add(r.key);
+      if (save.length) await ctx.runMutation(internal.titleVerdicts.saveVerdicts, { verdicts: save });
+      return save.length;
+    });
+    const failed = settled.filter((r) => r.status === "rejected");
+    if (failed.length) console.warn(`Title check: ${failed.length} of ${settled.length} batches failed, keeping their jobs`, String((failed[0] as PromiseRejectedResult).reason).slice(0, 200));
+    return keepSales(jobs, notSales);
+  } catch (err) {
+    console.warn("Title check failed, keeping every job", String((err as Error)?.message ?? err).slice(0, 200));
+    return jobs;
+  }
+}
+
 /** New roles one search of one role saves, at most. */
 const NEW_PER_SEARCH = 100;
 /** When a role went up, for sorting newest first. No date sorts last. */
@@ -466,7 +503,9 @@ async function searchTrack(ctx: ActionCtx, userId: Id<"users">, track: Doc<"trac
     // At most NEW_PER_SEARCH new roles per role searched, newest first. A new member's first search saved 1,500
     // roles (29 Nov), far more than anyone reads, and each one costs storage and a daily look. A company the person
     // named keeps every role.
-    const newestFirst = track.company ? linked : [...linked].sort((a, b) => postedTime(b) - postedTime(a));
+    // A company the person named keeps every role; elsewhere the AI title check drops titles that aren't sales jobs.
+    const checked = track.company ? linked : await aiTitleFilter(ctx, linked);
+    const newestFirst = track.company ? checked : [...checked].sort((a, b) => postedTime(b) - postedTime(a));
     const { added } = await saveJobs(ctx, userId, newestFirst, track.company ? undefined : NEW_PER_SEARCH);
     // Dreamwork counts as failed when most titles got nothing; a few misses are named apart, so the morning
     // email doesn't call a search that mostly worked a failure (13 Nov: one title of 16 marked a person failed).

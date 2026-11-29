@@ -398,7 +398,10 @@ export const newJobsReview = internalQuery({
       .slice(0, 150)
       .map((r) => `${r.members}x · ${r.company} — ${r.title} · guess ${Math.round(r.guess / r.members)}${r.notForMe ? ` · ${r.notForMe} not for me` : ""}${r.scored ? ` · ${r.scored} scored` : ""}${offTarget(r.title, r.company) ? " · FOLDED" : ""}`);
     // FOLDED rows already sit in "looser matches" and stay off Today, so the review looks at the rest.
-    return { jobsLastDay: seen, capped: seen >= 4000, distinctRoles: roles.size, rows };
+    // Titles the AI title check kept off members' lists in the last day (lib/titleCheck.ts), to spot wrong calls.
+    const rejected = await ctx.db.query("titleVerdicts").withIndex("by_sales_and_at", (q) => q.eq("sales", false).gte("at", since)).order("desc").take(300);
+    const aiRejected = rejected.map((r) => `${r.title} · ${r.company} · ${r.reason}`);
+    return { jobsLastDay: seen, capped: seen >= 4000, distinctRoles: roles.size, rows, aiRejected };
   },
 });
 
