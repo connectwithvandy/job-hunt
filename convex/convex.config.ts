@@ -53,8 +53,10 @@ const app = defineApp({
     ANTHROPIC_COST_WORKSPACE: v.optional(v.string()),
     /** Rupees per dollar for the COSTS block; defaults to 88. */
     USD_INR: v.optional(v.string()),
-    /** AI work the whole app may do in a day, in rough units (limits.ts AI_UNITS); defaults to 3000. */
+    /** The whole app's daily AI safety cap, in rough units (limits.ts AI_UNITS, ~$0.01 each); defaults to 1000 (~$10). */
     AI_DAILY_UNITS: v.optional(v.string()),
+    /** What the morning run's automatic AI may use a day, in the same units; defaults to 100 (~$1). */
+    AI_BACKGROUND_UNITS: v.optional(v.string()),
     /** Sends every app email through Brevo first (lib/email.ts, free 300 a day). Resend is used when it's missing or fails. */
     BREVO_API_KEY: v.optional(v.string()),
     /** Sends the app's emails through Resend (lib/email.ts) when Brevo is missing or fails. Email is off when both are missing. */

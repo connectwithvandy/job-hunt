@@ -87,15 +87,17 @@ describe("C. Google Jobs monthly share (budget 10, owner + 1 tester)", () => {
   });
 });
 
-describe("D. The whole app's daily AI limit", () => {
+describe("D. The whole app's daily AI safety cap", () => {
   beforeEach(() => {
     process.env.AI_DAILY_UNITS = "20";
+    process.env.AI_BACKGROUND_UNITS = "6";
   });
   afterEach(() => {
     delete process.env.AI_DAILY_UNITS;
+    delete process.env.AI_BACKGROUND_UNITS;
   });
 
-  test("stops AI work for everyone at the limit, but search stays open", async () => {
+  test("trial members don't use each other's AI up: only their own limits stop them below the cap (29 Nov)", async () => {
     const { t, tester } = await setup();
     const other = await t.run(async (ctx) => {
       const id = await ctx.db.insert("users", { email: "other@example.com" });
@@ -103,38 +105,33 @@ describe("D. The whole app's daily AI limit", () => {
       return id;
     });
     await t.mutation(internal.limits.consume, { userId: tester, kind: "tailor" });
-    await t.mutation(internal.limits.consume, { userId: tester, kind: "score", count: 5 });
-    await expect(t.mutation(internal.limits.consume, { userId: other, kind: "score" })).rejects.toThrow("reached today's limit");
-    await expect(t.mutation(internal.limits.consume, { userId: other, kind: "score", checkOnly: true })).rejects.toThrow("reached today's limit");
-    await t.mutation(internal.limits.consume, { userId: other, kind: "search" });
+    await t.mutation(internal.limits.consume, { userId: other, kind: "score", count: 3 });
+    // Their own daily limit is what stops them.
+    await t.mutation(internal.limits.consume, { userId: other, kind: "readCv", count: 5 });
+    await expect(t.mutation(internal.limits.consume, { userId: other, kind: "readCv" })).rejects.toThrow("You've used today's");
   });
 
-  test("paying and partner members aren't stopped by it (28 Nov: two blocked members had paid)", async () => {
+  test("the cap stops AI for everyone, paying members too, but search and CV reading stay open", async () => {
     const { t, tester } = await setup();
     const later = Date.now() + 30 * 86_400_000;
-    const [payer, partner] = await t.run(async (ctx) => {
-      const payer = await ctx.db.insert("users", { email: "payer@example.com" });
-      await ctx.db.insert("access", { userId: payer, email: "payer@example.com", approved: true, paidUntil: later });
-      const partner = await ctx.db.insert("users", { email: "partner@example.com" });
-      await ctx.db.insert("access", { userId: partner, email: "partner@example.com", approved: true, partner: { name: "SaasPire", url: "https://saaspire.co", from: Date.now(), until: later } });
-      return [payer, partner];
+    const payer = await t.run(async (ctx) => {
+      const id = await ctx.db.insert("users", { email: "payer@example.com" });
+      await ctx.db.insert("access", { userId: id, email: "payer@example.com", approved: true, paidUntil: later });
+      return id;
     });
-    await t.mutation(internal.limits.consume, { userId: tester, kind: "score", count: 20 });
-    await expect(t.mutation(internal.limits.consume, { userId: tester, kind: "score" })).rejects.toThrow("reached today's limit");
-    await t.mutation(internal.limits.consume, { userId: payer, kind: "score" });
-    await t.mutation(internal.limits.consume, { userId: partner, kind: "tailor" });
+    await t.mutation(internal.limits.consume, { userId: tester, kind: "tailor" });
+    await t.mutation(internal.limits.consume, { userId: tester, kind: "score", count: 5 });
+    await expect(t.mutation(internal.limits.consume, { userId: payer, kind: "score" })).rejects.toThrow("reached today's limit");
+    await expect(t.mutation(internal.limits.consume, { userId: payer, kind: "score", checkOnly: true })).rejects.toThrow("reached today's limit");
+    await t.mutation(internal.limits.consume, { userId: payer, kind: "search" });
+    await t.mutation(internal.limits.consume, { userId: payer, kind: "readCv" });
   });
 
-  test("background work stops at half the budget; members and CV reading carry on (23 Nov)", async () => {
+  test("background work has its own small share; members carry on after it's used (23 Nov)", async () => {
     const { t, tester } = await setup();
-    // 20 units a day: background may use 10.
-    await t.mutation(internal.limits.consume, { userId: tester, kind: "score", count: 8, background: true });
-    await expect(t.mutation(internal.limits.consume, { userId: tester, kind: "score", count: 3, background: true })).rejects.toThrow("kept for members");
+    await t.mutation(internal.limits.consume, { userId: tester, kind: "score", count: 5, background: true });
+    await expect(t.mutation(internal.limits.consume, { userId: tester, kind: "score", count: 2, background: true })).rejects.toThrow("automatic work");
     await t.mutation(internal.limits.consume, { userId: tester, kind: "score", count: 3 });
-    // The whole day's budget used up: reading a CV still works.
-    await t.mutation(internal.limits.consume, { userId: tester, kind: "score", count: 9 });
-    await expect(t.mutation(internal.limits.consume, { userId: tester, kind: "score" })).rejects.toThrow("reached today's limit");
-    await t.mutation(internal.limits.consume, { userId: tester, kind: "readCv" });
   });
 
   test("a check alone uses nothing, and the owner isn't stopped", async () => {

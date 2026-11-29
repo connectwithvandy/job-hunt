@@ -40,7 +40,7 @@ export function healthSection(f: HealthFacts, now: number, scoreCap: number) {
   const warnings = [
     missed > 0 && `WARNING: the morning run missed ${missed} of ${f.people} people.`,
     dailyLow && `WARNING: yesterday's daily jobs email reached only ${f.dailySent} of ${f.dailyOf} people.`,
-    aiHigh && `WARNING: AI use is at ${f.aiUsed} of today's ${f.aiLimit} units. AI tools stop for everyone at the limit.`,
+    aiHigh && `WARNING: AI use is at ${f.aiUsed} of today's ${f.aiLimit} units. At the limit, AI stops for everyone until tomorrow: a bug, or time to raise AI_DAILY_UNITS.`,
   ].filter((w): w is string => !!w);
   const text = [
     "HEALTH",

@@ -4,7 +4,7 @@ import { internal } from "./_generated/api";
 import { env, internalAction, internalMutation, internalQuery, mutation, query } from "./_generated/server";
 import { isOwnerEmail } from "./lib/auth";
 import { appUrl, emailOn, sendEmail } from "./lib/email";
-import { rateLimiter } from "./limits";
+import { AI_CAP_MESSAGE, rateLimiter } from "./limits";
 
 /** A browser saw a crash or an unexpected error. Kept short, capped per person a day, and emailed to the owner hourly. */
 export const report = mutation({
@@ -61,7 +61,8 @@ export const mailOwner = internalAction({
     if (!rows.length || !owners.length || !emailOn()) return null;
     // Messages members were shown (not crashes) wait for one daily email around 7:30am IST, so they don't use up
     // the 100-a-day email plan; a crash still goes out within the hour and takes any waiting ones with it.
-    const crashes = rows.filter((r) => !r.message.startsWith("Shown to member:"));
+    // The AI safety cap tripping is urgent too: every member's AI is off until tomorrow (limits.ts AI_CAP_MESSAGE).
+    const crashes = rows.filter((r) => !r.message.startsWith("Shown to member:") || r.message.includes(AI_CAP_MESSAGE));
     if (!crashes.length && new Date().getUTCHours() !== 2) return null;
     const lines = rows.map((r) => `- ${new Date(r._creationTime).toISOString().slice(0, 16).replace("T", " ")} UTC · ${r.email || "signed out"} · ${r.page}\n  ${r.message}`);
     await sendEmail({

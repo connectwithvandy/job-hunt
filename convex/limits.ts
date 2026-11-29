@@ -27,8 +27,6 @@ const passLine = `Get the ${PAYWALL_MARK} (${PLANS.passMonths} months, one payme
 
 export const FRESH_ALERTS_A_DAY = 40;
 
-/** How long a new member's AI isn't held back by the app-wide daily budget. */
-export const NEW_MEMBER_DAYS = 2;
 
 export const rateLimiter = new RateLimiter(components.rateLimiter, {
   readCv: { kind: "fixed window", rate: DAILY_LIMITS.readCv, period: DAY },
@@ -87,22 +85,18 @@ const LABELS: Record<keyof typeof DAILY_LIMITS, string> = {
 const AI_UNITS: Partial<Record<keyof typeof LABELS, number>> = { readCv: 1, score: 1, addJob: 1, notes: 2, chat: 2, research: 5, prep: 5, tailor: 15 };
 
 /**
- * The whole app's daily AI limit, so a bug or a busy day can't run up a big bill. A unit is roughly $0.01
- * (one job score); 800 is about $8 a day. Raise it with AI_DAILY_UNITS, no deploy needed.
+ * The whole app's daily AI safety cap: a bill stop for a bug or a runaway loop, not a limit members should meet.
+ * Members' own daily limits (DAILY_LIMITS, FREE) are what stop them. A unit is roughly $0.01, so 1000 is about $10.
+ * 29 Nov: it was 200 units shared by every trial member; 7 people were stopped mid-trial on 26-27 Nov by "today's
+ * limit" because others had used it up. The owner gets an email within the hour if it trips (errors.mailOwner).
  */
-/**
- * Who the app-wide AI limit never blocks; their own daily limits still apply. Members in their first 2 days (27 Nov:
- * afternoon sign-ups couldn't score or write a CV and left on day one), and paying and partner members (28 Nov:
- * two of the seven people blocked on 26-27 Nov had paid).
- */
-function skipsSharedLimit(access: { approved?: boolean; decidedAt?: number; welcomedAt?: number; paidUntil?: number; partner?: { until: number } } | null, now: number) {
-  if (!access) return false;
-  if ((access.paidUntil ?? 0) > now || (access.partner?.until ?? 0) > now) return true;
-  const letInAt = access.approved ? (access.decidedAt ?? access.welcomedAt) : undefined;
-  return !!letInAt && now - letInAt < NEW_MEMBER_DAYS * DAY;
-}
+export const aiLimit = () => ({ kind: "fixed window" as const, rate: Number(env.AI_DAILY_UNITS ?? 1000), period: DAY });
 
-export const aiLimit = () => ({ kind: "fixed window" as const, rate: Number(env.AI_DAILY_UNITS ?? 800), period: DAY });
+/** What the morning run's automatic AI (nobody waiting for it) may use a day: 100 units, about $1, as before 29 Nov. */
+export const backgroundLimit = () => ({ kind: "fixed window" as const, rate: Number(env.AI_BACKGROUND_UNITS ?? 100), period: DAY });
+
+/** Shown when the safety cap trips. errors.mailOwner looks for these words to email the owner within the hour. */
+export const AI_CAP_MESSAGE = "JobPipe's AI tools have reached today's limit. They'll be back tomorrow, and job search still works.";
 
 /**
  * Spend `count` of today's allowance, or throw a friendly error. The owner has no limit.
@@ -134,19 +128,16 @@ export const consume = internalMutation({
     // 200 units were gone by 9:15am and a new member's CV upload failed at "First, your CV". About 1c a CV;
     // the per-person daily limit below still applies.
     const units = kind === "readCv" ? 0 : (AI_UNITS[kind] ?? 0) * (count ?? 1);
-    // New, paying and partner members skip the app-wide budget (skipsSharedLimit). Their own daily limits below still apply.
-    const access = units && !background ? await ctx.db.query("access").withIndex("by_userId", (q) => q.eq("userId", userId)).unique() : null;
-    if (units && !skipsSharedLimit(access, Date.now())) {
-      // Half the day's AI is kept for people using the app: on 23 Nov the morning run's Monday company lookups
-      // and scores used much of it before anyone logged in, and members (and a new sign-up) hit the wall.
+    if (units) {
+      // The morning run gets its own small daily share, so it can't spend members' AI before they log in (23 Nov).
       if (background) {
-        const reserve = Math.floor(aiLimit().rate / 2);
-        const { ok } = await rateLimiter.check(ctx, "appAi", { count: units + reserve, config: aiLimit() });
-        if (!ok) throw new ConvexError("Background AI paused: the rest of today's budget is kept for members.");
+        const bgArgs = { count: units, config: backgroundLimit() };
+        const { ok } = checkOnly ? await rateLimiter.check(ctx, "appAiBackground", bgArgs) : await rateLimiter.limit(ctx, "appAiBackground", bgArgs);
+        if (!ok) throw new ConvexError("Background AI paused: today's share for automatic work is used.");
       }
       const appArgs = { count: units, config: aiLimit() };
       const { ok } = checkOnly ? await rateLimiter.check(ctx, "appAi", appArgs) : await rateLimiter.limit(ctx, "appAi", appArgs);
-      if (!ok) throw new ConvexError("JobPipe's AI tools have reached today's limit. They'll be back tomorrow, and job search still works.");
+      if (!ok) throw new ConvexError(AI_CAP_MESSAGE);
     }
     const args = { key: userId, count: count ?? 1 };
     const { ok, retryAfter } = checkOnly ? await rateLimiter.check(ctx, kind, args) : await rateLimiter.limit(ctx, kind, args);
@@ -277,7 +268,7 @@ export const { getRateLimit: notesLeft } = rateLimiter.hookAPI<DataModel>("notes
 export const { getRateLimit: prepLeft } = rateLimiter.hookAPI<DataModel>("prep", { key: myKey });
 
 /**
- * True when the app-wide AI budget is spent for this person today (not the owner, not a new member), so the page
+ * True when the app-wide AI safety cap has tripped today (never for the owner), so the page
  * says so instead of "45 scores left today" next to a button that will fail (27 Nov walk).
  */
 export const aiPaused = query({
@@ -287,8 +278,6 @@ export const aiPaused = query({
     if (!userId) return false;
     const user = await ctx.db.get("users", userId);
     if (isOwnerEmail(user?.email)) return false;
-    const access = await ctx.db.query("access").withIndex("by_userId", (q) => q.eq("userId", userId)).unique();
-    if (skipsSharedLimit(access, Date.now())) return false;
     const { ok } = await rateLimiter.check(ctx, "appAi", { count: AI_UNITS.score ?? 1, config: aiLimit() });
     return !ok;
   },
