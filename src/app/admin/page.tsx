@@ -16,20 +16,17 @@ const TABS = [
   { key: "partners", label: "Partners" },
   { key: "codes", label: "Promo codes" },
   { key: "feedback", label: "Feedback" },
-  { key: "errors", label: "Errors" },
 ] as const;
 
-/** The owner's admin centre: who's waiting, who's using JobPipe, what people say, and what broke. */
+/** The owner's admin centre: who's waiting, who's using JobPipe and what people say. Errors are still saved (errors:recent) but have no tab: the owner asks Claude about them (29 Nov). */
 export default function AdminCentre() {
   const me = useQuery(api.users.me);
   const list = useQuery(api.access.list, me?.isOwner ? {} : "skip");
   const feedback = useQuery(api.feedback.list, me?.isOwner ? {} : "skip");
   const setSolved = useMutation(api.feedback.setSolved);
   const reviews = useQuery(api.cvReviews.list, me?.isOwner ? {} : "skip");
-  const errors = useQuery(api.errors.recent, me?.isOwner ? {} : "skip");
   const surveys = useQuery(api.surveys.list, me?.isOwner ? {} : "skip");
   const partners = useQuery(api.access.partners, me?.isOwner ? {} : "skip");
-  const clearErrors = useMutation(api.errors.clear);
   const setApproved = useMutation(api.access.setApproved);
   const setRejected = useMutation(api.access.setRejected);
   const addPaidTime = useMutation(api.access.addPaidTime);
@@ -93,7 +90,13 @@ export default function AdminCentre() {
           {!approve && usage && <UsageLine now={usage.now} u={usage.usage.find((u) => u.accessId === a._id)} />}
         </div>
       </label>
-      <div className="flex flex-wrap items-center gap-2">
+      <div className="flex flex-wrap items-center gap-2">{buttons(a, approve)}</div>
+    </li>
+  );
+
+  // The actions on one person. On the Let in table they sit behind the "⋯" on each row.
+  const buttons = (a: Doc<"access">, approve: boolean) => (
+    <>
       <ActionButton size="sm" variant="ghost" run={async () => {
           if (!window.confirm(`Give ${a.email} a new password? Their old one stops working and they're signed out.`)) return;
           setReset(await resetPassword({ accessId: a._id }));
@@ -132,8 +135,7 @@ export default function AdminCentre() {
         }}>
         {approve ? "Let in" : "Remove access"}
       </ActionButton>
-      </div>
-    </li>
+    </>
   );
 
   return (
@@ -151,7 +153,6 @@ export default function AdminCentre() {
           <button key={t.key} type="button" className={`btn btn-sm ${tab === t.key ? "btn-primary" : "btn-ghost"}`} onClick={() => setTab(t.key)}>
             {t.label}
             {t.key === "people" && list.waiting.length > 0 ? ` (${list.waiting.length} waiting)` : ""}
-            {t.key === "errors" && errors?.length ? ` (${errors.length})` : ""}
           </button>
         ))}
       </div>
@@ -214,7 +215,16 @@ export default function AdminCentre() {
         <h2 className="text-sm font-medium text-ink-2">Let in ({list.approved.length})</h2>
         <CountButton count={async () => setUsage(await count({}))} done={!!usage} />
       </div>
-      {list.approved.length ? <ul>{list.approved.map((a) => row(a, false))}</ul> : <p className="text-sm text-ink-3">Nobody yet.</p>}
+      {list.approved.length ? (
+        <PeopleTable
+          rows={list.approved}
+          usage={usage}
+          inviter={(id) => [...list.approved, ...list.waiting].find((x) => x.userId === id)?.email ?? "a member"}
+          actions={(a) => buttons(a, false)}
+        />
+      ) : (
+        <p className="text-sm text-ink-3">Nobody yet.</p>
+      )}
         </>
       )}
       {tab === "feedback" && (
@@ -237,21 +247,27 @@ export default function AdminCentre() {
       {feedback?.length ? (
         <ul>
           {feedback.map((f) => (
-            <li key={f._id} className={`border-b border-line py-3 text-sm ${f.solvedAt ? "opacity-60" : ""}`}>
-              <p className="whitespace-pre-wrap">{f.text}</p>
-              <p className="mt-1 flex flex-wrap items-center gap-3 text-xs text-ink-3">
-                <span>
-                  {f.email} · {f.page} · {new Date(f._creationTime).toLocaleString()}
-                </span>
-                {f.email && (
-                  <a className="underline hover:text-ink" href={`mailto:${f.email}?subject=${encodeURIComponent("Re: your JobPipe question")}`}>
-                    Reply by email
-                  </a>
-                )}
-                <button type="button" className="underline hover:text-ink" onClick={() => void setSolved({ id: f._id, solved: !f.solvedAt })}>
-                  {f.solvedAt ? "Solved · open again" : "Mark solved"}
-                </button>
-              </p>
+            <li key={f._id} className={`border-b border-line text-sm ${f.solvedAt ? "opacity-60" : ""}`}>
+              <details>
+                <summary className="flex cursor-pointer items-center gap-3 py-2">
+                  <span className="min-w-0 flex-1 truncate">{f.text}</span>
+                  <span className="shrink-0 text-xs text-ink-3">
+                    {f.email} · {new Date(f._creationTime).toLocaleDateString()}
+                  </span>
+                </summary>
+                <p className="whitespace-pre-wrap pb-2">{f.text}</p>
+                <p className="flex flex-wrap items-center gap-3 pb-3 text-xs text-ink-3">
+                  <span>{f.page} · {new Date(f._creationTime).toLocaleString()}</span>
+                  {f.email && (
+                    <a className="underline hover:text-ink" href={`mailto:${f.email}?subject=${encodeURIComponent("Re: your JobPipe question")}`}>
+                      Reply by email
+                    </a>
+                  )}
+                  <button type="button" className="underline hover:text-ink" onClick={() => void setSolved({ id: f._id, solved: !f.solvedAt })}>
+                    {f.solvedAt ? "Solved · open again" : "Mark solved"}
+                  </button>
+                </p>
+              </details>
             </li>
           ))}
         </ul>
@@ -259,36 +275,6 @@ export default function AdminCentre() {
         <p className="text-sm text-ink-3">Nothing yet.</p>
       )}
       <SurveyAnswers rows={surveys} />
-        </>
-      )}
-      {tab === "errors" && (
-        <>
-      <h2 className="mb-2 text-sm font-medium text-ink-2">Errors people hit ({errors?.length ?? 0})</h2>
-      <p className="mb-2 text-xs text-ink-3">New ones are in your morning email. Clear the ones you&apos;ve dealt with.</p>
-      {errors?.length ? (
-        <>
-        <button type="button" className="btn btn-ghost btn-sm mb-2" onClick={() => void clearErrors({ ids: errors.map((e) => e._id) }).catch(() => {})}>
-          Clear all
-        </button>
-        <ul>
-          {errors.map((e) => (
-            <li key={e._id} className="border-b border-line py-3 text-sm">
-              <p className="whitespace-pre-wrap break-words font-mono text-xs">{e.message}</p>
-              <div className="mt-1 flex items-center justify-between gap-3">
-                <p className="text-xs text-ink-3">
-                  {e.email || "signed out"} · {e.page} · {new Date(e._creationTime).toLocaleString()}
-                </p>
-                <button type="button" className="text-xs text-ink-2 hover:text-ink" onClick={() => void clearErrors({ ids: [e._id] }).catch(() => {})}>
-                  Clear
-                </button>
-              </div>
-            </li>
-          ))}
-        </ul>
-        </>
-      ) : (
-        <p className="text-sm text-ink-3">None.</p>
-      )}
         </>
       )}
     </div>
@@ -318,14 +304,13 @@ function SurveyAnswers({ rows }: { rows: Doc<"surveyAnswers">[] | undefined }) {
       {answered.length ? (
         <ul>
           {answered.map((r) => (
-            <li key={r._id} className="border-b border-line py-3 text-sm">
-              <p>
-                <span className="text-ink-3">{SURVEY_LABELS[r.kind]}:</span> {r.score ?? r.choice}
-              </p>
-              {r.note && <p className="mt-1 whitespace-pre-wrap">{r.note}</p>}
-              <p className="mt-1 text-xs text-ink-3">
-                {r.email} · {new Date(r._creationTime).toLocaleString()}
-              </p>
+            <li key={r._id} className="flex items-center gap-3 border-b border-line py-2 text-sm" title={r.note ?? undefined}>
+              <span className="shrink-0 text-ink-3">{SURVEY_LABELS[r.kind]}:</span>
+              <b className="shrink-0">{r.score ?? r.choice}</b>
+              <span className="min-w-0 flex-1 truncate">{r.note}</span>
+              <span className="shrink-0 text-xs text-ink-3">
+                {r.email} · {new Date(r._creationTime).toLocaleDateString()}
+              </span>
             </li>
           ))}
         </ul>
@@ -584,5 +569,116 @@ function PromoCodes() {
         )}
       </div>
     </section>
+  );
+}
+
+type Usage = { accessId: Id<"access">; lastSeenAt?: number; setUp: boolean; jobs: number; scored: number; tailored: number; applied: number };
+type SortKey = "name" | "signed" | "paid" | "seen" | "jobs" | "scored" | "tailored" | "applied";
+
+/**
+ * Everyone let in, one row each, so 100+ people fit on a screen (29 Nov: the old list read "like a script").
+ * Click a heading to sort; the search box finds a name or email; each row's actions sit behind its "⋯".
+ */
+function PeopleTable({ rows, usage, inviter, actions }: { rows: Doc<"access">[]; usage: { usage: Usage[]; now: number } | null; inviter: (id: Id<"users">) => string; actions: (a: Doc<"access">) => React.ReactNode }) {
+  const [q, setQ] = useState("");
+  const [sort, setSort] = useState<{ key: SortKey; up: boolean }>({ key: "signed", up: false });
+  const now = usage?.now ?? 0;
+  const usageOf = (a: Doc<"access">) => usage?.usage.find((u) => u.accessId === a._id);
+  const day = 86_400_000;
+  const value = (a: Doc<"access">, k: SortKey): string | number => {
+    const u = usageOf(a);
+    if (k === "name") return (a.name || a.email || "").toLowerCase();
+    if (k === "signed") return a._creationTime;
+    if (k === "paid") return a.paidUntil ?? 0;
+    if (k === "seen") return u?.lastSeenAt ?? 0;
+    return u ? u[k] : -1;
+  };
+  const words = q.toLowerCase().split(/\s+/).filter(Boolean);
+  const shown = rows
+    .filter((a) => words.every((w) => `${a.name ?? ""} ${a.email ?? ""} ${a.partner?.name ?? ""}`.toLowerCase().includes(w)))
+    .sort((x, y) => {
+      const a = value(x, sort.key);
+      const b = value(y, sort.key);
+      return (a < b ? -1 : a > b ? 1 : 0) * (sort.up ? 1 : -1);
+    });
+  const head = (k: SortKey, label: string, right = false) => (
+    <th className={`whitespace-nowrap px-2 py-2 font-medium ${right ? "text-right" : "text-left"}`}>
+      <button type="button" className="hover:text-ink" onClick={() => setSort({ key: k, up: sort.key === k ? !sort.up : k === "name" })}>
+        {label}
+        {sort.key === k ? (sort.up ? " ↑" : " ↓") : ""}
+      </button>
+    </th>
+  );
+  const date = (t: number) => new Date(t).toLocaleDateString(undefined, { day: "numeric", month: "short" });
+  return (
+    <>
+      <input className="field mb-2 w-full py-1.5 text-sm sm:w-72" placeholder="Find a name or email" value={q} onChange={(e) => setQ(e.target.value)} />
+      <div className="overflow-x-auto">
+        <table className="w-full text-sm">
+          <thead className="border-b border-line text-xs text-ink-3">
+            <tr>
+              {head("name", "Person")}
+              {head("signed", "Signed up")}
+              {head("paid", "Paid until")}
+              {head("seen", "Last on")}
+              {head("jobs", "Jobs", true)}
+              {head("scored", "Scored", true)}
+              {head("tailored", "CVs", true)}
+              {head("applied", "Applied", true)}
+              <th />
+            </tr>
+          </thead>
+          <tbody>
+            {shown.map((a) => {
+              const u = usageOf(a);
+              const days = u?.lastSeenAt ? Math.floor((now - u.lastSeenAt) / day) : null;
+              const quiet = !!u && (days === null || days > 3);
+              const paid = (a.paidUntil ?? 0) > now;
+              const n = (x?: number) => (u ? (u.setUp ? x : "–") : "…");
+              return (
+                <tr key={a._id} className="border-b border-line align-middle">
+                  <td className="max-w-[16rem] px-2 py-1.5">
+                    <div className="truncate font-medium" title={a.email}>
+                      {a.name || a.email || "No email"}
+                    </div>
+                    <div className="truncate text-xs text-ink-3">
+                      {[a.name && a.email, a.partner?.name, a.invitedBy && `invited by ${inviter(a.invitedBy)}`, a.welcomedAt ? "" : "no welcome email"].filter(Boolean).join(" · ")}
+                      {a.linkedin && (
+                        <>
+                          {" · "}
+                          <a className="underline" href={a.linkedin.startsWith("http") ? a.linkedin : `https://${a.linkedin}`} target="_blank" rel="noreferrer">
+                            LinkedIn
+                          </a>
+                        </>
+                      )}
+                    </div>
+                  </td>
+                  <td className="whitespace-nowrap px-2 text-ink-2">{date(a._creationTime)}</td>
+                  <td className={`whitespace-nowrap px-2 ${paid ? "" : "text-ink-3"}`}>{a.paidUntil ? date(a.paidUntil) : "Not paid"}</td>
+                  <td className={`whitespace-nowrap px-2 ${quiet ? "text-red-500" : "text-ink-2"}`}>
+                    {!u ? "…" : days === null ? "Never" : days === 0 ? "Today" : `${days}d ago`}
+                  </td>
+                  <td className="px-2 text-right tabular-nums">{n(u?.jobs)}</td>
+                  <td className="px-2 text-right tabular-nums">{n(u?.scored)}</td>
+                  <td className="px-2 text-right tabular-nums">{n(u?.tailored)}</td>
+                  <td className="px-2 text-right tabular-nums">{n(u?.applied)}</td>
+                  <td className="px-1 text-right">
+                    <details className="relative">
+                      <summary className="cursor-pointer list-none rounded px-2 py-1 text-ink-3 hover:bg-line hover:text-ink" aria-label={`Actions for ${a.email}`}>
+                        ⋯
+                      </summary>
+                      <div className="card absolute right-0 z-10 mt-1 flex w-48 flex-col items-stretch gap-1 p-2">{actions(a)}</div>
+                    </details>
+                  </td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      </div>
+      <p className="mt-2 text-xs text-ink-3">
+        {shown.length} of {rows.length} · red means quiet 3+ days or never opened · &quot;–&quot; means setup not finished
+      </p>
+    </>
   );
 }
