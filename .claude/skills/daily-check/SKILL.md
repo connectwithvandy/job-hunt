@@ -29,6 +29,7 @@ Fetch every URL in https://jobpipe.in/sitemap.xml plus `/ /pricing /about /conta
 - `searchProblems`: which job sources failed (Google Jobs "used up" is a known monthly limit).
 - People with "hasn't finished setup" for 2+ days: candidates for a personal note.
 - Partner people: `! npx convex run --prod access:partnerStatus '{"name":"SaasPire"}'` (any partner name).
+- Jobs sent: `! npx convex run --prod alerts:newJobsReview` (every day, owner asked 29 Nov). Read every row as a sales hire would. Flag anything that isn't B2B sales/GTM (gyms, salons, shops, hotels, schools, hospitals, assistants, telecalling), and any role with several "not for me". Fix with words in `offTarget` (src/lib/jobFilters.ts) or `storeRetailJob` (convex/lib/company.ts), with a test. Tell her the 3 worst and what changed.
 Also ask her to glance at Admin → Errors and Admin → Overview (funnel: Let in → Set up → Searched → Scored → Tailored → Applied → Paid). Compare with the last numbers in progress.md. The biggest drop between two steps is the thing to improve.
 
 ## 3b. Search (every day: all growth is organic)

@@ -369,3 +369,34 @@ export const searchSetup = internalQuery({
     };
   },
 });
+
+/**
+ * For the daily check: what kinds of jobs went to members in the last day, one row per role, most-sent first.
+ * Shows how many members got it, how many said "not for me", and the average first guess, so bad picks
+ * (29 Nov: a gym's "Business Development Manager") are seen the next morning, not when a member complains.
+ * npx convex run --prod alerts:newJobsReview
+ */
+export const newJobsReview = internalQuery({
+  args: {},
+  handler: async (ctx) => {
+    const since = Date.now() - DAY;
+    const roles = new Map<string, { company: string; title: string; members: number; notForMe: number; guess: number; scored: number }>();
+    let seen = 0;
+    for await (const j of ctx.db.query("jobs").order("desc")) {
+      if (j._creationTime < since || seen >= 4000) break;
+      seen++;
+      const key = `${j.company.toLowerCase()}|${j.title.toLowerCase()}`;
+      const r = roles.get(key) ?? { company: j.company, title: j.title, members: 0, notForMe: 0, guess: 0, scored: 0 };
+      r.members++;
+      if (j.status === "dismissed") r.notForMe++;
+      r.guess += j.quickFit ?? 0;
+      if (j.scores?.length) r.scored++;
+      roles.set(key, r);
+    }
+    const rows = [...roles.values()]
+      .sort((a, b) => b.members - a.members)
+      .slice(0, 150)
+      .map((r) => `${r.members}x · ${r.company} — ${r.title} · guess ${Math.round(r.guess / r.members)}${r.notForMe ? ` · ${r.notForMe} not for me` : ""}${r.scored ? ` · ${r.scored} scored` : ""}`);
+    return { jobsLastDay: seen, capped: seen >= 4000, distinctRoles: roles.size, rows };
+  },
+});

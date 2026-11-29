@@ -251,7 +251,8 @@ function Jobs() {
           return `${failed ? `Scored ${scored}, ${failed} failed. Try those again.` : `Scored ${scored}.`} ${MOVED}`;
         }}
         pending={`Scoring ${batch.length}…`}
-        variant="ghost"
+        // Lime, so it stands out: 29 Nov the owner couldn't find it as a grey button.
+        variant="primary"
         size="sm"
       >
         Score top {batch.length}
@@ -589,6 +590,12 @@ function Jobs() {
                       <span className="min-w-0 flex-1 [&>.btn]:w-full [&>a]:w-full [&>button]:w-full">
                         <StateButton j={j} />
                       </span>
+                      {/* A job without an AI score gets its own Score button (29 Nov: the only one was up in the toolbar). */}
+                      {!j.scores?.length && (
+                        <ActionButton run={async () => { const { failed } = await scoreJobs({ jobIds: [j._id] }); return failed ? "Couldn't score it. Try again." : "Scored."; }} pending="Scoring…" variant="ghost" size="sm">
+                          Score
+                        </ActionButton>
+                      )}
                     </div>
                   </li>
                 );
