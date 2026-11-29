@@ -6,7 +6,7 @@
 // which is set both here and as a GitHub secret. Default runtime: they only read and write the database.
 import { v } from "convex/values";
 import { internal } from "./_generated/api";
-import { action, env } from "./_generated/server";
+import { action, env, internalAction } from "./_generated/server";
 import type { CareerBoard } from "./lib/careerBoards";
 import { pickedBoards } from "./lib/pickedBoards";
 import { boardV, careerJobV } from "./careers";
@@ -83,6 +83,36 @@ export const finish = action({
     if (!fresh && toHeal.length) await ctx.scheduler.runAfter(0, internal.careersRefresh.heal, { names: toHeal });
     await ctx.scheduler.runAfter(0, internal.agent.freshRun, { since });
     if (!fresh) await ctx.scheduler.runAfter(0, internal.careersRefresh.sweep, {});
+    return null;
+  },
+});
+
+/**
+ * Starts the GitHub read on time. GitHub's own timer runs late or not at all when it's busy (29 Nov 2026: the 6:37
+ * read never started; 28 Nov: the 18:05 read started at 21:51), so Convex's crons start it instead (crons.ts).
+ * Needs GITHUB_DISPATCH_TOKEN: a fine-grained GitHub token for this repo with "Actions: Read and write". Without it,
+ * nothing starts and the owner hears about it in the morning email.
+ */
+export const start = internalAction({
+  args: { fresh: v.boolean() },
+  handler: async (ctx, { fresh }): Promise<null> => {
+    if (env.SCHEDULED_OFF === "1") return null;
+    const token = env.GITHUB_DISPATCH_TOKEN;
+    const fail = async (why: string) => {
+      console.error(`Careers boards start failed: ${why}`);
+      await ctx.runMutation(internal.errors.logServer, { message: `The careers-board read didn't start: ${why}`, page: "careersRunner.start" });
+    };
+    if (!token) {
+      await fail("GITHUB_DISPATCH_TOKEN isn't set in Convex.");
+      return null;
+    }
+    const res = await fetch("https://api.github.com/repos/connectwithvandy/job-hunt/actions/workflows/careers-boards.yml/dispatches", {
+      method: "POST",
+      headers: { Authorization: `Bearer ${token}`, Accept: "application/vnd.github+json", "X-GitHub-Api-Version": "2022-11-28" },
+      body: JSON.stringify({ ref: "main", inputs: { fresh } }),
+    });
+    if (res.status !== 204) await fail(`GitHub said ${res.status}: ${(await res.text()).slice(0, 200)}`);
+    else console.log(`Careers boards started on GitHub (${fresh ? "slower boards" : "every board"}).`);
     return null;
   },
 });

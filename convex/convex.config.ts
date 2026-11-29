@@ -74,6 +74,9 @@ const app = defineApp({
     /** Lets the GitHub careers-board read (scripts/careers-runner.ts) call careersRunner.ts. Same value as the GitHub
      * secret of that name. The read refuses every call when missing. */
     CAREERS_RUNNER_SECRET: v.optional(v.string()),
+    /** Lets Convex start the GitHub careers-board read on time (careersRunner.start). A fine-grained GitHub token for
+     * connectwithvandy/job-hunt with "Actions: Read and write" only. */
+    GITHUB_DISPATCH_TOKEN: v.optional(v.string()),
   },
 });
 app.use(rateLimiter);

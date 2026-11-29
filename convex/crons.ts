@@ -10,6 +10,9 @@ crons.weekly("careers finder", { dayOfWeek: "sunday", hourUTC: 0, minuteUTC: 0 }
 // GitHub Actions since 28 Nov 2026: .github/workflows/careers-boards.yml and scripts/careers-runner.ts. They were the
 // crons "careers boards" and "fresh jobs" here, running careersRefresh.refresh, most of the Convex bill. To run one
 // read in Convex instead: npx convex run --prod careersRefresh:refresh '{}'
+// Convex starts those GitHub reads (careersRunner.start) because GitHub's own timer ran hours late or skipped (29 Nov).
+crons.cron("careers boards start", "7 1 * * *", internal.careersRunner.start, { fresh: false });
+crons.cron("careers daytime start", "35 7,12 * * *", internal.careersRunner.start, { fresh: true });
 
 // Early applicants get read first, so new roles are checked all day and strong ones emailed straight away.
 // Every 30 minutes (15 until 25 Nov 2026: compute cost): boards with a light job list. A board that hasn't changed costs almost nothing (careersRefresh.quickCheck).
