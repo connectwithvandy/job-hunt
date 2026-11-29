@@ -5,12 +5,8 @@
 name: Careers boards
 
 on:
-  schedule:
-    # 6:37 IST: every board. Was 7:00 in Convex; earlier here because GitHub can start scheduled runs late, and the
-    # 8:00 morning search needs these roles.
-    - cron: "7 1 * * *"
-    # 13:05 and 18:05 IST: the slower boards only (the fast ones are checked every 30 minutes in Convex).
-    - cron: "35 7,12 * * *"
+  # Started by Convex on time (crons.ts "careers boards start" 6:37 IST every board, "careers daytime start" 13:05
+  # and 18:05 IST slower boards), not by GitHub's schedule, which ran hours late or skipped (29 Nov 2026).
   workflow_dispatch:
     inputs:
       fresh:
@@ -40,5 +36,5 @@ jobs:
         env:
           CONVEX_URL: ${{ secrets.CONVEX_URL }}
           CAREERS_RUNNER_SECRET: ${{ secrets.CAREERS_RUNNER_SECRET }}
-          FRESH: ${{ (github.event_name == 'schedule' && github.event.schedule == '35 7,12 * * *') || inputs.fresh == true }}
+          FRESH: ${{ inputs.fresh == true }}
         run: npx tsx scripts/careers-runner.ts $([ "$FRESH" = "true" ] && echo --fresh)
