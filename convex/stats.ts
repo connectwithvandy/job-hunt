@@ -58,7 +58,7 @@ export const funnelData = internalQuery({
   handler: async (ctx, { userId, now }) => {
     const me = await ctx.db.get("users", userId);
     if (!isOwnerEmail(me?.email)) throw new ConvexError("Only the owner can see this.");
-    const people = await ctx.db.query("access").withIndex("by_approved", (q) => q.eq("approved", true)).take(200);
+    const people = await ctx.db.query("access").withIndex("by_approved", (q) => q.eq("approved", true)).take(2000);
     const counts = Object.fromEntries(STEPS.map((s) => [s, 0])) as Record<(typeof STEPS)[number], number>;
     const usage: Usage[] = [];
     const owners = (env.OWNER_EMAILS ?? "").split(",").map((x) => x.trim());

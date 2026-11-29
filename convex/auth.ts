@@ -22,7 +22,10 @@ const ResetCode = Email({
 export const { auth, signIn, signOut, store, isAuthenticated } = convexAuth({
   // "Continue with Google" (26 Nov 2026): one tap on a phone, no password. Needs AUTH_GOOGLE_ID and AUTH_GOOGLE_SECRET,
   // and <CONVEX_SITE_URL>/api/auth/callback/google added to the Google client's redirect addresses.
-  providers: [Password({ reset: ResetCode }), Google],
+  // Emails are kept in lowercase (29 Nov 2026): the login was saved as typed, so "Anshul@..." and "anshul@..." were
+  // two accounts and a capital typed once meant "wrong password" every time after. The three logins saved with
+  // capitals were moved to lowercase by emailCase:lowercaseLogins.
+  providers: [Password({ reset: ResetCode, profile: (params) => ({ email: String(params.email ?? "").trim().toLowerCase() }) }), Google],
   callbacks: {
     /**
      * One person, one account, whichever way they sign in (26 Nov 2026). Everyone before today signed up with a

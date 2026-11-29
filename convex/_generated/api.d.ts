@@ -29,6 +29,7 @@ import type * as cvReviewFollowUp from "../cvReviewFollowUp.js";
 import type * as cvReviews from "../cvReviews.js";
 import type * as cvRewrite from "../cvRewrite.js";
 import type * as cvTopJobs from "../cvTopJobs.js";
+import type * as emailCase from "../emailCase.js";
 import type * as emailFinder from "../emailFinder.js";
 import type * as emailFix from "../emailFix.js";
 import type * as errors from "../errors.js";
@@ -155,6 +156,7 @@ declare const fullApi: ApiFromModules<{
   cvReviews: typeof cvReviews;
   cvRewrite: typeof cvRewrite;
   cvTopJobs: typeof cvTopJobs;
+  emailCase: typeof emailCase;
   emailFinder: typeof emailFinder;
   emailFix: typeof emailFix;
   errors: typeof errors;
