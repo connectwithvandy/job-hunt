@@ -266,8 +266,14 @@ export function shopFloor(title: string, location = "") {
 
 /** A finance or back-office job whose title only looks like sales: "Executive - Accounts Payable". */
 export function backOffice(title: string) {
-  return BACK_OFFICE.test(title.replace(/_/g, " "));
+  const t = title.replace(/_/g, " ");
+  // 29 Nov look-back: "Accounts Executive - Enterprise" (Keka) and "Global Accounts Executive" (Danaher) are sales jobs
+  // that were being dropped. A plain "Accounts Executive" next to a sales word sells; accounting words still win.
+  if (SELLS.test(t) && !BOOKS.test(t)) return false;
+  return BACK_OFFICE.test(t);
 }
+const SELLS = /\b(sales|enterprise|b2b|staffing|global accounts|mid-?market|smb)\b/i;
+const BOOKS = /\b(accounts? (payable|receivables?)|accountant|accounting|bookkeep\w*|f&a|fp&a|taxation|payroll|audit(or)?)\b/i;
 
 /**
  * Titles outside B2B sales that a role's words still catch: assistants, and shop-floor, hotel and food sales

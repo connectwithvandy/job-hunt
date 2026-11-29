@@ -1,5 +1,6 @@
-import { expect, it } from "vitest";
+import { describe, expect, it } from "vitest";
 import { offTarget } from "./jobFilters";
+import { backOffice } from "../../convex/lib/salesRoles";
 
 it("29 Nov: gym and salon sales fold into looser matches", () => {
   expect(offTarget("Business Development Manager", "Kris Gethin Gyms")).toBe(true);
@@ -21,4 +22,18 @@ it("29 Nov review: shop distributor, recruiting, walk-in and personal-insurance 
   // Selling staffing to companies is still B2B sales.
   expect(offTarget("Business Development Executive-IT Staffing/Staff Augmentation", "CloudThat")).toBe(false);
   expect(offTarget("Sr Manager, Sales Development", "Rippling")).toBe(false);
+});
+
+describe("backOffice keeps sales jobs that say Accounts (29 Nov look-back)", () => {
+  it("keeps enterprise and global accounts sales", () => {
+    expect(backOffice("Accounts Executive - Enterprise (India Market)")).toBe(false);
+    expect(backOffice("LNG & Global Accounts Executive - Diagnostics Solutions")).toBe(false);
+    expect(backOffice("Accounts Manager-Sales (B2B) | Mumbai")).toBe(false);
+  });
+  it("still drops bookkeeping jobs", () => {
+    expect(backOffice("Executive - Accounts Receivables")).toBe(true);
+    expect(backOffice("Hiring Immediately Accounts Executive (Accounts payable)")).toBe(true);
+    expect(backOffice("Sales Accountant")).toBe(true);
+    expect(backOffice("Accounts Executive")).toBe(true);
+  });
 });
