@@ -472,8 +472,8 @@ export const savedId = internalQuery({
 });
 
 export const insertMany = internalMutation({
-  args: { userId: v.id("users"), jobs: v.array(v.object(jobFields)) },
-  handler: async (ctx, { userId, jobs }) => {
+  args: { userId: v.id("users"), jobs: v.array(v.object(jobFields)), limit: v.optional(v.number()) },
+  handler: async (ctx, { userId, jobs, limit }) => {
     let added = 0;
     /** Saved now or already there: what the Jobs page will show. */
     let kept = 0;
@@ -501,6 +501,8 @@ export const insertMany = internalMutation({
         }
         continue;
       }
+      // Enough new roles for this search already (see agent.ts NEW_PER_SEARCH); the rest come later or not at all.
+      if (limit !== undefined && added >= limit) continue;
       // Bank and lender sales jobs never fit a tech sales search; one you add yourself is still saved.
       const searched = job.source !== "pasted" && job.source !== "link" && job.source !== "email";
       if (searched && (isLender(job.title, job.company) || backOffice(job.title) || shopFloor(job.title, job.location))) continue;

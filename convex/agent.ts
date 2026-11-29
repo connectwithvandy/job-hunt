@@ -341,11 +341,11 @@ async function linkedInMatches(titles: string[], location: string, since: "24h" 
  * Saves found jobs 100 at a time. One mutation has about a second of work, and a big search
  * (14 Nov: ~900 roles for one person) ran past it and saved none of that track.
  */
-async function saveJobs(ctx: ActionCtx, userId: Id<"users">, jobs: NewJob[]): Promise<{ added: number; kept: number }> {
+async function saveJobs(ctx: ActionCtx, userId: Id<"users">, jobs: NewJob[], limit?: number): Promise<{ added: number; kept: number }> {
   let added = 0;
   let kept = 0;
   for (let i = 0; i < jobs.length; i += 100) {
-    const r: { added: number; kept: number } = await ctx.runMutation(internal.jobs.insertMany, { userId, jobs: jobs.slice(i, i + 100) });
+    const r: { added: number; kept: number } = await ctx.runMutation(internal.jobs.insertMany, { userId, jobs: jobs.slice(i, i + 100), ...(limit === undefined ? {} : { limit: Math.max(0, limit - added) }) });
     added += r.added;
     kept += r.kept;
   }
@@ -414,6 +414,11 @@ async function sharedDreamwork(ctx: ActionCtx, title: string, location: string):
   }
 }
 
+/** New roles one search of one role saves, at most. */
+const NEW_PER_SEARCH = 100;
+/** When a role went up, for sorting newest first. No date sorts last. */
+const postedTime = (j: NewJob) => (j.postedAt ? Date.parse(j.postedAt) || 0 : 0);
+
 /**
  * Searches every board for one track and saves the new roles. Returns how many were new, and which boards didn't answer.
  * `linkedin` also reads LinkedIn's listings from that far back; only the owner's account pays for it.
@@ -458,7 +463,11 @@ async function searchTrack(ctx: ActionCtx, userId: Id<"users">, track: Doc<"trac
       const rows: CareerRow[] = await ctx.runQuery(internal.careers.forCompany, { company });
       return rows.map((r) => ({ title: r.title, url: r.url }));
     });
-    const { added } = await saveJobs(ctx, userId, linked);
+    // At most NEW_PER_SEARCH new roles per role searched, newest first. A new member's first search saved 1,500
+    // roles (29 Nov), far more than anyone reads, and each one costs storage and a daily look. A company the person
+    // named keeps every role.
+    const newestFirst = track.company ? linked : [...linked].sort((a, b) => postedTime(b) - postedTime(a));
+    const { added } = await saveJobs(ctx, userId, newestFirst, track.company ? undefined : NEW_PER_SEARCH);
     // Dreamwork counts as failed when most titles got nothing; a few misses are named apart, so the morning
     // email doesn't call a search that mostly worked a failure (13 Nov: one title of 16 marked a person failed).
     const missed = settled.filter((r) => r.status === "rejected").length;

@@ -184,6 +184,10 @@ export function titleMatches(searched: string, title: string) {
   // "Account Executive" isn't "Accounting Executive", "Accounts Executive" or "Executive - Accounts Payable".
   const accounting = /\baccount(ing|ant)|\baccounts (executive|payable|receivable|assistant|officer)|\bexecutive\W+accounts\b/;
   if (accounting.test(t) && !accounting.test(words.join(" "))) return false;
+  // "Business Operations", "Sales Operations": the word before "operations" must sit right next to it. Any order let in
+  // "HR Business Partner (m/w/d) Operations", "Revenue & People Operations Supervisor" and "Sales & Operations
+  // Execution Manager" (29 Nov). "&" is kept as "and" so "Sales & Operations" doesn't read as "Sales Operations".
+  if (!opsTogether(words, fullTitle(title.replace(/&/g, " and ")))) return false;
   // A rep search leaves out the reps' team leads and managers; the leadership role finds those.
   if (!isLeader(words)) return words.every(has) && !(words.includes("representative") && isLeader(t.split(" ")));
   // A leader search takes any leader word: "SDR Manager" also finds "Head of Sales Development" and
@@ -247,6 +251,18 @@ const INTERNAL_FIELD = /\b(manufacturing|systems|productivity|clinical|bpm|plant
 
 const FILLER = new Set(["of", "the", "and", "for", "&"]);
 const LEADER = new Set(["manager", "managers", "head", "director", "lead", "leader", "leadership", "vice", "president", "chief", "supervisor"]);
+
+/**
+ * True when each "<word> operations" in the search is a phrase in the title too, and not an IT or HR one
+ * ("IT Business Operations Manager" at a tribal nation's IT office, 29 Nov).
+ */
+function opsTogether(words: string[], title: string) {
+  return words.every((w, i) => {
+    if (w !== "operations" || i === 0 || LEADER.has(words[i - 1])) return true;
+    const phrase = `${words[i - 1]} operations?\\b`;
+    return new RegExp(`\\b${phrase}`).test(title) && !new RegExp(`\\b(it|hr|people) ${phrase}`).test(title);
+  });
+}
 
 /** Whether a title names a leader. "Lead Development Representative" is a rep who works leads, not a team lead. */
 function isLeader(words: string[]) {

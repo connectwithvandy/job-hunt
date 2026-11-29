@@ -80,3 +80,24 @@ test("GTM Engineering finds GTM engineer roles but not other engineers", async (
   for (const j of ["GTM Engineer", "Senior GTM Engineer", "Founding GTM Engineer", "Go-To-Market Engineer", "GTM Engineering Lead", "Revenue Engineer"]) expect(finds(j)).toBe(true);
   for (const j of ["Software Engineer", "Backend Engineer", "Data Engineer", "Sales Engineer"]) expect(finds(j)).toBe(false);
 });
+
+test("29 Nov: an Operations role needs its two words together, not anywhere in the title", async () => {
+  const { titleMatches } = await import("./lib/salesRoles");
+  for (const [s, t] of [
+    ["Business Operations", "HR Business Partner (m/w/d) Operations"],
+    ["Business Operations", "Journeyman Business and Financial Operations Specialist"],
+    ["Business Operations", "IT Business Operations Manager 2"],
+    ["Business Operations", "Project Manager, Business Process Innovation [Operations / Shipping]"],
+    ["Revenue Operations", "Revenue & People Operations Supervisor"],
+    ["Sales Operations", "Global Banking & Markets Operations - Credit Sales & Trading"],
+    ["Sales Operations", "Sales & Operations Execution Manager"],
+  ]) expect(titleMatches(s, t), t).toBe(false);
+  for (const [s, t] of [
+    ["Business Operations", "Business Operations Lead"],
+    ["Business Operations", "Senior Business Operations Analyst"],
+    ["Revenue Operations", "Revenue Operations Manager"],
+    ["Revenue Operations", "RevOps Specialist"],
+    ["Sales Operations", "Sales Operations Analyst"],
+    ["Sales Operations", "Sales Ops Manager"],
+  ]) expect(titleMatches(s, t), t).toBe(true);
+});
