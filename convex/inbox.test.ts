@@ -1,5 +1,25 @@
 import { describe, expect, it } from "vitest";
-import { jobFor, needsNoAnswer, roleNamed, titleFit } from "./lib/inbox";
+import { jobFor, needsNoAnswer, roleNamed, stageOf, titleFit } from "./lib/inbox";
+
+describe("stageOf reads a no as a no", () => {
+  const read = (subject: string, snippet: string) => stageOf({ id: "1", from: "ElevenLabs Hiring Team <no-reply@ashbyhq.com>", subject, snippet, date: "" });
+  it("29 Nov: ElevenLabs' kind no is not a recruiter writing back", () => {
+    const body =
+      "Thanks so much for taking the time to apply for the SMB Lead - APAC position. After careful consideration, we've decided not to move forward with your application at this stage. That said, we genuinely enjoyed learning more about your background and experience. Whether you're exploring your next move or sharpening your skills, it's a great place to start.";
+    expect(read("Update on your application to ElevenLabs || SMB Lead - APAC", body)).toBe("rejected");
+  });
+  it.each([
+    "We won't be moving forward with your application.",
+    "We have decided not to proceed with your candidacy.",
+    "We've chosen to move forward with another candidate.",
+    "You are no longer under consideration for this role.",
+    "We are not able to offer you a position at this time.",
+    "The role has been filled.",
+  ])("reads %s as a no", (line) => expect(read("Your application", line)).toBe("rejected"));
+  it("still reads a real recruiter note as screening", () => {
+    expect(read("Quick chat?", "Hi, I'm a recruiter at Acme and would love to learn more about your background.")).toBe("screening");
+  });
+});
 
 const job = (company: string) => ({ company, updatedAt: 1 });
 const mail = (from: string, subject: string) => ({ id: "1", from, subject, snippet: "", date: "" });

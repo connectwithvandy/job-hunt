@@ -18,7 +18,10 @@ export type Stage = "applied" | "screening" | "interview" | "offer" | "rejected"
 // mention the interview process, so they're read before interviews.
 const RULES: [Stage, RegExp][] = [
   ["offer", /\b(offer letter|pleased to offer|extend(ing)? (you )?an offer|formal offer)\b/i],
-  ["rejected", /\b(unfortunately|not (be )?moving forward|decided to (move|proceed) (forward )?with other|regret to inform|other candidates|not been selected|not selected|position has (now )?been filled|will not be progressing)\b/i],
+  // A no often comes wrapped in kind words ("we enjoyed learning about your background", "your next move"), which the
+  // screening rule below would read as a recruiter reaching out. 29 Nov: ElevenLabs' "decided not to move forward"
+  // was celebrated as "Someone wrote back", so every common way of saying no is listed here.
+  ["rejected", /\b(unfortunately|(not|won't|wouldn't|can't|cannot|don't) (to )?(be )?(move|moving|proceed|proceeding|progress|progressing|continue|continuing) (forward )?with (your|you|the|this)|(not|won't|wouldn't|can't|cannot|don't) (be )?(move|moving) forward|(decided|chosen|opted) to (move|proceed|go|pursue) (forward )?with (other|another|a different)|pursue other candidates|regret to inform|other candidates|not been selected|not selected|no longer (being )?(considered|under consideration)|not (be )?able to offer you|position has (now )?been filled|role has (now )?been filled|will not be progressing)\b/i],
   ["applied", /\b((received|receipt of) your application|thank(s| you) for (applying|your application)|application (has been |was )?(received|submitted))\b/i],
   ["interview", /\b(interview|schedule (a |some )?(time|call|chat)|calendly|your availability|next round|meet (with )?the team)\b/i],
   // Also a recruiter writing first: "learn more about your background", "your next move", "a quick phone screen".
