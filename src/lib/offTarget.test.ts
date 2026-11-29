@@ -12,3 +12,13 @@ it("keeps real B2B sales jobs", () => {
   expect(offTarget("Business Development Manager", "Dentsu")).toBe(false);
   expect(offTarget("Sales Development Representative", "Spark Labs")).toBe(false);
 });
+
+it("29 Nov review: shop distributor, recruiting, walk-in and personal-insurance jobs fold too", () => {
+  expect(offTarget("Business Development Executive - GT (Bangalore)", "NIVEA India Pvt. Ltd.")).toBe(true);
+  expect(offTarget("Senior Manager, Sales Recruiting", "Rippling")).toBe(true);
+  expect(offTarget("Business Development Executive - Field sales (Fresher )Walking Drive", "Apna")).toBe(true);
+  expect(offTarget("SDR (Sales Development Representative), Personal Insurance (Remote)", "Plum")).toBe(true);
+  // Selling staffing to companies is still B2B sales.
+  expect(offTarget("Business Development Executive-IT Staffing/Staff Augmentation", "CloudThat")).toBe(false);
+  expect(offTarget("Sr Manager, Sales Development", "Rippling")).toBe(false);
+});

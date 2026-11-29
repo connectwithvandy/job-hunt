@@ -9,7 +9,7 @@ import { alertsEmail, emailOn, sendEmail, unsubscribeLink, weeklyEmail } from ".
 import { ALL_MODES, readWorkModes, WORK_MODES } from "./lib/defaults";
 import { trialOver } from "./lib/trial";
 import { rateLimiter } from "./limits";
-import { trackForTitle } from "./lib/salesRoles";
+import { offTarget, trackForTitle } from "./lib/salesRoles";
 import { formLink } from "./lib/company";
 import { isOwnerEmail } from "./lib/auth";
 
@@ -396,7 +396,8 @@ export const newJobsReview = internalQuery({
     const rows = [...roles.values()]
       .sort((a, b) => b.members - a.members)
       .slice(0, 150)
-      .map((r) => `${r.members}x · ${r.company} — ${r.title} · guess ${Math.round(r.guess / r.members)}${r.notForMe ? ` · ${r.notForMe} not for me` : ""}${r.scored ? ` · ${r.scored} scored` : ""}`);
+      .map((r) => `${r.members}x · ${r.company} — ${r.title} · guess ${Math.round(r.guess / r.members)}${r.notForMe ? ` · ${r.notForMe} not for me` : ""}${r.scored ? ` · ${r.scored} scored` : ""}${offTarget(r.title, r.company) ? " · FOLDED" : ""}`);
+    // FOLDED rows already sit in "looser matches" and stay off Today, so the review looks at the rest.
     return { jobsLastDay: seen, capped: seen >= 4000, distinctRoles: roles.size, rows };
   },
 });

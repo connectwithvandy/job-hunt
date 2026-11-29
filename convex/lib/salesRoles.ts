@@ -268,3 +268,15 @@ export function shopFloor(title: string, location = "") {
 export function backOffice(title: string) {
   return BACK_OFFICE.test(title.replace(/_/g, " "));
 }
+
+/**
+ * Titles outside B2B sales that a role's words still catch: assistants, and shop-floor, hotel and food sales
+ * ("Executive Assistant – Sales", "Catering Sales Executive", "Jewellery Sales Executive"). They move to
+ * "looser matches" on Jobs and stay off Today; nothing is deleted (27 Nov review).
+ * 29 Nov: gyms, fitness clubs, salons and spas too ("Business Development Manager" at Kris Gethin Gyms read as B2B sales).
+ * 29 Nov daily review: shop distributor sales ("Business Development Executive - GT" at Beiersdorf/NIVEA), recruiters
+ * ("Senior Manager, Sales Recruiting"), walk-in hiring drives and personal-insurance sales.
+ */
+export const offTarget = (title: string, company = "") =>
+  /\b(hospitals?|clinics?|healthcare services|educational|education consultants|school|jewel+e?rs?|apparel|fashion|boutique|gyms?|fitness|wellness|salons?|spas?|yoga|beauty)\b/i.test(company) ||
+  /\b(assistant|food\s*(?:&|and)\s*beverage|f\s*&\s*b|catering|banquet|jewel+e?ry|jewellery|showroom|retail store|store sales|counter sales|decor|furniture|hotel|restaurant|real estate site|telecaller|tele-?calling|retail sales|retail|marketing executive|research executive|intelligence & research|hospital|pharma(?:ceutical)? sales|medical representative|admissions?|counsellor|counselor|metals?|steel|cement|chemicals|gym|fitness|membership (sales|advisor|consultant)|personal trainer|salon|spa|gt|general trade|modern trade|recruit(?:ing|er)|walk-?in|walking drive|personal insurance)\b/i.test(title);
