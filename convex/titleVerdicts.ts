@@ -1,5 +1,6 @@
 import { v } from "convex/values";
 import { internalMutation, internalQuery } from "./_generated/server";
+import { untouched } from "./lib/staleJobs";
 
 /** The saved verdicts for these title keys (see lib/titleCheck.ts). Keys with none are left out. */
 export const verdictsFor = internalQuery({
@@ -26,5 +27,37 @@ export const saveVerdicts = internalMutation({
       if (!had) await ctx.db.insert("titleVerdicts", { ...r, reason: r.reason.slice(0, 200), at });
     }
     return null;
+  },
+});
+
+/**
+ * One page of everyone's saved jobs, cut down to what the title backfill (titleBackfill.ts) needs: who, which title,
+ * and whether the member did anything with it (scored, starred, tailored, applied...). Nothing is changed.
+ */
+export const scanPage = internalQuery({
+  args: { cursor: v.union(v.string(), v.null()) },
+  returns: v.object({
+    rows: v.array(v.object({ userId: v.id("users"), title: v.string(), company: v.string(), touched: v.boolean() })),
+    cursor: v.string(),
+    done: v.boolean(),
+  }),
+  handler: async (ctx, { cursor }) => {
+    const res = await ctx.db.query("jobs").paginate({ numItems: 300, cursor });
+    const rows = res.page.map((j) => ({ userId: j.userId, title: j.title, company: j.company, touched: !untouched(j) || !!j.scores?.length }));
+    return { rows, cursor: res.continueCursor, done: res.isDone };
+  },
+});
+
+/** Member emails for the backfill report, so the owner can tell who is who. */
+export const emailsFor = internalQuery({
+  args: { userIds: v.array(v.id("users")) },
+  returns: v.array(v.object({ userId: v.id("users"), email: v.string() })),
+  handler: async (ctx, { userIds }) => {
+    const out: { userId: typeof userIds[number]; email: string }[] = [];
+    for (const userId of userIds.slice(0, 1000)) {
+      const u = await ctx.db.get("users", userId);
+      out.push({ userId, email: u?.email ?? "?" });
+    }
+    return out;
   },
 });

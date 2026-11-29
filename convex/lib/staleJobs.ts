@@ -13,12 +13,17 @@ export const STALE_POSTED_DAYS = 90;
  * email or interview) that JobPipe found 30+ days ago and that is closed or was posted 90+ days ago.
  */
 export function isStale(j: Doc<"jobs">, now: number) {
-  if (j.status !== "new") return false;
-  if (j.favorite || j.pack || j.hasPack || j.hasSent || j.appliedAt || j.lastEmail || j.research || j.prep) return false;
-  // Lists start empty, so only a filled one means someone acted (skipped = contacts they passed over).
-  if (j.outreach?.length || j.skipped?.length || j.hiringContacts?.length) return false;
+  if (!untouched(j)) return false;
   if (now - j._creationTime < KEEP_FOUND_DAYS * DAY) return false;
   if (j.liveCheck?.state === "closed") return true;
   const posted = j.postedAt ? Date.parse(j.postedAt) : NaN;
   return !Number.isNaN(posted) && now - posted > STALE_POSTED_DAYS * DAY;
+}
+
+/** True for a job still "new" that nobody acted on: not starred, tailored, sent, applied to, emailed about or researched. */
+export function untouched(j: Doc<"jobs">) {
+  if (j.status !== "new") return false;
+  if (j.favorite || j.pack || j.hasPack || j.hasSent || j.appliedAt || j.lastEmail || j.research || j.prep) return false;
+  // Lists start empty, so only a filled one means someone acted (skipped = contacts they passed over).
+  return !(j.outreach?.length || j.skipped?.length || j.hiringContacts?.length);
 }
