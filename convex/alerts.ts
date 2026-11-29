@@ -401,3 +401,27 @@ export const newJobsReview = internalQuery({
     return { jobsLastDay: seen, capped: seen >= 4000, distinctRoles: roles.size, rows };
   },
 });
+
+/**
+ * One page of every member's jobs, cut down to what a look back over months needs (title, company, what the member did).
+ * Read page by page from your computer: `npx convex run --prod alerts:jobsHistoryPage '{"cursor":null}'`, then pass the
+ * returned cursor back until done is true.
+ */
+export const jobsHistoryPage = internalQuery({
+  args: { cursor: v.union(v.string(), v.null()) },
+  handler: async (ctx, { cursor }) => {
+    const page = await ctx.db.query("jobs").order("desc").paginate({ cursor, numItems: 1500 });
+    return {
+      cursor: page.continueCursor,
+      done: page.isDone,
+      rows: page.page.map((j) => ({
+        t: j.title,
+        c: j.company,
+        s: j.status,
+        g: j.quickFit ?? null,
+        a: j.scores?.length ? Math.max(...j.scores.map((x) => x.score)) : null,
+        at: j._creationTime,
+      })),
+    };
+  },
+});
