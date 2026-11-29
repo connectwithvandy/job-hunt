@@ -2,6 +2,7 @@
 // On day 7, anyone set up who hasn't paid gets 3 extra days and a note saying so. On day 10 the AI tools stop, and they hear why.
 import { v } from "convex/values";
 import { internal } from "./_generated/api";
+import type { Doc } from "./_generated/dataModel";
 import { internalAction, internalMutation, internalQuery } from "./_generated/server";
 import { emailOn, sendEmail, trialEmail, trialEndedEmail, trialExtendedEmail } from "./lib/email";
 import { isOwnerEmail } from "./lib/auth";
@@ -11,11 +12,30 @@ import { foundingFor } from "./payments";
 
 const statsV = v.object({ found: v.number(), strong: v.number(), cvs: v.number(), applied: v.number(), interviews: v.number() });
 
+/** The one job the email puts in front of them: their best open, untailored, really scored job. */
+const bestV = v.optional(v.object({ id: v.string(), title: v.string(), company: v.string(), score: v.number(), reason: v.string() }));
+
+
+
+/**
+ * 29 Nov: trial emails gave totals ("1,055 jobs found, 2 strong") but never a job to act on, and 2 of 19 active trial
+ * members had tailored a CV. Paying members, who mostly have, tailor from a named best match.
+ */
+function bestOf(jobs: Doc<"jobs">[]) {
+  let best: { job: Doc<"jobs">; score: number; reason: string } | undefined;
+  for (const j of jobs) {
+    if (j.status !== "new" || j.hasPack || j.pack || j.liveCheck?.state === "closed") continue;
+    const s = [...(j.scores ?? [])].sort((x, y) => y.score - x.score)[0];
+    if (s && (!best || s.score > best.score)) best = { job: j, score: s.score, reason: s.reason.split(/(?<=\.)\s/)[0] };
+  }
+  return best && { id: best.job._id as string, title: best.job.title, company: best.job.company, score: best.score, reason: best.reason };
+}
+
 /** Everyone due a check-in today, with what JobPipe did for them during the week. */
 export const due = internalQuery({
   args: { now: v.number() },
   returns: v.array(
-    v.object({ accessId: v.id("access"), email: v.string(), name: v.optional(v.string()), endsAt: v.number(), month: v.number(), pass: v.number(), stats: statsV }),
+    v.object({ accessId: v.id("access"), email: v.string(), name: v.optional(v.string()), endsAt: v.number(), month: v.number(), pass: v.number(), stats: statsV, best: bestV }),
   ),
   handler: async (ctx, { now }) => {
     const rows = await ctx.db.query("access").withIndex("by_approved", (q) => q.eq("approved", true)).take(1000);
@@ -34,7 +54,7 @@ export const due = internalQuery({
         interviews: jobs.filter((j) => j.status === "interview" || j.status === "offer").length,
       };
       const founding = await foundingFor(ctx, row.userId);
-      out.push({ accessId: row._id, email: row.email, name: row.name, endsAt: end, month: priceOf("month", founding).rupees, pass: priceOf("pass", founding).rupees, stats });
+      out.push({ accessId: row._id, email: row.email, name: row.name, endsAt: end, month: priceOf("month", founding).rupees, pass: priceOf("pass", founding).rupees, stats, best: bestOf(jobs) });
     }
     return out;
   },
@@ -52,7 +72,7 @@ export const markSent = internalMutation({
 /** People set up whose first week just ended, who haven't paid and haven't had the extra days. */
 export const extensionsDue = internalQuery({
   args: { now: v.number() },
-  returns: v.array(v.object({ accessId: v.id("access"), email: v.string(), name: v.optional(v.string()), month: v.number(), pass: v.number() })),
+  returns: v.array(v.object({ accessId: v.id("access"), email: v.string(), name: v.optional(v.string()), month: v.number(), pass: v.number(), best: bestV })),
   handler: async (ctx, { now }) => {
     const rows = await ctx.db.query("access").withIndex("by_approved", (q) => q.eq("approved", true)).take(1000);
     const out = [];
@@ -63,7 +83,8 @@ export const extensionsDue = internalQuery({
       const profile = await ctx.db.query("profiles").withIndex("by_userId", (q) => q.eq("userId", row.userId)).unique();
       if (!profile?.onboarded) continue;
       const founding = await foundingFor(ctx, row.userId);
-      out.push({ accessId: row._id, email: row.email, name: row.name, month: priceOf("month", founding).rupees, pass: priceOf("pass", founding).rupees });
+      const jobs = await ctx.db.query("jobs").withIndex("by_userId", (q) => q.eq("userId", row.userId)).take(3000);
+      out.push({ accessId: row._id, email: row.email, name: row.name, month: priceOf("month", founding).rupees, pass: priceOf("pass", founding).rupees, best: bestOf(jobs) });
     }
     return out;
   },
@@ -72,7 +93,7 @@ export const extensionsDue = internalQuery({
 /** People set up whose trial just ran out, who haven't paid and haven't been told. */
 export const endedDue = internalQuery({
   args: { now: v.number() },
-  returns: v.array(v.object({ accessId: v.id("access"), email: v.string(), name: v.optional(v.string()), month: v.number(), pass: v.number() })),
+  returns: v.array(v.object({ accessId: v.id("access"), email: v.string(), name: v.optional(v.string()), month: v.number(), pass: v.number(), best: bestV, tailored: v.boolean() })),
   handler: async (ctx, { now }) => {
     const rows = await ctx.db.query("access").withIndex("by_approved", (q) => q.eq("approved", true)).take(1000);
     const out = [];
@@ -82,7 +103,10 @@ export const endedDue = internalQuery({
       const profile = await ctx.db.query("profiles").withIndex("by_userId", (q) => q.eq("userId", row.userId)).unique();
       if (!profile?.onboarded) continue;
       const founding = await foundingFor(ctx, row.userId);
-      out.push({ accessId: row._id, email: row.email, name: row.name, month: priceOf("month", founding).rupees, pass: priceOf("pass", founding).rupees });
+      const jobs = await ctx.db.query("jobs").withIndex("by_userId", (q) => q.eq("userId", row.userId)).take(3000);
+      // The free plan keeps one tailored CV; someone who never used it is told which job to spend it on.
+      const tailored = jobs.some((j) => j.hasPack || j.pack);
+      out.push({ accessId: row._id, email: row.email, name: row.name, month: priceOf("month", founding).rupees, pass: priceOf("pass", founding).rupees, best: bestOf(jobs), tailored });
     }
     return out;
   },

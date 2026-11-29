@@ -81,8 +81,6 @@ export default function Today() {
   const warm = useQuery(api.contacts.warmCompanies);
   const interviews = useQuery(api.inbox.upcoming);
   const [now] = useState(() => Date.now());
-  const markSeen = useMutation(api.users.markSeen);
-  useEffect(() => void markSeen().catch(() => {}), [markSeen]);
   // The tab says where you are, not the website's sales line (19 Nov walk).
   useEffect(() => {
     const before = document.title;
@@ -405,7 +403,7 @@ export default function Today() {
       <div className="max-sm:hidden">{strip}</div>
 
       <DoFirst replies={replies} interviewed={interviewed} best={pick} note={pickNote} firstCv={!jobs.some((j) => j.hasPack || j.pack)} />
-      {toScore.length > 0 && <ScoreFirst jobs={toScore} owner={me.isOwner} />}
+      {toScore.length > 0 && <ScoreFirst jobs={toScore} owner={me.isOwner} scored={jobs.filter((j) => bestScore(j)).sort((a, b) => bestScore(b)!.score - bestScore(a)!.score)} />}
       <div className="sm:hidden">{strip}</div>
       {/* Due follow-ups come right after the first thing to do on a phone; on a computer they sit in the right column. */}
       {followUpItems.length > 0 && (
@@ -689,7 +687,7 @@ function DoFirst({ replies, interviewed, best, firstCv, note }: { replies: Doc<"
  * No real fit of 60+ yet: instead of guessing a first job, one tap scores the five likeliest from the day's allowance.
  * Nothing is scored without the tap (no AI spend the member didn't ask for).
  */
-function ScoreFirst({ jobs, owner }: { jobs: Doc<"jobs">[]; owner: boolean }) {
+function ScoreFirst({ jobs, owner, scored }: { jobs: Doc<"jobs">[]; owner: boolean; scored: Doc<"jobs">[] }) {
   const scoreJobs = useAction(api.agent.scoreJobs);
   const left = useLeftToday("scoresLeft");
   const n = owner ? jobs.length : Math.min(jobs.length, left ?? jobs.length);
@@ -697,9 +695,15 @@ function ScoreFirst({ jobs, owner }: { jobs: Doc<"jobs">[]; owner: boolean }) {
     <section className="card mb-10 p-5 sm:p-6">
       <h2 className="mb-2 text-[13px] font-semibold text-ink-2">Do this first</h2>
       <h3 className="text-lg leading-snug font-semibold">Score your best {jobs.length} matches</h3>
-      <p className="mt-1 max-w-[68ch] text-[15px] text-ink-2">
-        Nothing is scored 60+ yet, so there&apos;s no clear first job. Scoring reads each posting against your CV and picks the one to apply to.
-      </p>
+      {scored.length ? (
+        // 29 Nov: 9 of 19 active trial members had a few scores and no strong match, and this card only said "score
+        // more". Saying plainly why the best one fell short is useful on its own and costs no AI.
+        <NoStrongYet best={scored[0]} count={scored.length} />
+      ) : (
+        <p className="mt-1 max-w-[68ch] text-[15px] text-ink-2">
+          Nothing is scored 60+ yet, so there&apos;s no clear first job. Scoring reads each posting against your CV and picks the one to apply to.
+        </p>
+      )}
       <p className="row-meta mt-2">{jobs.slice(0, 3).map((j) => showCompany(j.company)).join(", ")}{jobs.length > 3 ? ` and ${jobs.length - 3} more` : ""}</p>
       <div className="mt-5 max-sm:[&_.btn]:w-full">
         {n > 0 ? (
@@ -718,6 +722,30 @@ function ScoreFirst({ jobs, owner }: { jobs: Doc<"jobs">[]; owner: boolean }) {
         )}
       </div>
     </section>
+  );
+}
+
+/** None of the scored jobs fits 60+ yet: the closest one and why it fell short, and where to change the search. */
+function NoStrongYet({ best, count }: { best: Doc<"jobs">; count: number }) {
+  const score = bestScore(best)!;
+  const why = score.reason.split(/(?<=\.)\s/)[0];
+  return (
+    <div className="mt-1 max-w-[68ch] space-y-2 text-[15px] text-ink-2">
+      <p>
+        None of the {count} {count === 1 ? "job" : "jobs"} scored so far fits strongly. The closest is{" "}
+        <Link href={`/jobs/${best._id}`} className="font-semibold text-ink underline underline-offset-2">
+          {showCompany(best.company)} ({score.score})
+        </Link>
+        : {why}
+      </p>
+      <p>
+        If the reasons keep saying the same thing, your roles or places may be off.{" "}
+        <Link href="/tracks" className="font-semibold text-ink underline underline-offset-2">
+          Check your roles
+        </Link>{" "}
+        or score the next best guesses below.
+      </p>
+    </div>
   );
 }
 

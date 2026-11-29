@@ -1,10 +1,10 @@
 "use client";
 
-import { useConvexAuth, useQuery } from "convex/react";
+import { useConvexAuth, useMutation, useQuery } from "convex/react";
 import Link from "next/link";
 import { FREE, PLANS } from "../../convex/lib/plans";
 import { usePathname } from "next/navigation";
-import { useSyncExternalStore } from "react";
+import { useEffect, useSyncExternalStore } from "react";
 import { api } from "../../convex/_generated/api";
 import { Onboarding } from "./Onboarding";
 import { Celebrations } from "./Celebrate";
@@ -102,6 +102,17 @@ export function Shell({ children }: { children: React.ReactNode }) {
       {!bare && <BottomTabs />}
       {!bare && !printView && <SurveyPopup />}
       <Celebrations />
+      <MarkSeen />
     </div>
   );
+}
+
+/**
+ * Notes a visit on any app page, not only Today: by 29 Nov, 43 members who joined from LinkedIn post links had
+ * never opened Today, so they all looked like they'd never come back (6 of them had tailored a CV).
+ */
+function MarkSeen() {
+  const markSeen = useMutation(api.users.markSeen);
+  useEffect(() => void markSeen().catch(() => {}), [markSeen]);
+  return null;
 }

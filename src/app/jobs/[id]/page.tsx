@@ -21,6 +21,29 @@ import { ActionButton, CopyButton, DownloadMenu, LeftToday, SentCheck } from "@/
 import { inInr, payText, useInrRates } from "@/lib/money";
 import { afterApplyNudge, hrTrack, referralTrack, type Track } from "@/lib/outreachPlan";
 
+/**
+ * Someone who joined from a job in the LinkedIn post lands here, on that one job. 48 had by 29 Nov: 10% tailored a
+ * CV against 23% of everyone else, and none had seen Today, where the rest of their matches and the guide are.
+ */
+function FromPostNote({ id }: { id: string }) {
+  const [show] = useState(() => {
+    try {
+      return sessionStorage.getItem("fromPost") === id;
+    } catch {
+      return false;
+    }
+  });
+  if (!show) return null;
+  return (
+    <p className="card mt-4 flex flex-wrap items-center gap-x-3 gap-y-2 p-4 text-[15px] text-ink-2">
+      <span className="min-w-0 flex-1">This job is saved. JobPipe has also found more roles for you, scored against your CV.</span>
+      <Link href="/" className="btn btn-primary btn-sm" onClick={() => sessionStorage.removeItem("fromPost")}>
+        See my best matches
+      </Link>
+    </p>
+  );
+}
+
 export default function JobPage() {
   const { id } = useParams<{ id: string }>();
   const jobId = id as Id<"jobs">;
@@ -372,6 +395,7 @@ export default function JobPage() {
         ← All jobs
       </Link>
 
+      <FromPostNote id={job._id} />
       {cvError && (
         <p className="card mt-4 p-4 text-[15px] text-warn" role="status">
           The job is saved, but your CV wasn&apos;t written: {cvError} You can try again under CV below.

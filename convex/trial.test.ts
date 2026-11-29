@@ -1,7 +1,7 @@
 /// <reference types="vite/client" />
 import { convexTest } from "convex-test";
 import rateLimiter from "@convex-dev/rate-limiter/test";
-import { expect, test } from "vitest";
+import { describe, expect, test } from "vitest";
 import { internal } from "./_generated/api";
 import schema from "./schema";
 import { setupReminderEmail, trialEmail, trialEndedEmail, trialExtendedEmail } from "./lib/email";
@@ -151,4 +151,27 @@ test("the trial-ended email goes once, to people set up who haven't paid", async
   expect(mail.subject).toBe("Asha, your JobPipe trial has ended");
   expect(mail.text).toContain("free plan");
   expect(mail.text).toContain("Job Hunt Pass: ₹999 for 3 months");
+});
+
+describe("Trial emails name one job to act on (29 Nov)", () => {
+  const best = { id: "j1", title: "Account Executive", company: "Acme", score: 82, reason: "Strong SaaS closing record." };
+  test("day 5 puts a strong match first, with a link to it", () => {
+    const e = trialEmail({ name: "riya", endsAt: Date.now(), month: 499, pass: 999, stats: { found: 10, strong: 1, cvs: 0, applied: 0, interviews: 0 }, best });
+    expect(e.text).toContain("/jobs/j1");
+    expect(e.text.indexOf("/jobs/j1")).toBeLessThan(e.text.indexOf("Here's what it did"));
+  });
+  test("day 5 says honestly why the closest job fell short, with no tailor button", () => {
+    const e = trialEmail({ name: "riya", endsAt: Date.now(), month: 499, pass: 999, stats: { found: 10, strong: 0, cvs: 0, applied: 0, interviews: 0 }, best: { ...best, score: 55, reason: "Renewals, not new business." } });
+    expect(e.text).toContain("Nothing has scored as a strong fit yet");
+    expect(e.text).toContain("Renewals, not new business.");
+    expect(e.text).not.toContain("/jobs/j1");
+  });
+  test("day 10 points the unused free CV at the best job, and not when it's used", () => {
+    expect(trialEndedEmail({ month: 499, pass: 999, best, tailored: false }).text).toContain("Use my free CV on it");
+    expect(trialEndedEmail({ month: 499, pass: 999, best, tailored: true }).text).not.toContain("/jobs/j1");
+  });
+  test("day 7 shows the card only for a strong match", () => {
+    expect(trialExtendedEmail({ month: 499, pass: 999, best }).html).toContain("/jobs/j1");
+    expect(trialExtendedEmail({ month: 499, pass: 999, best: { ...best, score: 60 } }).html).not.toContain("/jobs/j1");
+  });
 });

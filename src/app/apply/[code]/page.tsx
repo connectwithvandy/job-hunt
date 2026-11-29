@@ -25,6 +25,10 @@ export default function ApplyPage() {
         void count({ code, kind: "reached" }).catch(() => {});
         // The fit score is what they came for: start it now; the job page fills it in when it's ready.
         void score({ jobIds: [id] }).catch(() => {});
+        // The job page then points them to the rest of their matches: post sign-ups never saw Today (29 Nov).
+        try {
+          sessionStorage.setItem("fromPost", id);
+        } catch {}
         router.replace(`/jobs/${id}`);
       })
       .catch(() => setFailed("We couldn't add this job just now. Try the link again in a minute."));

@@ -143,13 +143,14 @@ export function trialEmail(p: {
   month: number;
   pass: number;
   stats: { found: number; strong: number; cvs: number; applied: number; interviews: number };
+  best?: BestJob;
 }) {
   const word = p.name?.trim().split(/\s+/)[0];
   const first = word && word[0].toUpperCase() + word.slice(1);
   const url = appUrl();
   const ends = new Date(p.endsAt).toLocaleDateString("en-IN", { weekday: "long", day: "numeric", month: "long", timeZone: "Asia/Kolkata" });
   const { found, strong, cvs, applied, interviews } = p.stats;
-  const n = (k: number, one: string, many: string) => `${k} ${k === 1 ? one : many}`;
+  const n = (k: number, one: string, many: string) => `${k.toLocaleString("en-IN")} ${k === 1 ? one : many}`;
   const did = [
     `${n(found, "job", "jobs")} found${strong ? `, ${strong} of them a strong fit` : ""}`,
     cvs && `${n(cvs, "tailored CV", "tailored CVs")} written`,
@@ -158,12 +159,19 @@ export function trialEmail(p: {
   ].filter((l): l is string => !!l);
   const rupees = (r: number) => `₹${r.toLocaleString("en-IN")}`;
 
+  const best = p.best;
+  // 29 Nov: one named job to act on, not totals. Strong: tailor it. Not strong: say honestly why the closest fell short.
+  const next: string[] = !best
+    ? [`None of your jobs has a fit score yet. Open Today and press Score my top 5, and the best one moves to the top: ${url}`]
+    : best.score >= STRONG
+      ? ["Before it ends, here's the one thing I'd do: tailor your CV for your best match. Open it and press Tailor my CV. In about 2 minutes you get a CV written for this job from your own experience, nothing made up."]
+      : [`Nothing has scored as a strong fit yet. The closest is ${best.title} at ${best.company} (${best.score}/100): ${best.reason} If the reasons keep saying the same thing, your roles or places may be off. You can change them here: ${url}/tracks`];
   const paras: string[] = found
     ? [
         `Your free week on JobPipe ends on ${ends}, so I wanted to check in myself.`,
+        ...next,
         "Here's what it did for you so far:",
         ...(interviews ? ["Good luck with the interviews. That's the part that counts."] : []),
-        ...(!cvs && !applied ? ["One thing worth trying before the week is out: star a job you like and open its tailored CV. That's where it saves the most time."] : []),
         `If it's saving you time, the Job Hunt Pass gives you every AI tool for 3 months, a typical search: ${rupees(p.pass)}, one payment. Nothing renews on its own, and UPI works: ${url}/billing`,
         "If it isn't, I'd really like to know why. Reply and tell me what's missing. It comes straight to me, and I read every one.",
       ]
@@ -171,12 +179,14 @@ export function trialEmail(p: {
         `Your free week on JobPipe ends on ${ends}, and it looks like it hasn't found you any jobs yet.`,
         "That usually means something got stuck at the start: the CV upload, the roles or the location. Reply and tell me where it got stuck, and I'll help you set it up.",
       ];
-  // The list of what it did goes right after "Here's what it did".
-  const listAt = found ? 2 : -1;
+  // The list of what it did goes right after "Here's what it did"; the job card right after the line that introduces it.
+  const listAt = found ? 2 + next.length : -1;
+  const card = found && best && best.score >= STRONG ? jobCard(best, "Tailor my CV for it") : null;
   const subject = first ? `${first}, a quick check-in` : "A quick check-in from JobPipe";
   const hello = first ? `Hi ${first},` : "Hi,";
   const textParas = [...paras];
   if (listAt > 0) textParas.splice(listAt, 0, did.map((l) => `- ${l}`).join("\n"));
+  if (card) textParas.splice(2, 0, card.text);
   const text = `${hello}
 
 ${textParas.join("\n\n")}
@@ -187,6 +197,7 @@ LinkedIn: ${FOUNDER_LINKEDIN}
 `;
   const htmlParas = paras.map((t) => `<p>${esc(t).replace(`${url}/billing`, `<a href="${url}/billing">Plan &amp; billing</a>`)}</p>`);
   if (listAt > 0) htmlParas.splice(listAt, 0, `<ul style="padding-left:20px">${did.map((l) => `<li>${esc(l)}</li>`).join("")}</ul>`);
+  if (card) htmlParas.splice(2, 0, card.html);
   const html = `<div style="font-family:-apple-system,Segoe UI,Helvetica,Arial,sans-serif;font-size:15px;line-height:1.6;color:#1a1a1a;max-width:560px">
 <p>${esc(hello)}</p>
 ${htmlParas.join("\n")}
@@ -285,11 +296,40 @@ ${paras.map((t) => `<p>${esc(t)}</p>`).join("\n")}
   return { subject, text, html };
 }
 
-/** A short founder note with one button, as plain text and HTML. */
-function founderNote(hello: string, paras: string[], button: string, link: string) {
+/** A trial email's one job to act on: the best open, untailored, really scored job (trial.ts bestOf). */
+export type BestJob = { id: string; title: string; company: string; score: number; reason: string };
+
+/** Strong enough to tailor for (lib/posting.ts TAILOR_FROM). */
+const STRONG = 70;
+
+/** One job as a card: company, title, fit, the reason, and a button straight to it. Plain text gets the same lines. */
+function jobCard(j: BestJob, button: string) {
+  const link = `${appUrl()}/jobs/${j.id}`;
+  const strong = j.score >= STRONG;
+  const text = `${j.title} at ${j.company} · ${j.score}/100 fit
+${j.reason}
+${button}: ${link}`;
+  const html = `<div style="border:1px solid #e3e3e3;border-radius:10px;padding:16px 18px;margin:8px 0 20px">
+<div style="font-size:13px;color:#666">${esc(j.company)}</div>
+<div style="font-size:17px;font-weight:600;line-height:1.35;margin:2px 0 8px">${esc(j.title)}</div>
+<span style="display:inline-block;font-size:13px;font-weight:600;padding:3px 10px;border-radius:999px;background:${strong ? "#c6ff3d" : "#eeeeee"};color:#0b0b0f">${j.score}/100 fit</span>
+<p style="margin:10px 0 14px;color:#333">${esc(j.reason)}</p>
+<a href="${esc(link)}" style="background:#0b0b0f;color:#ffffff;padding:10px 18px;border-radius:8px;text-decoration:none;font-weight:600;font-size:14px">${esc(button)}</a>
+</div>`;
+  return { text, html };
+}
+
+/** A short founder note with one button, as plain text and HTML; a job card can sit after paragraph `card.at`. */
+function founderNote(hello: string, paras: string[], button: string, link: string, card?: { at: number; text: string; html: string }) {
+  const textParas = paras.slice();
+  const htmlParas = paras.map((t) => `<p>${esc(t)}</p>`);
+  if (card) {
+    textParas.splice(card.at, 0, card.text);
+    htmlParas.splice(card.at, 0, card.html);
+  }
   const text = `${hello}
 
-${paras.join("\n\n")}
+${textParas.join("\n\n")}
 
 ${button}: ${link}
 
@@ -298,7 +338,7 @@ Founder, JobPipe
 `;
   const html = `<div style="font-family:-apple-system,Segoe UI,Helvetica,Arial,sans-serif;font-size:15px;line-height:1.6;color:#1a1a1a;max-width:560px">
 <p>${esc(hello)}</p>
-${paras.map((t) => `<p>${esc(t)}</p>`).join("\n")}
+${htmlParas.join("\n")}
 <p style="margin:24px 0"><a href="${esc(link)}" style="background:#c6ff3d;color:#0b0b0f;padding:11px 20px;border-radius:8px;text-decoration:none;font-weight:600">${esc(button)}</a></p>
 <p>Vandy<br><span style="color:#666">Founder, <a href="${appUrl()}" style="color:#666">JobPipe</a> · <a href="${FOUNDER_LINKEDIN}" style="color:#666">LinkedIn</a></span></p>
 </div>`;
@@ -319,33 +359,40 @@ export function setupReminderEmail(p: { name?: string; email: string }) {
 }
 
 /** Day 7, for people set up who haven't paid: 3 extra days and how to keep going. */
-export function trialExtendedEmail(p: { name?: string; month: number; pass: number }) {
+export function trialExtendedEmail(p: { name?: string; month: number; pass: number; best?: BestJob }) {
   const word = p.name?.trim().split(/\s+/)[0];
   const first = word && word[0].toUpperCase() + word.slice(1);
   const rupees = (r: number) => `₹${r.toLocaleString("en-IN")}`;
   const subject = first ? `${first}, I've added 3 days to your JobPipe` : "I've added 3 days to your JobPipe";
   const paras = [
     "Your free week on JobPipe ended today, and job hunts rarely fit into a week, so I've added 3 more days for you.",
-    "If you haven't tried it yet, star a job you like and open its tailored CV. That's where it saves the most time.",
+    p.best && p.best.score >= STRONG
+      ? "Here's how I'd use them. This is your best match that doesn't have a tailored CV yet. Open it and press Tailor my CV: in about 2 minutes you get a CV written for this job from your own experience, nothing made up."
+      : "If you haven't tried it yet, open a job you like and press Tailor my CV. That's where it saves the most time.",
     `After that you move to the free plan: daily jobs, your tracker, ${FREE.scoresPerDay} fit scores a day and ${FREE.tailorsTotal} tailored CV to try. Everything else needs the Job Hunt Pass: ${rupees(p.pass)} for 3 months, one payment. Nothing renews on its own.`,
     "If it isn't helping, reply and tell me what's missing. It comes straight to me, and I read every one.",
   ];
-  return { subject, ...founderNote(first ? `Hi ${first},` : "Hi,", paras, "See plans", `${appUrl()}/billing`) };
+  const card = p.best && p.best.score >= STRONG ? { at: 2, ...jobCard(p.best, "Tailor my CV for it") } : undefined;
+  return { subject, ...founderNote(first ? `Hi ${first},` : "Hi,", paras, "See plans", `${appUrl()}/billing`, card) };
 }
 
 /** Day 10: the trial is over, what still works, and how to keep going. */
-export function trialEndedEmail(p: { name?: string; month: number; pass: number }) {
+export function trialEndedEmail(p: { name?: string; month: number; pass: number; best?: BestJob; tailored?: boolean }) {
   const word = p.name?.trim().split(/\s+/)[0];
   const first = word && word[0].toUpperCase() + word.slice(1);
   const rupees = (r: number) => `₹${r.toLocaleString("en-IN")}`;
   const subject = first ? `${first}, your JobPipe trial has ended` : "Your JobPipe trial has ended";
+  // 29 Nov: the free CV is the one AI tool left after the trial, and few had used it; point it at their best job.
+  const useFree = !p.tailored && !!p.best && p.best.score >= STRONG;
   const paras = [
     "Your free trial on JobPipe has ended. Your jobs, CVs and notes are all still there, and you're now on the free plan.",
     `The free plan keeps going for as long as you like: new jobs every day, your tracker, ${FREE.scoresPerDay} AI fit scores a day and ${FREE.tailorsTotal} tailored CV to try.`,
+    ...(useFree ? ["You haven't used your free tailored CV yet. This is the job I'd spend it on:"] : []),
     `Company research, interview prep, referral notes and the chat need the Job Hunt Pass: ${rupees(p.pass)} for 3 months, one payment. Nothing renews on its own, and UPI works.`,
     "If the price or something else is in the way, reply and tell me. It comes straight to me.",
   ];
-  return { subject, ...founderNote(first ? `Hi ${first},` : "Hi,", paras, "See the Job Hunt Pass", `${appUrl()}/billing`) };
+  const card = useFree ? { at: 3, ...jobCard(p.best!, "Use my free CV on it") } : undefined;
+  return { subject, ...founderNote(first ? `Hi ${first},` : "Hi,", paras, "See the Job Hunt Pass", `${appUrl()}/billing`, card) };
 }
 
 /** Mondays: the week in numbers, and the one thing most worth doing next. */
