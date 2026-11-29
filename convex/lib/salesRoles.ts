@@ -120,6 +120,14 @@ export const SALES_ROLES = [
     titles: ["GTM Engineer", "AI GTM", "Growth Engineer Sales", "GTM Automation"],
     pitch: "A sales leader who builds the AI workflows that make reps faster.",
   },
+  {
+    // Added 29 Nov 2026 (owner's call). AI GTM stays as it is: 22 members had picked it.
+    key: "gtm-engineering",
+    name: "GTM Engineering",
+    color: "#22D3EE",
+    titles: ["GTM Engineer", "GTM Engineering", "GTM Engineering Lead", "Head of GTM Engineering", "GTM Systems Engineer", "GTM Automation Engineer", "Revenue Engineer"],
+    pitch: "Builds the data, tools and automations behind pipeline: enrichment, routing and outbound systems.",
+  },
 ];
 
 /** Short forms companies put in job titles, written out, so a search for one finds the other. */
@@ -180,7 +188,12 @@ export function titleMatches(searched: string, title: string) {
   if (!isLeader(words)) return words.every(has) && !(words.includes("representative") && isLeader(t.split(" ")));
   // A leader search takes any leader word: "SDR Manager" also finds "Head of Sales Development" and
   // "Director, Sales Development". Leaders run the reps, so their titles rarely say "representative".
-  return isLeader(t.split(" ")) && words.filter((w) => !LEADER.has(w) && w !== "representative" && w !== "team").every(has);
+  const rest = words.filter((w) => !LEADER.has(w) && w !== "representative" && w !== "team");
+  // A search with nothing but leader words ("Team lead", "Manager") would take every lead in every field: on 29 Nov
+  // one member's "Team lead" pulled ~6,900 roles like "React Team Lead" and "Clinical Trial Manager" into the shared
+  // list. Such a search keeps only leads of a sales-side team: "Sales Team Lead", "Partnerships Lead", "GTM Lead".
+  if (!rest.length) return isLeader(t.split(" ")) && SALES_SIDE.test(t);
+  return isLeader(t.split(" ")) && rest.every(has);
 }
 
 /**
@@ -225,6 +238,10 @@ export function otherFunction(searched: string, title: string) {
   // naming one of these fields isn't a pre-sales job, unless the title also says sales.
   return /\b(engineer|consultant)\b/.test(t) && !/\bsales\b/.test(t) && INTERNAL_FIELD.test(t) && !INTERNAL_FIELD.test(s);
 }
+
+/** Words that put a title on the sales side, after fullTitle (so "SDR" and "GTM" are already written out). */
+const SALES_SIDE =
+  /\b(sales|selling|account|accounts|business development|customer success|client success|partner|partners|partnerships?|alliances?|channels?|revenue|go to market|presales|pre sales|solutions (engineer|engineering|consultant|consulting)|renewals?|inside sales|country manager|relationship manager|client manager|commercial (director|officer|lead|head)|head of commercial|business expansion|expansion manager|territory|territories|deal desk)\b/;
 
 const INTERNAL_FIELD = /\b(manufacturing|systems|productivity|clinical|bpm|plant|mechanical|electrical|civil|firmware|hardware|embedded|salesforce)\b/;
 

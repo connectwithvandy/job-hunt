@@ -62,3 +62,21 @@ test("pre-sales searches leave out factory, chip-plant and in-house IT engineers
   // RevOps titles that name systems are untouched: no engineer or consultant in them.
   expect(titleMatches("Revenue Operations", "Founder's Office - Revenue Operations Systems")).toBe(true);
 });
+
+test("a search of only leader words keeps sales-side leads, not every lead (29 Nov: \"Team lead\")", async () => {
+  const { titleMatches } = await import("./lib/salesRoles");
+  for (const j of ["Sales Team Lead", "Inside Sales Team Lead", "SDR Team Lead", "Customer Success Team Lead", "Head of Partnerships", "GTM Lead", "Senior Relationship Manager", "Commercial Director", "Team Lead - Business Development"])
+    expect(titleMatches("Team lead", j)).toBe(true);
+  for (const j of ["React Team Lead", "UX Lead", "Clinical Trial Manager", "Logistics Manager", "Development Team Lead", "Data Manager - Databricks", "Accounts Payable Team Lead"])
+    expect(titleMatches("Team lead", j)).toBe(false);
+  // A leader search with a field still works as before.
+  expect(titleMatches("SDR Manager", "Head of Sales Development")).toBe(true);
+});
+
+test("GTM Engineering finds GTM engineer roles but not other engineers", async () => {
+  const { titleMatches } = await import("./lib/salesRoles");
+  const searches = ["GTM Engineer", "GTM Engineering", "Revenue Engineer"];
+  const finds = (j: string) => searches.some((s) => titleMatches(s, j));
+  for (const j of ["GTM Engineer", "Senior GTM Engineer", "Founding GTM Engineer", "Go-To-Market Engineer", "GTM Engineering Lead", "Revenue Engineer"]) expect(finds(j)).toBe(true);
+  for (const j of ["Software Engineer", "Backend Engineer", "Data Engineer", "Sales Engineer"]) expect(finds(j)).toBe(false);
+});
