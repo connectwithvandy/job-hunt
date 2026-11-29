@@ -45,11 +45,12 @@ export const dryRun = internalAction({
     const unseen = unseenTitles(rows, known);
     let capped = 0;
     const settled = await settleLimited(chunks(unseen, TITLE_BATCH), 4, async (batch) => {
-      if (!(await ctx.runMutation(internal.limits.spendTitleCheck, {}))) {
+      if (!(await ctx.runMutation(internal.limits.spendTitleCheck, { checkOnly: true }))) {
         capped++;
         return 0;
       }
       const verdicts = await checkTitles(batch);
+      await ctx.runMutation(internal.limits.spendTitleCheck, {});
       const save = [...verdicts].map(([i, r]) => ({ ...batch[i], ...r }));
       for (const r of save) if (!r.sales) notSales.set(r.key, r.reason);
       if (save.length) await ctx.runMutation(internal.titleVerdicts.saveVerdicts, { verdicts: save });

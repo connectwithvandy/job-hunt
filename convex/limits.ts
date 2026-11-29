@@ -290,13 +290,16 @@ export const aiPaused = query({
  * AI budget. False when either is used up: the search then saves the unchecked jobs, as before the check existed.
  */
 export const spendTitleCheck = internalMutation({
-  args: {},
+  // checkOnly: asks before the AI call without using anything up; the batch is spent after the AI answers, so a
+  // failed call (AI out of credit, 29 Nov) doesn't burn the day's checks. A few batches running at once may go a
+  // handful over the cap, which costs fractions of a cent.
+  args: { checkOnly: v.optional(v.boolean()) },
   returns: v.boolean(),
-  handler: async (ctx) => {
+  handler: async (ctx, { checkOnly }) => {
     const { ok: appOk } = await rateLimiter.check(ctx, "appAi", { count: 1, config: aiLimit() });
-    if (!appOk) return false;
-    const { ok } = await rateLimiter.limit(ctx, "titleCheck");
-    if (!ok) return false;
+    const { ok } = await rateLimiter.check(ctx, "titleCheck");
+    if (checkOnly) return appOk && ok;
+    await rateLimiter.limit(ctx, "titleCheck");
     await rateLimiter.limit(ctx, "appAi", { count: 1, config: aiLimit() });
     return true;
   },

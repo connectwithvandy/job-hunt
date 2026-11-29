@@ -435,8 +435,9 @@ async function aiTitleFilter<J extends { title: string; company: string }>(ctx: 
     // Four batches at a time, so a new member's first search (hundreds of new titles) doesn't wait minutes.
     // A batch that fails or finds the cap used keeps its jobs; the others still count.
     const settled = await settleLimited(chunks(unseenTitles(jobs, known), TITLE_BATCH), 4, async (batch) => {
-      if (!(await ctx.runMutation(internal.limits.spendTitleCheck, {}))) return 0;
+      if (!(await ctx.runMutation(internal.limits.spendTitleCheck, { checkOnly: true }))) return 0;
       const verdicts = await checkTitles(batch);
+      await ctx.runMutation(internal.limits.spendTitleCheck, {});
       const save = [...verdicts].map(([i, r]) => ({ ...batch[i], ...r }));
       for (const r of save) if (!r.sales) notSales.add(r.key);
       if (save.length) await ctx.runMutation(internal.titleVerdicts.saveVerdicts, { verdicts: save });
