@@ -8,6 +8,7 @@ export const REVIEW_ROLES = [
   "Account Executive",
   "Sales leadership",
   "GTM strategy / AI GTM",
+  "GTM Engineering",
   "Founder's Office",
   "Customer Success / Account Management",
 ];

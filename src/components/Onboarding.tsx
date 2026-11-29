@@ -25,6 +25,7 @@ const WAITLIST_ROLE: Record<string, string> = {
   "Sales leadership": "sales-leadership",
   "Customer Success": "customer-success",
   "GTM strategy / AI GTM": "gtm-strategy",
+  "GTM Engineering": "gtm-engineering",
 };
 
 const fileClass =

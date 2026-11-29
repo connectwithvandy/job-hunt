@@ -19,6 +19,7 @@ const ROLE_TITLES: Record<string, string[]> = {
   "Account Executive": ["Account Executive", "Enterprise Account Executive", "Mid Market Account Executive"],
   "Sales leadership": ["Head of Sales", "Sales Director", "VP Sales", "Regional Sales Manager"],
   "GTM strategy / AI GTM": ["GTM", "Go To Market", "Revenue Operations", "Sales Operations"],
+  "GTM Engineering": ["GTM Engineer", "GTM Engineering", "Revenue Engineer"],
   "Founder's Office": ["Founder's Office", "Chief of Staff", "Founders Office"],
   "Customer Success / Account Management": ["Customer Success Manager", "Account Manager"],
 };
