@@ -225,6 +225,7 @@ const MAIN = [
   { label: "Applications", short: "Applications", href: "/tracker", icon: "M4 5h4v14H4zM10 5h4v9h-4zM16 5h4v6h-4z" },
   { label: "Messages", short: "Messages", href: "/inbox", icon: "M4 6h16v10H8l-4 4z" },
 ];
+const ASK_LABEL = "Prepare for interview";
 const ASK_ICON = "M12 3l1.8 4.6L18.5 9l-4.7 1.4L12 15l-1.8-4.6L5.5 9l4.7-1.4zM18 15l.8 2.2L21 18l-2.2.8L18 21l-.8-2.2L15 18l2.2-.8z";
 
 function Icon({ d }: { d: string }) {
@@ -241,9 +242,9 @@ function Icon({ d }: { d: string }) {
  */
 export function TopBar({ isOwner }: { isOwner: boolean }) {
   const path = usePathname();
-  const places = [...MAIN, { label: "Profile", short: "Profile", href: "/account", icon: "" }, { label: "Ask", short: "Ask", href: askHref(path), icon: ASK_ICON }];
+  const places = [...MAIN, { label: "Profile", short: "Profile", href: "/account", icon: "" }, { label: ASK_LABEL, short: "Interview", href: askHref(path), icon: ASK_ICON }];
   const activeOf = (href: string, label: string) =>
-    label === "Profile" ? inProfile(path) : label === "Ask" ? path.startsWith("/chat") : isOn(path, href);
+    label === "Profile" ? inProfile(path) : label === ASK_LABEL ? path.startsWith("/chat") : isOn(path, href);
   return (
     <header className="no-print border-b border-line bg-card md:sticky md:top-0 md:z-30 md:bg-card/90 md:backdrop-blur">
       <div className="mx-auto flex h-[52px] max-w-7xl items-center gap-6 px-4 md:h-16 md:px-8">
@@ -277,7 +278,7 @@ export function TopBar({ isOwner }: { isOwner: boolean }) {
 /** Phone only: the places as a tab bar fixed to the bottom, frosted, above the home indicator. */
 export function BottomTabs() {
   const path = usePathname();
-  const tabs = [...MAIN, { label: "Ask", short: "Ask", href: askHref(path), icon: ASK_ICON }];
+  const tabs = [...MAIN, { label: ASK_LABEL, short: "Interview", href: askHref(path), icon: ASK_ICON }];
   return (
     <nav
       aria-label="Main"
@@ -286,7 +287,7 @@ export function BottomTabs() {
     >
       <ul className="grid h-14 grid-cols-5">
         {tabs.map((t) => {
-          const active = t.label === "Ask" ? path.startsWith("/chat") : isOn(path, t.href);
+          const active = t.label === ASK_LABEL ? path.startsWith("/chat") : isOn(path, t.href);
           return (
             <li key={t.label}>
               <Link

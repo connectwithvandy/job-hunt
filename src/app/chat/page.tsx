@@ -25,7 +25,7 @@ const JOB_STARTERS = [
 ];
 
 export default function ChatPage() {
-  usePageTitle("Ask");
+  usePageTitle("Prepare for interview");
   return (
     <Suspense fallback={<Loading />}>
       <Chat />
