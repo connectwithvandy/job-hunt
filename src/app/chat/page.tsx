@@ -104,7 +104,7 @@ function Chat() {
 
       <section className="flex min-h-[calc(100vh-6rem)] min-w-0 flex-1 flex-col">
         <div className="mb-4 flex items-center justify-between gap-3">
-          <h1 className="text-xl font-semibold">{chat ? chat.title : job ? `About ${job.job.title} at ${job.job.company}` : "Ask anything"}</h1>
+          <h1 className="text-xl font-semibold">{chat ? chat.title : job ? `About ${aboutJob(job.job.title, job.job.company)}` : "Ask anything"}</h1>
           <div className="flex shrink-0 gap-2 md:hidden">
             {chats.length > 0 && (
               <select
@@ -223,4 +223,9 @@ function Rendered({ text }: { text: string }) {
       })}
     </div>
   );
+}
+
+/** "About X at Okta", without saying the company twice when the board put it in the title already. */
+function aboutJob(title: string, company: string) {
+  return title.toLowerCase().includes(` at ${company.toLowerCase()}`) ? title : `${title} at ${company}`;
 }

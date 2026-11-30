@@ -6,8 +6,15 @@ import { useEffect } from "react";
 export function usePageTitle(title: string) {
   useEffect(() => {
     const before = document.title;
-    document.title = `${title} · JobPipe`;
+    const want = `${title} · JobPipe`;
+    document.title = want;
+    // Next.js puts the site's default title back after a same-page link change (chat ?job= to ?id=), so keep ours.
+    const keep = new MutationObserver(() => {
+      if (document.title !== want) document.title = want;
+    });
+    keep.observe(document.head, { childList: true, subtree: true, characterData: true });
     return () => {
+      keep.disconnect();
       document.title = before;
     };
   }, [title]);
