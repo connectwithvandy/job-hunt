@@ -3,7 +3,7 @@
 // a post about sales roles that keep getting reposted; and anyone let in who hasn't finished setup gets one nudge.
 // The posts never name where the jobs come from.
 import { v } from "convex/values";
-import { internal } from "./_generated/api";
+import { api, internal } from "./_generated/api";
 import { type ActionCtx, env, internalAction, internalMutation, internalQuery } from "./_generated/server";
 import { isOwnerEmail } from "./lib/auth";
 import { trialOver } from "./lib/trial";
@@ -16,6 +16,7 @@ import { appUrl, emailOn, feedbackEmail, noteEmail, sendEmail, setupNudgeEmail, 
 import { isLender } from "./lib/quickFit";
 import { dayCode, postCode } from "./postedJobs";
 import { postHook } from "./lib/postLine";
+import { type HiringIndex, indexPost } from "./lib/hiringIndex";
 import { backOffice, SALES_ROLES, titleMatches } from "./lib/salesRoles";
 
 const DAY = 86_400_000;
@@ -272,6 +273,29 @@ export const previewPost = internalAction({
   args: {},
   returns: v.string(),
   handler: async (ctx) => (await jobsPostSection(ctx))?.section ?? "Too few new jobs for a post today.",
+});
+
+/**
+ * Monday's Hiring Index post, when this week's index was built in the last 12 hours (it builds 6:30 IST Mondays).
+ * A second, separate draft: the daily jobs post keeps its own numbers.
+ */
+type Latest = { week: string; builtAt: number; data: string; previous: string | null } | null;
+async function indexPostText(ctx: ActionCtx, now: number): Promise<string | null> {
+  const latest: Latest = await ctx.runQuery(api.hiringIndex.latest, {});
+  if (!latest || now - latest.builtAt > 12 * 3_600_000) return null;
+  const prev = latest.previous ? (JSON.parse(latest.previous) as HiringIndex) : null;
+  return indexPost(JSON.parse(latest.data) as HiringIndex, prev, `${appUrl()}/sales-jobs/india-sales-hiring-index`);
+}
+
+/** The newest index as a post, whatever the day; saves nothing. npx convex run --prod growth:previewIndexPost */
+export const previewIndexPost = internalAction({
+  args: {},
+  returns: v.string(),
+  handler: async (ctx): Promise<string> => {
+    const latest: Latest = await ctx.runQuery(api.hiringIndex.latest, {});
+    if (!latest) return "No index built yet.";
+    return indexPost(JSON.parse(latest.data) as HiringIndex, latest.previous ? (JSON.parse(latest.previous) as HiringIndex) : null, `${appUrl()}/sales-jobs/india-sales-hiring-index`);
+  },
 });
 
 // Buffer posts to the owner's LinkedIn (meet-vandana). Set BUFFER_API_KEY in Convex to turn auto posting on.
@@ -672,6 +696,13 @@ ${waitingList.map((w) => `- ${w.name || "(no name yet)"}, ${w.role || "role not 
         : (draft ?? fallback + (await scheduleOnBuffer(post.post, now).catch((err) => `Not posted automatically: ${cut(String(err), 200)}. Paste it yourself.`)));
       parts.push(`${post.section}\n${note}`);
     }
+    // Mondays only: the Hiring Index as its own draft, so it can earn links back to the index page.
+    const indexText = await indexPostText(ctx, now).catch((err) => `failed: ${String(err)}`);
+    if (indexText?.startsWith("failed: ")) parts.push(`(Hiring Index post ${cut(indexText, 200)})`);
+    else if (indexText) {
+      const saved = dryRun ? "(Dry run: not saved.)" : ((await saveLinkedInDraft(indexText)) ?? "The draft couldn't be saved. Paste it yourself.");
+      parts.push(`HIRING INDEX POST (Monday, a second draft; post it on a different day from the jobs post if you like)\n\n${indexText}\n\n${saved}`);
+    }
     if (picked.length) {
       // A personal comment per person, written from their post; the plain one if that fails.
       const written: { comments: (string | null)[]; error?: string } = await ctx.runAction(internal.growthNotes.write, {
@@ -685,7 +716,7 @@ ${errors.slice(0, 5).map((r) => `- ${new Date(r._creationTime).toISOString().sli
     }
     if (typeof seekers === "string") parts.push(`(Open-to-work search: ${seekers})`);
     if (postError) parts.push(`(LinkedIn post failed: ${cut(postError, 200)})`);
-    const bits = [(health.alarm || services.alarm) && "NEEDS A LOOK", health.headline, waitingList.length && `${waitingList.length} waiting`, post && "LinkedIn post", picked.length && `${picked.length} to comment on`, errors.length && `${errors.length} error${errors.length === 1 ? "" : "s"}`].filter(Boolean);
+    const bits = [(health.alarm || services.alarm) && "NEEDS A LOOK", health.headline, waitingList.length && `${waitingList.length} waiting`, post && "LinkedIn post", indexText && !indexText.startsWith("failed: ") && "Index post", picked.length && `${picked.length} to comment on`, errors.length && `${errors.length} error${errors.length === 1 ? "" : "s"}`].filter(Boolean);
     const subject = `JobPipe this morning: ${bits.join(", ")}`;
     const text = `${parts.join("\n\n\n")}\n`;
     if (dryRun) return `${subject}\n\n${text}`;

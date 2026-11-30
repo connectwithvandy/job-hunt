@@ -114,3 +114,34 @@ export function buildIndex(
     salaries: roles.filter((r) => r.salary).sort((a, b) => b.at - a.at).slice(0, 10).map((r) => ({ title: r.title, company: r.company, location: r.location, salary: r.salary! })),
   };
 }
+
+// Names a careers board sometimes puts where the company goes ("US" on 30 Nov); never shown as a hirer in the post.
+const NOT_A_COMPANY = /^(us|usa|uk|india|remote|global|apac|emea)$/i;
+
+/**
+ * The Monday LinkedIn post: the week's numbers in plain words and a link to the full index. Only numbers from the
+ * snapshot; no product name and no "follow us", same as the daily jobs post.
+ */
+export function indexPost(x: HiringIndex, prev: HiringIndex | null, link: string): string {
+  const n = (v: number) => v.toLocaleString("en-IN");
+  const companies = (list: { company: string }[], k: number) => list.filter((c) => !NOT_A_COMPANY.test(c.company)).slice(0, k).map((c) => c.company);
+  const diff = prev ? x.totals.open - prev.totals.open : 0;
+  const lines = [
+    `${n(x.totals.open)} sales roles are open in India this week, at ${n(x.totals.companies)} companies. ${n(x.totals.newWeek)} were posted in the last 7 days.`,
+    diff ? `That's ${diff > 0 ? "+" : ""}${n(diff)} on last week.` : "",
+    "",
+    "Most open roles:",
+    ...[...x.families].sort((a, b) => b.open - a.open).slice(0, 3).map((f) => `- ${f.name}: ${n(f.open)} (${n(f.newWeek)} new)`),
+    "",
+    `Busiest cities: ${x.cities.slice().sort((a, b) => b.open - a.open).slice(0, 3).map((c) => `${c.city} ${n(c.open)}`).join(", ")}.`,
+    "",
+    `Hiring the most sales people: ${companies(x.topCompanies, 5).join(", ")}.`,
+  ];
+  for (const b of x.bengaluru) {
+    const names = companies(b.companies, 5);
+    if (names.length) lines.push(`Hiring ${b.family === "SDR / BDR" ? "SDRs and BDRs" : "Account Executives"} in Bengaluru: ${names.join(", ")}.`);
+  }
+  if (x.totals.withSalary) lines.push("", `Only ${n(x.totals.withSalary)} of ${n(x.totals.open)} list the pay.`);
+  lines.push("", `The full index, by role, city and company (free to quote with a link): ${link}`, "", "#SalesJobs #SDR #AccountExecutive #Bengaluru");
+  return lines.filter((l, i, all) => !(l === "" && all[i - 1] === "")).join("\n").replace(/\n{3,}/g, "\n\n");
+}

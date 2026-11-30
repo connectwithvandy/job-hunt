@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { baseTitle, buildIndex, cleanCompany, mergeCompanies } from "./lib/hiringIndex";
+import { baseTitle, buildIndex, cleanCompany, indexPost, mergeCompanies } from "./lib/hiringIndex";
 
 const NOW = Date.UTC(2026, 10, 16);
 const role = (company: string, title: string, family: string, cities: string[], daysOld: number, salary?: string) => ({
@@ -55,4 +55,26 @@ test("two names with exactly the same roles are one company, under the longer na
   const m = mergeCompanies(["JCI", "Johnson Controls"], postings);
   expect(m("JCI")).toBe("Johnson Controls");
   expect(m("Johnson Controls")).toBe("Johnson Controls");
+});
+
+test("the Monday post uses only the index's numbers, skips non-company names and never names the product", () => {
+  const x = {
+    totals: { open: 2852, newWeek: 646, companies: 946, withSalary: 51 },
+    families: [{ name: "SDR / BDR", open: 442, newWeek: 110 }, { name: "Sales Leadership", open: 767, newWeek: 161 }],
+    cities: [{ city: "Mumbai", open: 647, newWeek: 194 }, { city: "Bengaluru", open: 947, newWeek: 275 }],
+    topCompanies: [{ company: "Paytm", open: 64 }, { company: "US", open: 17 }, { company: "Swiggy", open: 15 }],
+    bengaluru: [{ family: "SDR / BDR", companies: [{ company: "Canonical", open: 3 }] }, { family: "Account Executive", companies: [] }],
+    reposted: [], newest: [], salaries: [],
+  };
+  const post = indexPost(x, { ...x, totals: { ...x.totals, open: 2800 } }, "https://jobpipe.in/sales-jobs/india-sales-hiring-index");
+  expect(post).toContain("2,852 sales roles are open in India this week, at 946 companies. 646 were posted");
+  expect(post).toContain("+52 on last week");
+  expect(post).toContain("- Sales Leadership: 767 (161 new)\n- SDR / BDR: 442");
+  expect(post).toContain("Busiest cities: Bengaluru 947, Mumbai 647.");
+  expect(post).toContain("Hiring the most sales people: Paytm, Swiggy.");
+  expect(post).toContain("Hiring SDRs and BDRs in Bengaluru: Canonical.");
+  expect(post).not.toContain("Account Executives in Bengaluru");
+  expect(post).not.toMatch(/jobpipe(?!\.in)/i);
+  expect(post).not.toContain("\n\n\n");
+  expect(indexPost(x, null, "L")).not.toContain("on last week");
 });
