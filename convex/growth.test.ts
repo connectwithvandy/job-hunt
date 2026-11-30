@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { cut, fitScore, isSeekerPost, isTechCompany, jobLine, mixJobs, place, plainComment, postedInLastDay, postGroup } from "./growth";
+import { cut, fitScore, fromLinkedInPool, isSeekerPost, isTechCompany, jobLine, mixJobs, place, plainComment, postedInLastDay, postGroup } from "./growth";
 
 test("job post places read cleanly", () => {
   expect(place("Pune-Maharashtra-India")).toBe("Pune");
@@ -123,4 +123,10 @@ test("the LinkedIn post lists tech companies only", () => {
   expect(isTechCompany("Wayground", "Team Lead, Account Executive (US)", "https://jobs.lever.co/Wayground/96a0cc02")).toBe(true);
   expect(isTechCompany("Newco", "SDR", "https://job-boards.greenhouse.io/newco/jobs/1")).toBe(true);
   expect(isTechCompany("Newco", "SDR", "https://jobs.ashbyhq.com/newco/1")).toBe(true);
+});
+
+test("only the morning LinkedIn pull counts as pooled", () => {
+  expect(fromLinkedInPool("linkedin:4012345678")).toBe(true);
+  expect(fromLinkedInPool("greenhouse:acme:123")).toBe(false);
+  expect(fromLinkedInPool("")).toBe(false);
 });

@@ -96,12 +96,20 @@ export function jobLine(j: { company: string; title: string; where: string; url:
 
 type PostJob = { company: string; title: string; where: string; url: string; externalId?: string; description?: string };
 
-/** Sales roles at tech companies in India posted in the last 24 hours and new on careers boards, one or two per company. */
+/** True for a job from the morning LinkedIn pull (careersRefresh.linkedInPool), already saved in careerJobs. */
+export function fromLinkedInPool(externalId: string) {
+  return externalId.startsWith("linkedin:");
+}
+
+/** Sales roles at tech companies in India posted in the last 24 hours and new on careers boards, one or two per company.
+ * `pooled` holds today's jobs from the morning LinkedIn pull: their links say nothing about the company, so the
+ * post checks those companies by name (30 Nov 2026: with the paid LinkedIn search off, boards alone gave 3 jobs). */
 export const newSalesJobs = internalQuery({
   args: { now: v.number() },
-  returns: v.array(jobV),
+  returns: v.object({ boards: v.array(jobV), pooled: v.array(jobV) }),
   handler: async (ctx, { now }) => {
     const out: PostJob[] = [];
+    const pooled: PostJob[] = [];
     const perCompany = new Map<string, number>();
     const titles = new Set<string>();
     // Newest first; stop at the first one older than a day, so only today's arrivals are read.
@@ -109,10 +117,16 @@ export const newSalesJobs = internalQuery({
       if (j._creationTime < now - DAY) break;
       // Internships aren't what sales people following the post are after.
       if (!j.india || !isSalesTitle(j.title) || /\bintern(ship)?\b/i.test(j.title)) continue;
-      if (AGGREGATORS.test(j.company) || !isTechCompany(j.company, j.title, j.url)) continue;
+      if (AGGREGATORS.test(j.company)) continue;
       // The post promises the last 24 hours. A board seen for the first time brings old roles too,
       // and no date could mean months old, so both stay out.
       if (!postedInLastDay(j.postedAt, now)) continue;
+      if (fromLinkedInPool(j.externalId) && !isTechCompany(j.company, j.title, j.url)) {
+        if (postGroup(j.title) && !isLender(j.title, j.company) && pooled.length < 60)
+          pooled.push({ company: j.company, title: j.title, where: place(j.location, j.workSetting), url: j.url, externalId: j.externalId });
+        continue;
+      }
+      if (!isTechCompany(j.company, j.title, j.url)) continue;
       const n = perCompany.get(j.company) ?? 0;
       const key = roleKey(j.company, j.title);
       if (n >= 2 || titles.has(key)) continue;
@@ -120,7 +134,7 @@ export const newSalesJobs = internalQuery({
       perCompany.set(j.company, n + 1);
       out.push({ company: j.company, title: j.title, where: place(j.location, j.workSetting), url: j.url, externalId: j.externalId });
     }
-    return out;
+    return { boards: out, pooled };
   },
 });
 
@@ -179,7 +193,12 @@ async function linkedInPostJobs(ctx: ActionCtx, now: number): Promise<PostJob[]>
  * `section` wraps it for the owner's email. Null when too few to post. */
 async function jobsPostSection(ctx: ActionCtx): Promise<{ post: string; section: string } | null> {
   const now = Date.now();
-  const [boards, linkedIn]: [PostJob[], PostJob[]] = await Promise.all([ctx.runQuery(internal.growth.newSalesJobs, { now }), linkedInPostJobs(ctx, now)]);
+  const [fromDb, searched]: [{ boards: PostJob[]; pooled: PostJob[] }, PostJob[]] = await Promise.all([ctx.runQuery(internal.growth.newSalesJobs, { now }), linkedInPostJobs(ctx, now)]);
+  const boards = fromDb.boards;
+  // The morning LinkedIn pull costs nothing extra here; the AI keeps the tech companies by name (one small call).
+  const poolNames = [...new Set(fromDb.pooled.map((j) => j.company))];
+  const poolTech = new Set<string>((await ctx.runAction(internal.growthNotes.techCompanies, { names: poolNames })).map(companyKey));
+  const linkedIn = [...searched, ...fromDb.pooled.filter((j) => poolTech.has(companyKey(j.company)))];
   // Careers boards first: they link straight to the company. One role once, two per company at most.
   const seen = new Set<string>();
   const perCompany = new Map<string, number>();
