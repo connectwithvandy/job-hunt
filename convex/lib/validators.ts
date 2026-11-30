@@ -183,6 +183,10 @@ export const prepV = v.object({
   ),
   askThem: v.array(v.string()),
   first90Days: v.array(v.string()),
+  /** The role read from the job, likely interviewers, and the career-move angle. Older packs don't have it. */
+  focus: v.optional(v.string()),
+  /** The practical exercise this kind of role usually includes, and how to practise it. */
+  exercise: v.optional(v.string()),
 });
 
 /** The real job behind the posting, red flags, and anything that rules you out whatever your fit. */

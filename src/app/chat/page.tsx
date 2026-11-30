@@ -16,7 +16,13 @@ const STARTERS = [
   "Run a mock interview with me for my strongest job",
   "Rewrite my LinkedIn headline for the roles I want",
 ];
-const JOB_STARTERS = ["Is this job worth my time?", "What would they ask me in the interview?", "Help me write to the hiring manager", "What should I ask for in pay?"];
+const JOB_STARTERS = [
+  "Run a mock interview with me for this job",
+  "Practise a sales call with me: you play the buyer",
+  "Is this job worth my time?",
+  "Help me write to the hiring manager",
+  "What should I ask for in pay?",
+];
 
 export default function ChatPage() {
   usePageTitle("Ask");

@@ -12,6 +12,7 @@ import type Anthropic from "@anthropic-ai/sdk";
 import { isOwnerEmail, requireUserId } from "./lib/auth";
 import { recentPosts, searchJobs, searchPosts } from "./lib/apify";
 import { unverifiedNumbers } from "./lib/facts";
+import { practising } from "./lib/interviewCoach";
 import { checkTitles, buildLetter, buildPack, callScript, chatSystemPrompt, lessonsFromNoes, storiesFromCv, draftReferralNotes, extractJob, findAndWriteTo, findDomains, findFundedCompanies, findVcPortfolio, interviewPrep, parseResume, personaliseOutreach, researchCompany, scoreJob, scoreProspects, suggestDreamCompanies, suggestTitles, draftFormAnswers, estimatePay, readHiringPosts, suggestCompanyLines as askCompanyLines, tailorQuestions as askTailorQuestions, writeEmailReply, writeFollowUp, type No, type PastOutcome, type Voice } from "./lib/brain";
 import type { ContactWithChat } from "./lib/chats";
 import { AGGREGATORS, companyKey, junkCompany, storeRetailJob } from "./lib/company";
@@ -1694,7 +1695,7 @@ export const chatReply = internalAction({
       const userText = chat.messages.filter((m) => m.role === "user").map((m) => m.text).join("\n");
       let lastWrite = 0;
       text = await streamChat({
-        system: chatSystemPrompt({ ...me, jobs, prospects, focus }),
+        system: chatSystemPrompt({ ...me, jobs, prospects, focus, coach: practising(userText) }),
         messages: history,
         tools: CHAT_TOOLS,
         runTool: (name, input) => runChatTool(ctx, me, name, input, userText),

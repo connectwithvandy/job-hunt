@@ -1190,6 +1190,12 @@ export function InterviewPrep({ jobId, prep, answers }: { jobId: Id<"jobs">; pre
         <p className="text-sm text-ink-2">Likely questions with answer outlines from your CV, four examples to have ready, sharp questions to ask them, and a first-90-days plan.</p>
       ) : (
         <div className="space-y-5 text-sm">
+          {prep.focus && (
+            <div>
+              <div className="font-medium">What this interview will test</div>
+              <p className="mt-1 whitespace-pre-line text-ink-2">{prep.focus}</p>
+            </div>
+          )}
           <details open>
             <summary className="cursor-pointer font-medium">Likely questions</summary>
             <ol className="mt-2 space-y-3">
@@ -1242,6 +1248,12 @@ export function InterviewPrep({ jobId, prep, answers }: { jobId: Id<"jobs">; pre
               ))}
             </ul>
           </details>
+          {prep.exercise && (
+            <details>
+              <summary className="cursor-pointer font-medium">The exercise to practise</summary>
+              <p className="mt-2 whitespace-pre-line text-ink-2">{prep.exercise}</p>
+            </details>
+          )}
           <details>
             <summary className="cursor-pointer font-medium">Your first 90 days</summary>
             <ul className="mt-2 list-disc space-y-1 pl-5 text-ink-2">
@@ -1253,6 +1265,15 @@ export function InterviewPrep({ jobId, prep, answers }: { jobId: Id<"jobs">; pre
         </div>
       )}
       <Feedback state={busy ? null : state} />
+      <div className="mt-5 rounded-lg border border-line p-4 text-sm">
+        <div className="font-medium">Practise out loud</div>
+        <p className="mt-1 text-ink-2">
+          A mock interview for this job, one question at a time: a score, what worked, what was missing, and a stronger answer from your real numbers. Or a practice sales call where it plays the buyer.
+        </p>
+        <Link href={`/chat?job=${jobId}`} className="btn btn-secondary btn-sm mt-3">
+          Practise in chat
+        </Link>
+      </div>
       <AskInterview jobId={jobId} answers={answers ?? []} />
     </div>
   );
