@@ -118,7 +118,11 @@ function Tracker() {
           <button type="button" className="btn-text -ml-1 underline-offset-2 [@media(hover:none)]:underline" onClick={() => setMoving(j)}>
             Move to ▾
           </button>
-          {quiet ? (
+          {st === "interview" ? (
+            <Link href={`/jobs/${j._id}#prepare`} className="btn btn-secondary btn-sm">
+              Prepare for interview
+            </Link>
+          ) : quiet ? (
             <Link href={`/jobs/${j._id}#people`} className="btn btn-secondary btn-sm">
               Nudge
             </Link>

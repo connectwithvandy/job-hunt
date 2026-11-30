@@ -1216,7 +1216,7 @@ export function InterviewPrep({ jobId, prep, answers }: { jobId: Id<"jobs">; pre
   const [state, setState] = useState<ActionState>(null);
   const go = () => start(async () => setState(await attempt(async () => void (await run({ jobId })))));
   return (
-    <div className="card p-6">
+    <div id="prepare" className="card scroll-mt-24 p-6">
       <div className="mb-3 flex items-center justify-between gap-2">
         <h2 className="text-lg font-semibold">Interview prep</h2>
         <button className={`btn btn-sm btn-secondary`} disabled={busy} onClick={go}>
