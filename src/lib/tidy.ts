@@ -2,12 +2,14 @@
 // These tidy them for display only; the stored job keeps the original (design round 1, 27 Nov 2026).
 
 /** Short words and acronyms kept as written when a shouty title is turned into title case. */
-const KEEP = new Set(["SDR", "BDR", "AE", "AM", "SMB", "MM", "ENT", "APAC", "EMEA", "ANZ", "NA", "US", "UK", "IT", "ITES", "SAAS", "B2B", "B2C", "TMT", "CRM", "GTM", "HR", "VP", "II", "III", "IV"]);
+const KEEP = new Set(["SDR", "BDR", "BDM", "BDE", "AE", "AM", "SMB", "MM", "ENT", "APAC", "EMEA", "ANZ", "NA", "US", "UK", "IT", "ITES", "SAAS", "B2B", "B2C", "TMT", "CRM", "GTM", "HR", "VP", "II", "III", "IV"]);
 const SMALL = new Set(["and", "of", "the", "for", "to", "in", "at", "on", "a", "an", "or"]);
 const SPELL: Record<string, string> = { SAAS: "SaaS" };
 
 /** Title case when at least 60% of the letters are capitals; anything else is left alone. */
-export function tidyTitle(title: string) {
+export function tidyTitle(raw: string) {
+  // 30 Nov review: a board's ID in front ("19784-Senior Manager - Sales") and "Bdm"/"Bde" written like words.
+  const title = raw.replace(/^\s*\d{3,}\s*[-–:]\s*/, "").replace(/\b(bdm|bde)\b/gi, (m) => m.toUpperCase());
   const letters = title.replace(/[^A-Za-z]/g, "");
   if (!letters) return title.trim();
   const caps = letters.replace(/[^A-Z]/g, "").length;

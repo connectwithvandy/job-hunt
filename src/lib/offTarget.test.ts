@@ -52,3 +52,11 @@ it("30 Nov review: HR, finance and planning jobs fold too", () => {
   expect(offTarget("Account Executive, Compliance Software", "Vanta")).toBe(false);
   expect(offTarget("Channel Partner Manager", "Zoho")).toBe(false);
 });
+
+it("30 Nov review: sales pay-team jobs fold too", () => {
+  expect(offTarget("UiPath Sales Compensation Manager", "UiPath")).toBe(true);
+  expect(offTarget("Payroll Specialist", "Acme")).toBe(true);
+  expect(offTarget("Enterprise Account Executive", "UiPath")).toBe(false);
+  // Selling pay software is still sales.
+  expect(offTarget("Account Executive, Compensation Software", "Pave")).toBe(false);
+});
