@@ -810,7 +810,7 @@ function PhoneApplyBar({ job }: { job: Parameters<typeof ApplyButton>[0]["job"] 
   if (!show) return null;
   return (
     <div className="tabbar sheet fixed inset-x-0 z-30 border-t border-line px-4 py-2 lg:hidden" style={{ bottom: "calc(56px + env(safe-area-inset-bottom))" }}>
-      <ApplyButton job={job} full />
+      <ApplyButton job={job} full bar />
     </div>
   );
 }

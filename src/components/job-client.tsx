@@ -9,7 +9,7 @@ import { useSetStatus } from "./Celebrate";
 import { api } from "../../convex/_generated/api";
 import type { Doc, Id } from "../../convex/_generated/dataModel";
 import { CLOSENESS_LABEL, type ContactWithChat } from "../../convex/lib/chats";
-import { applyBoard, formLink } from "../../convex/lib/company";
+import { applyBoard, formLink, hiringPoster, isHiringPost } from "../../convex/lib/company";
 import { STATUS_LABELS } from "../../convex/lib/defaults";
 import { nextFollowUp, REFERRAL_FOLLOW_UP_AFTER } from "../../convex/lib/followups";
 import { tidyMessage } from "../../convex/lib/messageText";
@@ -30,7 +30,14 @@ type OutreachStatus = Outreach["status"];
  * Gets everything ready in one click: opens the form, downloads the tailored CV and copies the
  * cover letter, so applying is the autofill bookmark, attach, paste, Submit.
  */
-export function ApplyButton({ job, full }: { job: Doc<"jobs"> & { pack?: { resume: Parameters<typeof downloadDocx>[0]; coverLetter: string } }; full?: boolean }) {
+type ApplyJob = Doc<"jobs"> & { pack?: { resume: Parameters<typeof downloadDocx>[0]; coverLetter: string }; description?: string };
+
+/** `bar`: the phone's sticky bar, which has room for the main button only. */
+export function ApplyButton({ job, full, bar }: { job: ApplyJob; full?: boolean; bar?: boolean }) {
+  return isHiringPost(job.externalId) ? <HiringPostButtons job={job} full={full} bar={bar} /> : <ApplyFormButton job={job} full={full} />;
+}
+
+function ApplyFormButton({ job, full }: { job: ApplyJob; full?: boolean }) {
   const setStatus = useMutation(api.jobs.setStatus);
   const [done, setDone] = useState("");
   const link = formLink(job.sourceUrl || job.url);
@@ -68,6 +75,37 @@ export function ApplyButton({ job, full }: { job: Doc<"jobs"> & { pack?: { resum
         {board ? `Apply on ${board} ↗` : "Apply ↗"}
       </button>
       {done && <p className="text-[13px] text-ink-2" role="status">{done}</p>}
+    </div>
+  );
+}
+
+/**
+ * A role shared in a LinkedIn post has no form: the way in is the person who posted it. So the lime button opens
+ * their profile, with the post beside it (30 Nov, owner: Apply on a post landed people on a page with no form).
+ */
+function HiringPostButtons({ job, full, bar }: { job: Doc<"jobs"> & { description?: string }; full?: boolean; bar?: boolean }) {
+  const setStatus = useMutation(api.jobs.setStatus);
+  const { name, profile } = hiringPoster(job.description);
+  const first = name?.split(" ")[0];
+  const started = () => {
+    // Coming back asks "Did you apply?", as for a form.
+    noteOpened(`apply:${job._id}`);
+    if (job.status === "new") void setStatus({ jobId: job._id, status: "applying" }).catch(() => {});
+  };
+  const wide = full ? "w-full [@media(pointer:coarse)]:min-h-12" : "";
+  return (
+    <div className="space-y-2">
+      <a href={profile || job.url} target="_blank" rel="noreferrer" className={`btn btn-primary ${wide}`} onClick={started}>
+        {first ? `Message ${first} ↗` : "Message the poster ↗"}
+      </a>
+      {profile && !bar && (
+        <a href={job.url} target="_blank" rel="noreferrer" className={`btn btn-secondary ${wide}`} onClick={started}>
+          See post ↗
+        </a>
+      )}
+      {!bar && <p className="text-[13px] text-ink-2">
+        Shared in a LinkedIn post{name ? ` by ${name}` : ""}. Comment on the post or message {first ?? "them"} with a short note and your CV.
+      </p>}
     </div>
   );
 }

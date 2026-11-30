@@ -19,7 +19,7 @@ import { ActionButton, LeftToday, useLeftToday } from "@/components/ui";
 import { applyFilters, FILTERS, fitFor, fitTier, inRole, offTarget, picks, togglePick } from "@/lib/jobFilters";
 import { payPerYearInr, payText, useInrRates } from "@/lib/money";
 import { REGIONS, regionsOf } from "@/lib/regions";
-import { junkCompany, sameRoleKey, storeRetailJob } from "../../../convex/lib/company";
+import { isHiringPost, junkCompany, sameRoleKey, storeRetailJob } from "../../../convex/lib/company";
 import { ScoreTipPopup } from "@/components/ScoreTipPopup";
 import { JobPanel } from "@/components/JobPanel";
 import { isNewJob } from "@/lib/fresh";
@@ -364,6 +364,7 @@ function Jobs() {
         <span className={`mono mr-2 ${j.liveCheck?.state === "closed" || j.brief?.blocker ? "!text-bad" : ""}`}>{j.liveCheck?.state === "closed" ? "Looks closed" : j.brief?.blocker ? "Rules you out" : `${STAGE_WORDS[j.status] ?? j.status}: CV ready`}</span>
       )}
       {isNewJob(j, now) && !isOld(j) && <span className="mono mr-2 !text-ink">New to you</span>}
+      {isHiringPost(j.externalId) && <span className="mono mr-2 !text-ink">Hiring post</span>}
     </>
   );
 

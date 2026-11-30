@@ -86,6 +86,18 @@ export function sameRoleKey(company: string, title: string) {
  * True for a shared role read from LinkedIn: a LinkedIn listing ("linkedin:") or a hiring post ("lipost:", which
  * names the person who posted it). These show inside the app only, never on public pages or in emails to non-members.
  */
+/** A role someone shared in a LinkedIn post (careersRefresh.postPool), saved for a member as careers:lipost:… */
+export const isHiringPost = (externalId?: string) => !!externalId?.includes("lipost:");
+
+/** Who shared a hiring post, from the first lines postPool writes: "Shared in a LinkedIn post by Name (headline)." */
+export function hiringPoster(description?: string): { name?: string; profile?: string } {
+  const first = description?.split("\n", 1)[0] ?? "";
+  const by = first.match(/^Shared in a LinkedIn post by (.+?)\.?$/)?.[1];
+  const name = by && by !== "someone at the company" ? by.split(" (")[0].trim() : undefined;
+  const profile = description?.match(/^Their profile: (https?:\/\/\S+)/m)?.[1];
+  return { name: name || undefined, profile };
+}
+
 export function inAppOnly(externalId: string) {
   return externalId.startsWith("linkedin:") || externalId.startsWith("lipost:");
 }

@@ -10,9 +10,10 @@ import { useSetStatus } from "@/components/Celebrate";
 import { CompanyMark, dayStart, timeAgo } from "@/components/bits";
 import { employerLine, showCompany, showPlace, showTitle, workMode } from "@/lib/tidy";
 import { STAGE_WORDS } from "@/lib/stages";
+import { isHiringPost } from "../../convex/lib/company";
 
 /** What a job's button needs to know. Today passes full jobs, Jobs the list's lighter ones. */
-type StateJob = { _id: Id<"jobs">; status: string; url: string; company: string; hiringFor?: string; title: string; hasPack?: boolean; pack?: unknown; location?: string; workSetting?: string; postedAt?: string; scores?: unknown[] };
+type StateJob = { _id: Id<"jobs">; externalId?: string; status: string; url: string; company: string; hiringFor?: string; title: string; hasPack?: boolean; pack?: unknown; location?: string; workSetting?: string; postedAt?: string; scores?: unknown[] };
 
 /** Where a job stands, which decides its button: rough guess or scored without a CV → "Apply" (opens the job);
  *  CV ready → "Apply ↗" (opens the posting); started → "Mark applied". */
@@ -45,7 +46,7 @@ export function StateButton({ j, primary, full, hideOpen }: { j: StateJob; prima
         aria-label={`Apply at ${j.company} (opens the posting)`}
         onClick={() => void setQuietly({ jobId: j._id, status: "applying" }).catch(() => {})}
       >
-        Apply ↗
+        {isHiringPost(j.externalId) ? "See post ↗" : "Apply ↗"}
       </a>
     );
   return (
