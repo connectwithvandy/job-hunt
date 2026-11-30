@@ -9,7 +9,7 @@ import { action, env, internalQuery, query, type QueryCtx } from "./_generated/s
 import { internalMutation } from "./lib/functions";
 import { requireUserId } from "./lib/auth";
 import { companyKey } from "./lib/company";
-import { domainOf, hunterFind, isCompanyDomain, rootDomain, splitName, type FinderResult } from "./lib/hunter";
+import { domainOf, hunterFind, isCompanyDomain, namedFor, rootDomain, splitName, type FinderResult } from "./lib/hunter";
 import { apolloFind, charged, getProspectFind, personKey, PROVIDERS, tombaFind, usable, type Provider } from "./lib/emailProviders";
 import { finderBudget, finderUsed } from "./limits";
 
@@ -88,7 +88,9 @@ export const lookupFor = internalQuery({
     const fromLinks = [job.url, job.sourceUrl ?? ""].map((u) => rootDomain(domainOf(u)));
     const mail = await ctx.db.query("jobEmails").withIndex("by_jobId_and_at", (q) => q.eq("jobId", jobId)).order("desc").take(10);
     const fromMail = [job.lastEmail?.from ?? "", ...mail.map((m) => m.from)].map((f) => rootDomain(domainOf(f)));
-    const domain = [...fromEmails, domainOf(prospect?.website ?? ""), ...fromCv, ...fromLinks, ...fromMail].find(isCompanyDomain) ?? "";
+    const all = [...fromEmails, domainOf(prospect?.website ?? ""), ...fromCv, ...fromLinks, ...fromMail].filter((d) => isCompanyDomain(d, job.company));
+    // A website carrying the company's name beats any other: a job link can be a site the app doesn't know is a job board.
+    const domain = all.find((d) => namedFor(d, job.company)) ?? all[0] ?? "";
     return { name: person.name, email: person.email, company: job.company, domain };
   },
 });
@@ -129,7 +131,7 @@ export const find = action({
     let domain = info.domain;
     if (typed !== undefined) {
       domain = domainOf(typed);
-      if (!isCompanyDomain(domain)) throw new ConvexError(`Type ${info.company}'s own website, like acme.com.`);
+      if (!isCompanyDomain(domain, info.company)) throw new ConvexError(`Type ${info.company}'s own website, like acme.com.`);
     }
     if (!domain) return { status: "needDomain", tried: "" };
 

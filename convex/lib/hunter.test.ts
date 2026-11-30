@@ -1,6 +1,6 @@
 // Reading Hunter.io's answers and the company website, with made-up people and companies only.
 import { describe, expect, test } from "vitest";
-import { domainOf, isCompanyDomain, parseFinder, rootDomain, splitName } from "./hunter";
+import { domainOf, isCompanyDomain, namedFor, parseFinder, rootDomain, splitName } from "./hunter";
 
 describe("parseFinder", () => {
   test("a found email with a valid check is verified", () => {
@@ -49,6 +49,16 @@ describe("company website", () => {
     expect(isCompanyDomain("linkedin.com")).toBe(false);
     expect(isCompanyDomain("gmail.com")).toBe(false);
     expect(isCompanyDomain("")).toBe(false);
+    expect(isCompanyDomain("dreamworkhq.com")).toBe(false);
+  });
+
+  test("a hiring tool's own jobs use its own website", () => {
+    expect(isCompanyDomain("rippling.com")).toBe(false);
+    expect(isCompanyDomain("rippling.com", "Rippling")).toBe(true);
+    expect(isCompanyDomain("ats.rippling.com", "Rippling Inc")).toBe(true);
+    expect(isCompanyDomain("rippling.com", "Acme")).toBe(false);
+    expect(namedFor("thermo-fisher.com", "Thermo Fisher Scientific")).toBe(false);
+    expect(namedFor("examplecorp.io", "ExampleCorp Technologies")).toBe(true);
   });
 });
 

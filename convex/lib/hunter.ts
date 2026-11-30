@@ -14,10 +14,15 @@ export type FinderResult =
   | { kind: "usedUp" }
   | { kind: "error"; message: string };
 
+import { companyKey } from "./company";
+
 // Job boards, hiring tools and free mail: their address says nothing about the company's own website.
 const NOT_COMPANY = [
-  "linkedin.com", "indeed.com", "naukri.com", "glassdoor.com", "wellfound.com", "angel.co", "instahyre.com", "iimjobs.com", "foundit.in", "monster.com",
-  "himalayas.app", "adzuna.com", "adzuna.in", "ycombinator.com", "workatastartup.com", "google.com", "googleusercontent.com",
+  "linkedin.com", "indeed.com", "indeed.co.in", "naukri.com", "glassdoor.com", "glassdoor.co.in", "wellfound.com", "angel.co", "instahyre.com", "iimjobs.com",
+  "foundit.in", "monster.com", "himalayas.app", "adzuna.com", "adzuna.in", "ycombinator.com", "workatastartup.com", "google.com", "googleusercontent.com",
+  "dreamworkhq.com", "ziprecruiter.com", "simplyhired.com", "jooble.org", "talent.com", "hirist.tech", "hirist.com", "cutshort.io", "shine.com",
+  "timesjobs.com", "apna.co", "hiring.cafe", "builtin.com", "remoteok.com", "weworkremotely.com", "remotive.com", "jobgether.com", "bebee.com",
+  "learn4good.com", "careerjet.com", "careerjet.in",
   "greenhouse.io", "lever.co", "ashbyhq.com", "myworkdayjobs.com", "workday.com", "smartrecruiters.com", "keka.com", "zohorecruit.com", "zoho.com",
   "workable.com", "recruitee.com", "bamboohr.com", "jobvite.com", "icims.com", "breezy.hr", "teamtailor.com", "personio.com", "rippling.com", "darwinbox.in",
   "gmail.com", "googlemail.com", "yahoo.com", "outlook.com", "hotmail.com", "live.com", "icloud.com", "proton.me", "protonmail.com", "rediffmail.com",
@@ -32,9 +37,18 @@ export function domainOf(input: string) {
   return /^[a-z0-9-]+(\.[a-z0-9-]+)*\.[a-z]{2,}$/.test(s) ? s : "";
 }
 
-/** Whether a website is the company's own, not a job board, hiring tool or free mail. */
-export function isCompanyDomain(domain: string) {
-  return !!domain && !NOT_COMPANY.some((d) => domain === d || domain.endsWith(`.${d}`));
+/** Whether a website is the company's own, not a job board, hiring tool or free mail. A hiring tool's own jobs
+ * count as its own: with `company` "Rippling", rippling.com is Rippling's website. */
+export function isCompanyDomain(domain: string, company = "") {
+  if (!domain) return false;
+  if (company && namedFor(domain, company)) return true;
+  return !NOT_COMPANY.some((d) => domain === d || domain.endsWith(`.${d}`));
+}
+
+/** Whether the website carries the company's name, like rippling.com or ats.rippling.com for "Rippling Inc". */
+export function namedFor(domain: string, company: string) {
+  const key = companyKey(company);
+  return !!key && rootDomain(domain).split(".")[0].replace(/-/g, "") === key;
 }
 
 /** The main website behind a subdomain, like "acme.com" from "careers.acme.com" or "acme.co.in" from "jobs.acme.co.in". */
