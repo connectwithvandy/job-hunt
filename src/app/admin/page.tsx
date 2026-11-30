@@ -9,6 +9,7 @@ import { PageHead } from "@/components/bits";
 import { errorMessage } from "@/lib/errors";
 import { Loading } from "@/components/Loading";
 import { ActionButton, attempt, Feedback, type ActionState } from "@/components/ui";
+import { usePageTitle } from "@/lib/usePageTitle";
 
 const TABS = [
   { key: "overview", label: "Overview" },
@@ -20,6 +21,7 @@ const TABS = [
 
 /** The owner's admin centre: who's waiting, who's using JobPipe and what people say. Errors are still saved (errors:recent) but have no tab: the owner asks Claude about them (29 Nov). */
 export default function AdminCentre() {
+  usePageTitle("Admin");
   const me = useQuery(api.users.me);
   const list = useQuery(api.access.list, me?.isOwner ? {} : "skip");
   const feedback = useQuery(api.feedback.list, me?.isOwner ? {} : "skip");

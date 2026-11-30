@@ -24,6 +24,7 @@ import { ScoreTipPopup } from "@/components/ScoreTipPopup";
 import { JobPanel } from "@/components/JobPanel";
 import { isNewJob } from "@/lib/fresh";
 import { SCORE_BATCH, STAGE_WORDS } from "@/lib/stages";
+import { usePageTitle } from "@/lib/usePageTitle";
 
 type ListJob = FunctionReturnType<typeof api.jobs.list>[number];
 // First guesses this low are almost never worth opening; they fold away under the list.
@@ -71,6 +72,7 @@ const SORTS = {
 } satisfies Record<string, { label: string; compare: (role: string | null, rates: Record<string, number>) => (a: ListJob, b: ListJob) => number }>;
 
 export default function JobsPage() {
+  usePageTitle("Jobs");
   return (
     <Suspense fallback={<Loading />}>
       <Jobs />

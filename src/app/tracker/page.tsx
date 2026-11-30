@@ -18,6 +18,7 @@ import { STAGE_HINT, STAGE_WORDS, STAGES } from "@/lib/stages";
 import { openStages } from "@/lib/pipelineCounts";
 import { daysSince } from "@/components/JobState";
 import { useEscape } from "@/components/Sidebar";
+import { usePageTitle } from "@/lib/usePageTitle";
 
 const DAY = 86_400_000;
 /** After this long with no email back, an application asks for a nudge. */
@@ -37,6 +38,7 @@ type Job = Doc<"jobs">;
 type Status = Job["status"];
 
 export default function TrackerPage() {
+  usePageTitle("Applications");
   return (
     <Suspense fallback={<Loading />}>
       <Tracker />

@@ -13,6 +13,7 @@ import { Loading } from "@/components/Loading";
 import type { MessageRow } from "@/components/MessageCard";
 import { companyLine, firstName, personRows, type PersonRow } from "@/lib/messageRows";
 import { answerRank, waitsForAnswer } from "@/lib/replies";
+import { usePageTitle } from "@/lib/usePageTitle";
 
 /**
  * Messages, in two tabs (19 Nov rebuild: the old one mixed company emails, referral asks and HR notes under four
@@ -21,6 +22,7 @@ import { answerRank, waitsForAnswer } from "@/lib/replies";
  * the right with its next step. A dot means it needs you; those come first.
  */
 export default function InboxPage() {
+  usePageTitle("Messages");
   return (
     <Suspense fallback={<Loading />}>
       <Inbox />

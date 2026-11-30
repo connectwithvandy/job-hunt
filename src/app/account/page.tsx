@@ -9,8 +9,10 @@ import { AnswersForm } from "@/components/forms";
 import { readCv } from "@/lib/cvReadback";
 import { Loading } from "@/components/Loading";
 import { attempt, Feedback, type ActionState } from "@/components/ui";
+import { usePageTitle } from "@/lib/usePageTitle";
 
 export default function Account() {
+  usePageTitle("Account");
   const me = useQuery(api.access.mine);
   const user = useQuery(api.users.me);
   if (!me || !user) return <Loading />;

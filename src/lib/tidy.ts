@@ -136,3 +136,11 @@ export function reflow(text: string) {
     .join("\n");
   return t;
 }
+
+// A board's "Unknown" or "Not specified" says nothing, so no label (30 Nov walk: "Inkle · Bengaluru · Unknown").
+export const workMode = (w?: string) =>
+  !w?.trim() || /^(unknown|n\/?a|none|not (specified|listed|available)|-+)$/i.test(w.trim())
+    ? null
+    : /on.?site/i.test(w)
+      ? "On-site"
+      : w.trim()[0].toUpperCase() + w.trim().slice(1).toLowerCase();

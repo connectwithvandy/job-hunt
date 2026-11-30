@@ -8,7 +8,7 @@ import { api } from "../../convex/_generated/api";
 import type { Id } from "../../convex/_generated/dataModel";
 import { useSetStatus } from "@/components/Celebrate";
 import { CompanyMark, dayStart, timeAgo } from "@/components/bits";
-import { employerLine, showCompany, showPlace, showTitle } from "@/lib/tidy";
+import { employerLine, showCompany, showPlace, showTitle, workMode } from "@/lib/tidy";
 import { STAGE_WORDS } from "@/lib/stages";
 
 /** What a job's button needs to know. Today passes full jobs, Jobs the list's lighter ones. */
@@ -66,7 +66,7 @@ export function StateButton({ j, primary, full, hideOpen }: { j: StateJob; prima
 }
 
 /** "onsite" → "On-site", "remote" → "Remote". */
-export const workMode = (w?: string) => (!w ? null : /on.?site/i.test(w) ? "On-site" : w[0].toUpperCase() + w.slice(1).toLowerCase());
+export { workMode };
 
 export function metaOf(j: StateJob, pay?: string | null, via?: boolean) {
   // One line, each part whole ("On-site" never splits); the work setting steps aside on a phone.

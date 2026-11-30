@@ -8,6 +8,7 @@ import type { Id } from "../../../convex/_generated/dataModel";
 import { Loading } from "@/components/Loading";
 import { PassButton } from "@/components/ui";
 import { errorMessage } from "@/lib/errors";
+import { usePageTitle } from "@/lib/usePageTitle";
 
 const STARTERS = [
   "Which of my jobs should I go after first, and why?",
@@ -18,6 +19,7 @@ const STARTERS = [
 const JOB_STARTERS = ["Is this job worth my time?", "What would they ask me in the interview?", "Help me write to the hiring manager", "What should I ask for in pay?"];
 
 export default function ChatPage() {
+  usePageTitle("Ask");
   return (
     <Suspense fallback={<Loading />}>
       <Chat />
