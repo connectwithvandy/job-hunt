@@ -123,6 +123,7 @@ import type * as setupHelp from "../setupHelp.js";
 import type * as setupHelpData from "../setupHelpData.js";
 import type * as shoutout from "../shoutout.js";
 import type * as sourceCache from "../sourceCache.js";
+import type * as spertonCleanup from "../spertonCleanup.js";
 import type * as stats from "../stats.js";
 import type * as stories from "../stories.js";
 import type * as subscriberSend from "../subscriberSend.js";
@@ -256,6 +257,7 @@ declare const fullApi: ApiFromModules<{
   setupHelpData: typeof setupHelpData;
   shoutout: typeof shoutout;
   sourceCache: typeof sourceCache;
+  spertonCleanup: typeof spertonCleanup;
   stats: typeof stats;
   stories: typeof stories;
   subscriberSend: typeof subscriberSend;
