@@ -6,6 +6,9 @@
 // jobs it would take off. It deletes NOTHING; removing them is a separate step after the owner's yes.
 // Jobs a member touched (scored, starred, tailored, applied, emailed about...) are counted apart and always kept.
 //   npx convex run --prod titleBackfill:dryRun
+// ignoreDailyCap: the owner's one-off run when the day's AI caps are used up (30 Nov: all 175 batches were blocked).
+// One full pass is about 175 batches, roughly $0.35; it is not counted against the day's caps.
+//   npx convex run --prod titleBackfill:dryRun '{"ignoreDailyCap":true}'
 
 import { v } from "convex/values";
 import { internal } from "./_generated/api";
@@ -18,9 +21,9 @@ import { TITLE_BATCH, chunks, titleKey, unseenTitles } from "./lib/titleCheck";
 type Row = { userId: Id<"users">; title: string; company: string; touched: boolean };
 
 export const dryRun = internalAction({
-  args: {},
+  args: { ignoreDailyCap: v.optional(v.boolean()) },
   returns: v.any(),
-  handler: async (ctx) => {
+  handler: async (ctx, { ignoreDailyCap }) => {
     const started = Date.now();
     const rows: Row[] = [];
     let cursor: string | null = null;
@@ -45,12 +48,12 @@ export const dryRun = internalAction({
     const unseen = unseenTitles(rows, known);
     let capped = 0;
     const settled = await settleLimited(chunks(unseen, TITLE_BATCH), 4, async (batch) => {
-      if (!(await ctx.runMutation(internal.limits.spendTitleCheck, { checkOnly: true }))) {
+      if (!ignoreDailyCap && !(await ctx.runMutation(internal.limits.spendTitleCheck, { checkOnly: true }))) {
         capped++;
         return 0;
       }
       const verdicts = await checkTitles(batch);
-      await ctx.runMutation(internal.limits.spendTitleCheck, {});
+      if (!ignoreDailyCap) await ctx.runMutation(internal.limits.spendTitleCheck, {});
       const save = [...verdicts].map(([i, r]) => ({ ...batch[i], ...r }));
       for (const r of save) if (!r.sales) notSales.set(r.key, r.reason);
       if (save.length) await ctx.runMutation(internal.titleVerdicts.saveVerdicts, { verdicts: save });
