@@ -105,6 +105,8 @@ export function junkCompany(name: string) {
   const words = n.split(/\s+/);
   // Reads as a clause, or every word in lower case like a sentence: a company name doesn't ("boAt", "iMerit" are fine).
   if (/\b(due to|several|reasons?|because|we are|you will)\b/i.test(n)) return true;
+  // A job ad's button text in the company slot: "Apply for the Customer Success Manager job" (30 Nov review).
+  if (/^apply (for|to|now)\b/i.test(n)) return true;
   // A page heading, not an employer: "Best Omnichannel and Multichannel Retail Software Solutions".
   if (/^(best|top)\s/i.test(n) && words.length >= 4) return true;
   // A category, not an employer: "IT Training and Certification Courses".

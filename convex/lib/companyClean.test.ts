@@ -30,3 +30,9 @@ describe("company names on public pages", () => {
     expect(showCompany("Salesforce, Inc.")).toBe("Salesforce, Inc.");
   });
 });
+
+import { junkCompany as junk30 } from "./company";
+it("30 Nov review: button text in the company slot is junk", () => {
+  expect(junk30("Apply for the Customer Success Manager job")).toBe(true);
+  expect(junk30("Applied Materials")).toBe(false);
+});

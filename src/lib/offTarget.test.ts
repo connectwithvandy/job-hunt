@@ -37,3 +37,14 @@ describe("backOffice keeps sales jobs that say Accounts (29 Nov look-back)", () 
     expect(backOffice("Accounts Executive")).toBe(true);
   });
 });
+
+it("30 Nov review: HR, finance and planning jobs fold too", () => {
+  expect(offTarget("Manager - HR Business Partner", "Flight Centre")).toBe(true);
+  expect(offTarget("Senior Manager, Order to Cash & Revenue - Finance Technology", "Okta")).toBe(true);
+  expect(offTarget("Demand Planner and S&OP", "Bacardi")).toBe(true);
+  expect(offTarget("Trust Manager (Accounts, Administration & Compliance)", "Horizon Tech")).toBe(true);
+  // Sales jobs with nearby words still pass.
+  expect(offTarget("Key Account Manager", "Freshworks")).toBe(false);
+  expect(offTarget("Account Executive, Compliance Software", "Vanta")).toBe(false);
+  expect(offTarget("Channel Partner Manager", "Zoho")).toBe(false);
+});
