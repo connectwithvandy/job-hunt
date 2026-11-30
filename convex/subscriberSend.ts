@@ -4,7 +4,7 @@
 // then each morning with roles the careers boards turned up since their last email.
 
 import { v } from "convex/values";
-import { AGGREGATORS } from "./lib/company";
+import { AGGREGATORS, inAppOnly } from "./lib/company";
 import { internal } from "./_generated/api";
 import type { Doc, Id } from "./_generated/dataModel";
 import { env, internalAction, type ActionCtx } from "./_generated/server";
@@ -71,7 +71,7 @@ export async function openNow(ctx: ActionCtx, titles: string[], location: string
     ctx.runQuery(internal.subscribers.newRoles, { since: Date.now() - 3 * DAY }),
     ctx.runQuery(internal.careers.search, { titles, india: inIndia(location) }),
   ]);
-  return [...recent, ...found].filter((r: Role) => !r.externalId.startsWith("linkedin:"));
+  return [...recent, ...found].filter((r: Role) => !inAppOnly(r.externalId));
 }
 
 /** Right after sign-up: what's open now for their titles, so the first email is worth opening. */

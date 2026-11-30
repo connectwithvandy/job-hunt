@@ -98,7 +98,7 @@ type PostJob = { company: string; title: string; where: string; url: string; ext
 
 /** True for a job from the morning LinkedIn pull (careersRefresh.linkedInPool), already saved in careerJobs. */
 export function fromLinkedInPool(externalId: string) {
-  return externalId.startsWith("linkedin:");
+  return externalId.startsWith("linkedin:") || externalId.startsWith("lipost:");
 }
 
 /** Sales roles at tech companies in India posted in the last 24 hours and new on careers boards, one or two per company.

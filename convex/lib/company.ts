@@ -82,6 +82,14 @@ export function sameRoleKey(company: string, title: string) {
  * Job boards that repost other companies' roles under their own name (Jobgether, beBee). Their link opens the
  * board, not the employer, and the same role comes back under new ids: kept out of every list.
  */
+/**
+ * True for a shared role read from LinkedIn: a LinkedIn listing ("linkedin:") or a hiring post ("lipost:", which
+ * names the person who posted it). These show inside the app only, never on public pages or in emails to non-members.
+ */
+export function inAppOnly(externalId: string) {
+  return externalId.startsWith("linkedin:") || externalId.startsWith("lipost:");
+}
+
 // Job boards that repost others' roles, and recruiting agencies hiring for unnamed clients (added 17 Nov after a
 // review of everyone's lists: HuntingCube, 2coms, "Hiring Specialist | BFSI…", SKS HR…). Agency-style names count too,
 // but not "consultancy services" (that would catch Tata Consultancy Services).

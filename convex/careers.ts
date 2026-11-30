@@ -3,7 +3,7 @@ import { internal } from "./_generated/api";
 import { internalMutation, internalQuery, query, type MutationCtx, type QueryCtx } from "./_generated/server";
 import { boardFromUrl } from "./lib/boardFromUrl";
 import { CAREER_BOARDS, type CareerBoard } from "./lib/careerBoards";
-import { companyKey, roleKey } from "./lib/company";
+import { companyKey, inAppOnly, roleKey } from "./lib/company";
 import { SEED_BOARDS } from "./lib/seedBoards";
 import { fullTitle } from "./lib/salesRoles";
 
@@ -220,8 +220,10 @@ export const careerJobV = v.object({
 
 /** Starts the id of a role saved from the shared LinkedIn search. These stay inside the app, off the public guide pages. */
 const LINKEDIN_ROLE = "linkedin:";
-/** Roles from the shared daily searches (LinkedIn, Google Jobs): not on any careers board, so a board refresh leaves them alone. */
-const POOLED = [LINKEDIN_ROLE, "gjobs:"];
+/** Starts the id of a role found in a LinkedIn hiring post (careersRefresh.postPool). Like LinkedIn roles, these stay inside the app. */
+const POST_ROLE = "lipost:";
+/** Roles from the shared daily searches (LinkedIn, Google Jobs, hiring posts): not on any careers board, so a board refresh leaves them alone. */
+const POOLED = [LINKEDIN_ROLE, "gjobs:", POST_ROLE];
 
 /**
  * One page of the shared LinkedIn or Google Jobs roles saved before `before`, to take out after a month.
@@ -229,7 +231,7 @@ const POOLED = [LINKEDIN_ROLE, "gjobs:"];
  * the old ones past the first 1,000 would never have been taken out.
  */
 export const oldPooledPage = internalQuery({
-  args: { prefix: v.union(v.literal("linkedin:"), v.literal("gjobs:")), before: v.number(), cursor: v.union(v.string(), v.null()) },
+  args: { prefix: v.union(v.literal("linkedin:"), v.literal("gjobs:"), v.literal("lipost:")), before: v.number(), cursor: v.union(v.string(), v.null()) },
   returns: v.object({ ids: v.array(v.string()), cursor: v.union(v.string(), v.null()) }),
   handler: async (ctx, { prefix, before, cursor }) => {
     // ";" sorts right after ":", so this reads exactly the ids starting with the prefix.
@@ -440,7 +442,7 @@ export const forGuide = query({
   handler: async (ctx, { titles, india }) => {
     const rows = await searchTitles(ctx, titles.slice(0, 4).map((t) => t.slice(0, 60)), india, 96);
     return rows
-      .filter((r) => !r.externalId.startsWith(LINKEDIN_ROLE))
+      .filter((r) => !inAppOnly(r.externalId))
       .map(({ externalId, company, title, location, workSetting, postedAt, url }) => ({ externalId, company, title, location, workSetting, postedAt, url }));
   },
 });

@@ -3,7 +3,8 @@
 import { internal } from "./_generated/api";
 import { v } from "convex/values";
 import { type ActionCtx, env, internalAction } from "./_generated/server";
-import { searchGoogleJobs, searchJobs } from "./lib/apify";
+import { searchGoogleJobs, searchJobs, searchPosts, type Post } from "./lib/apify";
+import { readPostsFor } from "./lib/brain";
 import { CAREER_BOARDS, type CareerBoard } from "./lib/careerBoards";
 import { FAST_ATS, readBoard, type CareerJob } from "./lib/careers";
 import { AGGREGATORS, applyBoard } from "./lib/company";
@@ -31,8 +32,8 @@ const LINKEDIN_SEARCHES: [string, number][] = [
 const KEEP_LINKEDIN_DAYS = 30;
 
 /** Every shared LinkedIn or Google Jobs role saved over a month ago, read a page at a time. */
-async function oldPooled(ctx: ActionCtx, prefix: "linkedin:" | "gjobs:") {
-  const before = Date.now() - KEEP_LINKEDIN_DAYS * 86_400_000;
+async function oldPooled(ctx: ActionCtx, prefix: "linkedin:" | "gjobs:" | "lipost:", days = KEEP_LINKEDIN_DAYS) {
+  const before = Date.now() - days * 86_400_000;
   const ids: string[] = [];
   let cursor: string | null = null;
   do {
@@ -79,6 +80,71 @@ export const linkedInPool = internalAction({
     for (let i = 0; i < old.length; i += 200) await ctx.runMutation(internal.careers.removeJobs, { externalIds: old.slice(i, i + 200) });
     console.log(`LinkedIn pool: ${found.length} found, ${jobs.length} saved, ${old.length} old ones removed.`);
     return null;
+  },
+});
+
+// Hiring posts: people on LinkedIn writing "we're hiring SDRs" in their feed, roles that often never reach a job board
+// (30 Nov: the owner saw SDR posts every day that no member got). SDR/BDR only, the members' main roles.
+const POST_SEARCHES = ["hiring SDR India", "hiring BDR India", "hiring sales development representative India", "hiring business development representative India"];
+const POSTS_PER_SEARCH = 25;
+/** What the AI looks for in a post; each role it finds must still match a title a member searches. */
+const POST_TITLES = ["Sales Development Representative", "Business Development Representative", "SDR", "BDR", "Inside Sales", "Business Development Executive", "SDR Team Lead"];
+/** Posts go stale faster than listings: two weeks, not a month. */
+const KEEP_POST_DAYS = 14;
+
+/**
+ * After the LinkedIn pool: today's LinkedIn posts about SDR/BDR openings in India, read by the cheap AI tier and saved
+ * beside the other shared roles so everyone's search finds them. About $0.20 a day for the posts plus a few cents of AI.
+ * The role opens the post itself; the description names who posted it, so the member can write to them.
+ */
+export const postPool = internalAction({
+  args: {},
+  handler: async (ctx) => {
+    if (env.SCHEDULED_OFF === "1") return null;
+    if (!env.APIFY_TOKEN) return null;
+    const titles: string[] = await ctx.runQuery(internal.careers.trackTitles, {});
+    if (!titles.length) return null;
+    const posts: Post[] = await searchPosts(POST_SEARCHES, POSTS_PER_SEARCH, "24h", true).catch((e) => {
+      console.warn("Post pool search failed:", String(e));
+      return [];
+    });
+    const byId = new Map(posts.map((p) => [p.id, p]));
+    const read: Awaited<ReturnType<typeof readPostsFor>> = [];
+    for (let i = 0; i < posts.length; i += 20) {
+      const batch = posts.slice(i, i + 20).map((p) => ({ id: p.id, text: p.text, author: `${p.author.name} (${p.author.headline})` }));
+      read.push(...(await readPostsFor(batch, POST_TITLES, "India").catch((e) => (console.warn("Post pool read failed:", String(e)), []))));
+    }
+    const jobs = read
+      .map((r) => ({ r, p: byId.get(r.postId) }))
+      .filter(({ r, p }) => !!p?.url && r.isHiring && r.fits && r.title.trim() && r.company.trim() && !AGGREGATORS.test(r.company))
+      .filter(({ r }) => titles.some((t) => titleMatches(t, r.title)))
+      .map(({ r, p }) => {
+        const location = /^not stated$/i.test(r.location.trim()) || !r.location.trim() ? "India" : r.location.trim();
+        const workSetting = /^(remote|hybrid|onsite)$/i.test(r.workSetting) ? r.workSetting.toLowerCase() : undefined;
+        const poster = [p!.author.name, p!.author.headline && `(${p!.author.headline})`].filter(Boolean).join(" ");
+        return {
+          externalId: `lipost:${p!.id}`.slice(0, 200),
+          company: r.company.trim(),
+          title: r.title.trim(),
+          location,
+          workSetting,
+          postedAt: p!.at ? new Date(p!.at).toISOString() : undefined,
+          url: p!.url,
+          india: openTo(INDIA, location, workSetting, r.title),
+          description: [`Shared in a LinkedIn post by ${poster || "someone at the company"}.`, p!.author.url ? `Their profile: ${p!.author.url}` : null, "", p!.text]
+            .filter((l) => l !== null)
+            .join("\n")
+            .slice(0, 8000)
+            .replace(/[\uD800-\uDBFF]$/, ""),
+        };
+      })
+      .filter((j) => j.india);
+    for (let i = 0; i < jobs.length; i += 50) await ctx.runMutation(internal.careers.addJobs, { jobs: jobs.slice(i, i + 50) });
+    const old = await oldPooled(ctx, "lipost:", KEEP_POST_DAYS);
+    for (let i = 0; i < old.length; i += 200) await ctx.runMutation(internal.careers.removeJobs, { externalIds: old.slice(i, i + 200) });
+    const hiring = read.filter((r) => r.isHiring).length;
+    console.log(`Post pool: ${posts.length} posts read, ${hiring} hiring, ${jobs.length} saved, ${old.length} old ones removed.`);
+    return { posts: posts.length, hiring, saved: jobs.length };
   },
 });
 

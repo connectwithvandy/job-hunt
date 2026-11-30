@@ -73,11 +73,15 @@ export async function recentPosts(profileUrl: string, max = 5) {
   return rows.map(toPost).filter((p): p is Post => !!p).slice(0, max);
 }
 
-/** Posts from the last week (or day) matching each search, like "hiring sales manager bengaluru". About $0.02 per ten. */
-export async function searchPosts(queries: string[], perQuery = 10, since: "24h" | "week" = "week") {
-  // Owner-only: see ownerExtrasOn.
-  if (!ownerExtrasOn()) return [];
-  const rows = await run<RawPost>("harvestapi~linkedin-post-search", { searchQueries: queries, maxPosts: perQuery, postedLimit: since, sortBy: "date", profileScraperMode: "short" }, 0.25);
+/**
+ * Posts from the last week (or day) matching each search, like "hiring sales manager bengaluru". About $0.02 per ten.
+ * `shared` marks the daily hiring-post pool everyone uses (careersRefresh.postPool), which runs even with the owner's extras off.
+ */
+export async function searchPosts(queries: string[], perQuery = 10, since: "24h" | "week" = "week", shared = false) {
+  // Only the shared pool runs unless the owner's extras are on (ownerExtrasOn).
+  if (!shared && !ownerExtrasOn()) return [];
+  const maxUsd = shared ? Math.max(0.25, queries.length * perQuery * 0.003) : 0.25;
+  const rows = await run<RawPost>("harvestapi~linkedin-post-search", { searchQueries: queries, maxPosts: perQuery, postedLimit: since, sortBy: "date", profileScraperMode: "short" }, maxUsd, shared ? 300 : 150);
   const seen = new Set<string>();
   return rows.map(toPost).filter((p): p is Post => !!p && !seen.has(p.id) && !!seen.add(p.id));
 }

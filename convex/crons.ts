@@ -27,6 +27,8 @@ crons.cron("closed jobs check", "0 2 * * *", internal.agent.recheckAll, {});
 
 // 7:40 in India: today's LinkedIn sales roles into the same shared list, before the morning run reads it.
 crons.cron("linkedin pool", "10 2 * * *", internal.careersRefresh.linkedInPool, {});
+// After the LinkedIn pool: SDR/BDR hiring posts from the LinkedIn feed (careersRefresh.postPool), about $0.20 a day.
+crons.cron("post pool", "25 2 * * *", internal.careersRefresh.postPool, {});
 
 // 7:50 and 13:50 IST: the public role pages' list, after the boards are read and closed roles marked (publicRoles.ts).
 crons.cron("public roles", "20 2,8 * * *", internal.publicRoles.rebuild, {});

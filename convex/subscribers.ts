@@ -7,6 +7,7 @@ import { internal } from "./_generated/api";
 import type { Id } from "./_generated/dataModel";
 import { internalMutation, internalQuery, mutation, type MutationCtx } from "./_generated/server";
 import { rateLimiter } from "./limits";
+import { inAppOnly } from "./lib/company";
 
 const DAY = 86_400_000;
 export const MAX_TITLES = 3;
@@ -68,7 +69,7 @@ export const newRoles = internalQuery({
     const out = [];
     for await (const r of ctx.db.query("careerJobs").order("desc")) {
       if (r._creationTime < since || out.length >= 3000) break;
-      if (r.externalId.startsWith("linkedin:")) continue;
+      if (inAppOnly(r.externalId)) continue;
       out.push({ externalId: r.externalId, company: r.company, title: r.title, location: r.location, workSetting: r.workSetting, url: r.url, india: r.india, at: r._creationTime });
     }
     return out;
