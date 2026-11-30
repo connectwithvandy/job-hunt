@@ -298,9 +298,23 @@ export function PrintButton() {
 export function LeftToday({ kind, label }: { kind: "scoresLeft" | "cvsLeft" | "notesLeft"; label: string }) {
   const me = useQuery(api.users.me);
   const left = useLeftToday(kind);
+  const free = useFreePlan();
   const paused = useQuery(api.limits.aiPaused);
   if (!me || me.isOwner || left === undefined) return null;
   if (paused) return <span className="text-xs text-warn">JobPipe&apos;s AI is busy for today; back tomorrow morning</span>;
+  // On the free plan (after the trial) the numbers are the free allowance, and an empty one points to the plans
+  // instead of "left today": the free tailored CV never comes back, so "today" sent people to wait for tomorrow (30 Nov).
+  if (free) {
+    const plans = (
+      <Link href="/billing" className="text-xs font-medium text-ink underline">
+        See plans
+      </Link>
+    );
+    if (kind === "notesLeft") return <span className="text-xs text-ink-3">Part of the paid plan · {plans}</span>;
+    if (kind === "cvsLeft")
+      return left === 0 ? <span className="text-xs text-warn">Your free tailored CV is used · {plans}</span> : <span className="text-xs text-ink-3">{left === 1 ? "Your 1 free tailored CV" : `${left} free ${label}`}</span>;
+    return left === 0 ? <span className="text-xs text-warn">No free {label} left today · {plans}</span> : <span className="text-xs text-ink-3">{left} free {label} left today</span>;
+  }
   return (
     <span className={`text-xs ${left === 0 ? "text-warn" : "text-ink-3"}`}>
       {left === 0 ? `No ${label} left today` : `${left} ${label} left today`}
@@ -310,7 +324,22 @@ export function LeftToday({ kind, label }: { kind: "scoresLeft" | "cvsLeft" | "n
 
 /** How many of one daily allowance are left, or undefined while loading. */
 export function useLeftToday(kind: "scoresLeft" | "cvsLeft" | "notesLeft" | "prepLeft") {
-  const { check } = useRateLimit(api.limits[kind], { getServerTimeMutation: api.limits.getServerTime });
+  const free = useFreePlan();
+  const opts = { getServerTimeMutation: api.limits.getServerTime };
+  const { check } = useRateLimit(api.limits[kind], opts);
+  // The free plan's own counter: 3 scores a day, 1 tailored CV in all. Notes and interview prep are paid only.
+  const { check: checkFree } = useRateLimit(kind === "cvsLeft" ? api.limits.freeTailorLeft : api.limits.freeScoresLeft, opts);
   const value = check?.()?.value;
-  return value === undefined ? undefined : Math.max(0, Math.floor(value));
+  if (value === undefined || free === undefined) return undefined;
+  const daily = Math.max(0, Math.floor(value));
+  if (!free) return daily;
+  if (kind === "notesLeft" || kind === "prepLeft") return 0;
+  const freeValue = checkFree?.()?.value;
+  return freeValue === undefined ? undefined : Math.min(daily, Math.max(0, Math.floor(freeValue)));
+}
+
+/** True on the free plan (the trial is over and nothing is paid); undefined while loading. */
+export function useFreePlan() {
+  const mine = useQuery(api.access.mine);
+  return mine === undefined ? undefined : !!mine?.trialOver;
 }

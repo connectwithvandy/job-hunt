@@ -1,7 +1,7 @@
 "use client";
 
 import { useAuthActions } from "@convex-dev/auth/react";
-import { useMutation } from "convex/react";
+import { useMutation, useQuery } from "convex/react";
 import { useEffect, useState } from "react";
 import { api } from "../../convex/_generated/api";
 import { errorMessage } from "@/lib/errors";
@@ -14,11 +14,14 @@ export function Waitlist({ email, onWaitlist, answered, rejected }: { email: str
   const { signOut } = useAuthActions();
   const join = useMutation(api.access.join);
   const describe = useMutation(api.access.describe);
-  const [name, setName] = useState("");
+  // null until they type: until then the box shows the name the sign-in already gave us (Google), one box less to fill.
+  const [typed, setName] = useState<string | null>(null);
   const [linkedin, setLinkedin] = useState("");
   const [role, setRole] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const known = useQuery(api.access.mine)?.name;
+  const name = typed ?? known ?? "";
   useEffect(() => {
     if (onWaitlist) return;
     // The invite code saved when they arrived by a friend's link (SignIn keeps it).

@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useParams, useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
 import { useSetStatus } from "@/components/Celebrate";
+import { usePageTitle } from "@/lib/usePageTitle";
 import { api } from "../../../../convex/_generated/api";
 import type { Id } from "../../../../convex/_generated/dataModel";
 import { linkedInPeopleSearch, applyBoard } from "../../../../convex/lib/company";
@@ -62,6 +63,8 @@ export default function JobPage() {
   useEffect(() => {
     if (stale) void checkPosting({ jobId }).catch(() => {});
   }, [stale, jobId, checkPosting]);
+  // The tab says which job this is, so several open job tabs can be told apart.
+  usePageTitle(data?.job ? [data.job.title, data.job.company].filter(Boolean).join(" at ") : "Job");
   // Set by "Add job" when the job saved but writing its CV didn't work.
   const cvError = useSearchParams().get("cvError");
 

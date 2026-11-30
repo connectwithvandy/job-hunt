@@ -286,6 +286,9 @@ export const { getRateLimit: scoresLeft, getServerTime } = rateLimiter.hookAPI<D
 export const { getRateLimit: cvsLeft } = rateLimiter.hookAPI<DataModel>("tailor", { key: myKey });
 export const { getRateLimit: notesLeft } = rateLimiter.hookAPI<DataModel>("notes", { key: myKey });
 export const { getRateLimit: prepLeft } = rateLimiter.hookAPI<DataModel>("prep", { key: myKey });
+/** The free plan's own allowances (after the trial): the page shows these instead of the paid daily numbers. */
+export const { getRateLimit: freeTailorLeft } = rateLimiter.hookAPI<DataModel>("freeTailor", { key: myKey });
+export const { getRateLimit: freeScoresLeft } = rateLimiter.hookAPI<DataModel>("freeScore", { key: myKey });
 
 /**
  * True when the app-wide AI safety cap has tripped today (never for the owner), so the page
