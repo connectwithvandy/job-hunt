@@ -38,7 +38,8 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   // The role list is a saved copy up to 6 hours old; ask fresh which are still up, so taken-down roles (58 of 231 on 16 Nov) aren't listed.
   // Every open sales role in India and remote has a page since 25 Nov 2026 (convex/publicRoles.ts), rebuilt twice a day,
   // so the list is already fresh. The guides' roles are the fallback if that list can't be read.
-  const listed = await allPublicRoles();
+  // Read at most 10 minutes old, like a role page's "not found" check: the 6-hour copy listed 43 removed roles on 30 Nov.
+  const listed = await allPublicRoles(true);
   let roles: MetadataRoute.Sitemap;
   if (listed.length) {
     roles = listed.map((j) => ({

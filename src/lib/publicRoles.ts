@@ -22,7 +22,8 @@ export type PublicRole = {
 };
 export type PublicRoleShort = { href: string; postedAt?: string; city: string; companySlug: string; company: string };
 
-export const allPublicRoles = () => cachedQuery<PublicRoleShort[]>("publicRoles:all", {}).catch(() => [] as PublicRoleShort[]);
+/** recheck: at most 10 minutes old. The sitemap uses it, so it never lists a role whose page already says "not found" (43 on 30 Nov). */
+export const allPublicRoles = (recheck = false) => cachedQuery<PublicRoleShort[]>("publicRoles:all", {}, recheck).catch(() => [] as PublicRoleShort[]);
 /** One role posted twice (two boards, or once per city) shows once: the first, newest, copy (27 Nov review). */
 const onceEach = (roles: PublicRole[]) =>
   // Company names cleaned the same way as in the app ("Technologie" → "Technologies").
