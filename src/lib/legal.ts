@@ -14,7 +14,7 @@ export const LEGAL = {
   founder: "Vandy",
   founderLinkedIn: "https://www.linkedin.com/in/meet-vandana/",
   linkedin: "https://www.linkedin.com/company/jobpipe",
-  updated: "28 November 2026",
+  updated: "30 November 2026",
 };
 
 export { PLANS } from "../../convex/lib/plans";

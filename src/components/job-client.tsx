@@ -549,7 +549,7 @@ export function HiringContacts({ owner, contacts, note, emailSubject, email, onl
   // Reading LinkedIn posts is on the owner's account only, for now.
   const isOwner = useQuery(api.users.me)?.isOwner ?? false;
   const [finding, setFinding] = useState("");
-  // The person whose company website we need typed in, and the one Hunter.io couldn't use, if any.
+  // The person whose company website we need typed in, and the one the lookup couldn't use, if any.
   const [askSite, setAskSite] = useState<{ id: string; tried: string } | null>(null);
   const lookUp = async (c: HiringContact, domain?: string) => {
     if (!jobId) return;
@@ -564,8 +564,8 @@ export function HiringContacts({ owner, contacts, note, emailSubject, email, onl
         }
         setAskSite(null);
         if (out.status === "none") return `No email found for ${c.name} at ${out.domain}. Message them on LinkedIn instead.`;
-        const sure = out.verified ? "verified" : `likely, score ${out.score}%`;
-        return out.saved ? `Found ${out.email} (${sure}).` : `Found ${out.email} (${sure}). Not saved: they already have an email.`;
+        // Only checked emails come back (owner, 30 Nov: never a guess).
+        return out.saved ? `Found ${out.email} (checked).` : `Found ${out.email} (checked). Not saved: they already have an email.`;
       }),
     );
     setFinding("");
@@ -624,9 +624,9 @@ export function HiringContacts({ owner, contacts, note, emailSubject, email, onl
                     onSent={() => store(contacts.map((x) => (x.id === c.id ? { ...x, sentAt: Date.now(), channel: "email", asked: asks(c.email2 ?? email ?? note) } : x)))}
                   />
                 )}
-                {c.email && c.emailLookup?.email === c.email && (
-                  <span className="self-center text-xs text-ink-3" title="Found with Hunter.io">
-                    {c.emailLookup.verified ? "verified" : `likely (score ${c.emailLookup.score}%)`}
+                {c.email && c.emailLookup?.email === c.email && c.emailLookup.verified && (
+                  <span className="self-center text-xs text-ink-3" title="The email service checked this mailbox exists">
+                    checked
                   </span>
                 )}
                 {c.phone && <CopyButton text={c.phone} label={`Copy ${c.phone}`} />}
@@ -647,7 +647,7 @@ export function HiringContacts({ owner, contacts, note, emailSubject, email, onl
                   }}
                 >
                   <span className="text-xs text-ink-2">
-                    {askSite.tried ? `Hunter.io can't use ${askSite.tried}. Add the company website:` : "Add the company website:"}
+                    {askSite.tried ? `We couldn't find a mail server at ${askSite.tried}. Add the company website:` : "Add the company website:"}
                   </span>
                   <input name="site" className="field text-sm" placeholder="acme.com" required autoFocus />
                   <button className="btn btn-ghost btn-sm" disabled={!!finding}>

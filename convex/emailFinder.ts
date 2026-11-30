@@ -1,26 +1,66 @@
-// Find email: a hiring contact's work email from Hunter.io, on its free plan only.
-// The whole app shares one monthly budget (HUNTER_MONTHLY, default 25), and each person gets a few a day.
+// Find email: a hiring contact's work email from free plans only: Hunter.io, then Apollo, then Tomba.
+// Only an email the service checked is shown, never a guess (owner, 30 Nov). Each service has one monthly budget
+// for the whole app (limits.ts finderBudget), each person gets a few a day, and a found email is kept for everyone.
 import { getAuthUserId } from "@convex-dev/auth/server";
 import { ConvexError, v } from "convex/values";
 import { internal } from "./_generated/api";
 import type { Id } from "./_generated/dataModel";
-import { action, env, internalQuery, query } from "./_generated/server";
+import { action, env, internalQuery, query, type QueryCtx } from "./_generated/server";
 import { internalMutation } from "./lib/functions";
 import { requireUserId } from "./lib/auth";
 import { companyKey } from "./lib/company";
-import { domainOf, hunterFind, isCompanyDomain, rootDomain, splitName } from "./lib/hunter";
-import { hunterBudget } from "./limits";
+import { domainOf, hunterFind, isCompanyDomain, rootDomain, splitName, type FinderResult } from "./lib/hunter";
+import { apolloFind, charged, personKey, PROVIDERS, tombaFind, usable, type Provider } from "./lib/emailProviders";
+import { finderBudget, finderUsed } from "./limits";
 
 const USED_UP = "This month's free email lookups are used up. More next month.";
+/** A found email is kept this long for everyone; people change jobs, so after that it's looked up again. */
+const KEEP_FOUND = 180 * 24 * 60 * 60 * 1000;
+
+/** The services switched on: the ones whose keys are set. */
+function switchedOn(): Provider[] {
+  return PROVIDERS.filter((p) => (p === "hunter" ? !!env.HUNTER_API_KEY : p === "apollo" ? !!env.APOLLO_API_KEY : !!env.TOMBA_API_KEY && !!env.TOMBA_SECRET));
+}
+
+/** Asks one service. */
+function ask(provider: Provider, domain: string, first: string, last: string): Promise<FinderResult> {
+  if (provider === "hunter") return hunterFind(env.HUNTER_API_KEY!, domain, first, last);
+  if (provider === "apollo") return apolloFind(env.APOLLO_API_KEY!, domain, first, last);
+  return tombaFind(env.TOMBA_API_KEY!, env.TOMBA_SECRET!, domain, first, last);
+}
+
+async function allUsedUp(ctx: QueryCtx, on: Provider[]) {
+  for (const p of on) if ((await finderUsed(ctx, p)) < finderBudget(p)) return false;
+  return true;
+}
 
 /** Whether Find email works right now, so the card can say so before you click. */
 export const status = query({
   args: {},
   handler: async (ctx): Promise<{ on: boolean; usedUp: boolean }> => {
     if (!(await getAuthUserId(ctx))) return { on: false, usedUp: false };
-    const month = new Date().toISOString().slice(0, 7);
-    const row = await ctx.db.query("hunterUsage").withIndex("by_month", (q) => q.eq("month", month)).unique();
-    return { on: !!env.HUNTER_API_KEY, usedUp: (row?.count ?? 0) >= hunterBudget() };
+    const on = switchedOn();
+    return { on: on.length > 0, usedUp: on.length > 0 && (await allUsedUp(ctx, on)) };
+  },
+});
+
+/** A checked email someone already found for this person at this company, if it's recent. */
+export const known = internalQuery({
+  args: { key: v.string() },
+  handler: async (ctx, { key }) => {
+    const row = await ctx.db.query("foundEmails").withIndex("by_key", (q) => q.eq("key", key)).first();
+    return row && Date.now() - row.at < KEEP_FOUND ? row.email : null;
+  },
+});
+
+/** Keeps a checked email for everyone, replacing an older one for the same person. */
+export const remember = internalMutation({
+  args: { key: v.string(), email: v.string(), provider: v.string() },
+  handler: async (ctx, { key, email, provider }) => {
+    const row = await ctx.db.query("foundEmails").withIndex("by_key", (q) => q.eq("key", key)).first();
+    if (row) await ctx.db.patch("foundEmails", row._id, { email, provider, at: Date.now() });
+    else await ctx.db.insert("foundEmails", { key, email, provider, at: Date.now() });
+    return null;
   },
 });
 
@@ -64,15 +104,15 @@ export const saveFound = internalMutation({
 type FindResult =
   | { status: "found"; email: string; score: number; verified: boolean; domain: string; saved: boolean }
   | { status: "none"; domain: string }
-  /** The app doesn't know the company's website, or Hunter couldn't use it: ask for it. */
+  /** The app doesn't know the company's website, or the lookup couldn't use it: ask for it. */
   | { status: "needDomain"; tried: string };
 
 /** Looks up one hiring contact's work email. `domain` is the company website, when you typed it. */
 export const find = action({
   args: { jobId: v.id("jobs"), contactId: v.string(), domain: v.optional(v.string()) },
   handler: async (ctx, { jobId, contactId, domain: typed }): Promise<FindResult> => {
-    const apiKey = env.HUNTER_API_KEY;
-    if (!apiKey) throw new ConvexError("Find email isn't switched on yet.");
+    const on = switchedOn();
+    if (!on.length) throw new ConvexError("Find email isn't switched on yet.");
     const userId: Id<"users"> = await requireUserId(ctx);
     const info: { name: string; email: string; company: string; domain: string } | null = await ctx.runQuery(internal.emailFinder.lookupFor, { userId, jobId, contactId });
     if (!info) throw new ConvexError("That person isn't on this job any more.");
@@ -86,30 +126,43 @@ export const find = action({
     }
     if (!domain) return { status: "needDomain", tried: "" };
 
-    // Your daily share first (the owner has none), then one of the app's free monthly lookups.
-    await ctx.runMutation(internal.limits.consume, { userId, kind: "findEmail", checkOnly: true });
-    const held: boolean = await ctx.runMutation(internal.limits.reserveHunter, {});
-    if (!held) throw new ConvexError(USED_UP);
-    const out = await hunterFind(apiKey, domain, name.first, name.last);
-    // Hunter only charges when it finds an email, so anything else hands the lookup back. Except "used up": its count is the real one.
-    if (out.kind !== "found" && out.kind !== "usedUp") await ctx.runMutation(internal.limits.releaseHunter, {});
-    if (out.kind === "found" || out.kind === "none") await ctx.runMutation(internal.limits.consume, { userId, kind: "findEmail" });
+    const save = async (email: string) => {
+      const saved: boolean = await ctx.runMutation(internal.emailFinder.saveFound, { userId, jobId, contactId, email, score: 100, verified: true });
+      return { status: "found" as const, email, score: 100, verified: true, domain, saved };
+    };
+    // Someone already found this person: free, and doesn't count against your daily share.
+    const key = personKey(domain, name.first, name.last);
+    const before: string | null = await ctx.runQuery(internal.emailFinder.known, { key });
+    if (before) return await save(before);
 
-    switch (out.kind) {
-      case "found": {
-        const saved: boolean = await ctx.runMutation(internal.emailFinder.saveFound, { userId, jobId, contactId, email: out.email, score: out.score, verified: out.verified });
-        return { status: "found", email: out.email, score: out.score, verified: out.verified, domain, saved };
+    // Your daily share first (the owner has none), then each service's free monthly lookups, in turn.
+    await ctx.runMutation(internal.limits.consume, { userId, kind: "findEmail", checkOnly: true });
+    let searched = false;
+    let anyLeft = false;
+    let lastError = "";
+    for (const provider of on) {
+      const held: boolean = await ctx.runMutation(internal.limits.reserveFinder, { provider });
+      if (!held) continue;
+      anyLeft = true;
+      const out = await ask(provider, domain, name.first, name.last);
+      if (!charged(provider, out)) await ctx.runMutation(internal.limits.releaseFinder, { provider, usedUp: out.kind === "usedUp" });
+      if (out.kind === "found" || out.kind === "none") searched = true;
+      if (usable(out, domain)) {
+        await ctx.runMutation(internal.limits.consume, { userId, kind: "findEmail" });
+        await ctx.runMutation(internal.emailFinder.remember, { key, email: out.email, provider });
+        return await save(out.email);
       }
-      case "none":
-        return { status: "none", domain };
-      case "badDomain":
-        return { status: "needDomain", tried: domain };
-      case "claimed":
-        throw new ConvexError(`${info.name} asked not to have their email looked up. Message them on LinkedIn instead.`);
-      case "usedUp":
-        throw new ConvexError(USED_UP);
-      case "error":
-        throw new ConvexError(out.message);
+      // The person asked not to be looked up: respect it everywhere, not just at Hunter.
+      if (out.kind === "claimed") throw new ConvexError(`${info.name} asked not to have their email looked up. Message them on LinkedIn instead.`);
+      // Hunter checks the website has a mail server: when it says no, the others won't do better.
+      if (out.kind === "badDomain") return { status: "needDomain", tried: domain };
+      if (out.kind === "error") lastError = out.message;
     }
+    if (searched) {
+      await ctx.runMutation(internal.limits.consume, { userId, kind: "findEmail" });
+      return { status: "none", domain };
+    }
+    if (!anyLeft) throw new ConvexError(USED_UP);
+    throw new ConvexError(lastError || USED_UP);
   },
 });

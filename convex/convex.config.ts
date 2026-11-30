@@ -68,6 +68,15 @@ const app = defineApp({
     HUNTER_API_KEY: v.optional(v.string()),
     /** Emails the whole app may find with Hunter.io a month; defaults to 25 (the free plan has 50 credits). */
     HUNTER_MONTHLY: v.optional(v.string()),
+    /** Apollo's free plan, asked after Hunter.io when it finds no checked email. Off when missing. */
+    APOLLO_API_KEY: v.optional(v.string()),
+    /** Apollo lookups the whole app may use a month; defaults to 50 (the free plan has about 75 credits). */
+    APOLLO_MONTHLY: v.optional(v.string()),
+    /** Tomba's free plan (key starts ta_, secret ts_), asked last. Off unless both are set. */
+    TOMBA_API_KEY: v.optional(v.string()),
+    TOMBA_SECRET: v.optional(v.string()),
+    /** Tomba lookups the whole app may use a month; defaults to 20 (the free plan has 25). */
+    TOMBA_MONTHLY: v.optional(v.string()),
     /** Razorpay checkout (convex/payments.ts): API key id and secret, test or live. Payments are off when missing. */
     RAZORPAY_KEY_ID: v.optional(v.string()),
     RAZORPAY_KEY_SECRET: v.optional(v.string()),

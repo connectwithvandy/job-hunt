@@ -68,6 +68,7 @@ import type * as lib_directLink from "../lib/directLink.js";
 import type * as lib_dreamwork from "../lib/dreamwork.js";
 import type * as lib_dreamworkPlan from "../lib/dreamworkPlan.js";
 import type * as lib_email from "../lib/email.js";
+import type * as lib_emailProviders from "../lib/emailProviders.js";
 import type * as lib_facts from "../lib/facts.js";
 import type * as lib_finderCandidates from "../lib/finderCandidates.js";
 import type * as lib_followups from "../lib/followups.js";
@@ -198,6 +199,7 @@ declare const fullApi: ApiFromModules<{
   "lib/dreamwork": typeof lib_dreamwork;
   "lib/dreamworkPlan": typeof lib_dreamworkPlan;
   "lib/email": typeof lib_email;
+  "lib/emailProviders": typeof lib_emailProviders;
   "lib/facts": typeof lib_facts;
   "lib/finderCandidates": typeof lib_finderCandidates;
   "lib/followups": typeof lib_followups;

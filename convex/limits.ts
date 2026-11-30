@@ -189,38 +189,54 @@ export const googleUsed = internalQuery({
   },
 });
 
-// ---------- Hunter.io: one free monthly quota for everyone ----------
+// ---------- Find email: one free monthly quota per email service, for everyone ----------
 
-/** The most emails the whole app may find with Hunter.io this month; defaults to 25 (the free plan has 50 credits). */
-export function hunterBudget() {
-  const n = Number(env.HUNTER_MONTHLY ?? 25);
-  return Number.isFinite(n) && n >= 0 ? n : 25;
+const PROVIDER = v.union(v.literal("hunter"), v.literal("apollo"), v.literal("tomba"));
+const BUDGET_DEFAULT = { hunter: 25, apollo: 50, tomba: 20 } as const;
+
+/**
+ * The most lookups the whole app may use with one email service this month, inside its free plan:
+ * Hunter.io 25 (of 50), Apollo 50 (of about 75), Tomba 20 (of 25). Set HUNTER_MONTHLY, APOLLO_MONTHLY or TOMBA_MONTHLY to change it.
+ */
+export function finderBudget(provider: "hunter" | "apollo" | "tomba") {
+  const set = { hunter: env.HUNTER_MONTHLY, apollo: env.APOLLO_MONTHLY, tomba: env.TOMBA_MONTHLY }[provider];
+  const n = Number(set ?? BUDGET_DEFAULT[provider]);
+  return Number.isFinite(n) && n >= 0 ? n : BUDGET_DEFAULT[provider];
+}
+
+/** This month's lookups used per service. */
+export async function finderUsed(ctx: QueryCtx, provider: "hunter" | "apollo" | "tomba") {
+  const month = new Date().toISOString().slice(0, 7);
+  const row = await ctx.db.query("finderUsage").withIndex("by_provider_and_month", (q) => q.eq("provider", provider).eq("month", month)).unique();
+  return row?.count ?? 0;
 }
 
 /**
- * Holds one of this month's Hunter.io lookups before searching, so two people can't both take the last one.
- * Returns false when they're used up. Hand it back with releaseHunter if nothing was found (that costs Hunter nothing).
+ * Holds one of this month's lookups with one service before searching, so two people can't both take the last one.
+ * Returns false when they're used up. Hand it back with releaseFinder when the search cost the service nothing.
  * Applies to the owner too: it's the free plan's limit, not a per-person one.
  */
-export const reserveHunter = internalMutation({
-  args: {},
-  handler: async (ctx) => {
+export const reserveFinder = internalMutation({
+  args: { provider: PROVIDER },
+  handler: async (ctx, { provider }) => {
     const month = new Date().toISOString().slice(0, 7);
-    const row = await ctx.db.query("hunterUsage").withIndex("by_month", (q) => q.eq("month", month)).unique();
-    if ((row?.count ?? 0) >= hunterBudget()) return false;
-    if (row) await ctx.db.patch("hunterUsage", row._id, { count: row.count + 1 });
-    else await ctx.db.insert("hunterUsage", { month, count: 1 });
+    const row = await ctx.db.query("finderUsage").withIndex("by_provider_and_month", (q) => q.eq("provider", provider).eq("month", month)).unique();
+    if ((row?.count ?? 0) >= finderBudget(provider)) return false;
+    if (row) await ctx.db.patch("finderUsage", row._id, { count: row.count + 1 });
+    else await ctx.db.insert("finderUsage", { provider, month, count: 1 });
     return true;
   },
 });
 
-/** Gives back a held lookup that found nothing. */
-export const releaseHunter = internalMutation({
-  args: {},
-  handler: async (ctx) => {
+/** Gives back a held lookup that cost nothing. `usedUp`: the service says its free credits are gone, so mark the month full. */
+export const releaseFinder = internalMutation({
+  args: { provider: PROVIDER, usedUp: v.optional(v.boolean()) },
+  handler: async (ctx, { provider, usedUp }) => {
     const month = new Date().toISOString().slice(0, 7);
-    const row = await ctx.db.query("hunterUsage").withIndex("by_month", (q) => q.eq("month", month)).unique();
-    if (row && row.count > 0) await ctx.db.patch("hunterUsage", row._id, { count: row.count - 1 });
+    const row = await ctx.db.query("finderUsage").withIndex("by_provider_and_month", (q) => q.eq("provider", provider).eq("month", month)).unique();
+    if (!row) return null;
+    if (usedUp) await ctx.db.patch("finderUsage", row._id, { count: Math.max(row.count, finderBudget(provider)) });
+    else if (row.count > 0) await ctx.db.patch("finderUsage", row._id, { count: row.count - 1 });
     return null;
   },
 });

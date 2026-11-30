@@ -37,6 +37,8 @@ type Env = {
   readonly ANTHROPIC_COST_WORKSPACE: string | undefined;
   readonly APIFY_OWNER_EXTRAS: string | undefined;
   readonly APIFY_TOKEN: string | undefined;
+  readonly APOLLO_API_KEY: string | undefined;
+  readonly APOLLO_MONTHLY: string | undefined;
   readonly APP_URL: string | undefined;
   readonly BREVO_API_KEY: string | undefined;
   readonly BUFFER_API_KEY: string | undefined;
@@ -66,6 +68,9 @@ type Env = {
   readonly RESEND_API_KEY: string | undefined;
   readonly SCHEDULED_OFF: string | undefined;
   readonly SUBSCRIBER_DAILY: string | undefined;
+  readonly TOMBA_API_KEY: string | undefined;
+  readonly TOMBA_MONTHLY: string | undefined;
+  readonly TOMBA_SECRET: string | undefined;
   readonly USD_INR: string | undefined;
 };
 
