@@ -16,7 +16,7 @@ import {
   query,
 } from "./_generated/server";
 import { requireUserId } from "./lib/auth";
-import type { CalendarEvent, InboxMessage } from "./lib/inbox";
+import { dropCss, type CalendarEvent, type InboxMessage } from "./lib/inbox";
 import { sentToContacts } from "./lib/sentMail";
 
 const SCOPES = [
@@ -491,7 +491,7 @@ export function bodyText(part: Part | undefined): string {
   }
   if (part.mimeType === "text/html" && part.body?.data)
     // Style blocks go too: designed emails (Workday) otherwise showed a page of CSS in Messages (25 Nov 2026).
-    return htmlToText(decode(part.body.data)).replace(/\s+/g, " ");
+    return dropCss(htmlToText(decode(part.body.data)).replace(/\s+/g, " "));
   return "";
 }
 

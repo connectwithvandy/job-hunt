@@ -7,7 +7,7 @@ import { requireUserId } from "./lib/auth";
 import { buildDigest, digestDue } from "./lib/digest";
 import { internal } from "./_generated/api";
 import { companyKey, roleKey } from "./lib/company";
-import { inboxMessageV, isLinkedInMessage, jobFor, jobForEvent, needsNoAnswer, nextStatus, stageOf, stageV, type InboxMessage } from "./lib/inbox";
+import { dropCss, inboxMessageV, isLinkedInMessage, jobFor, jobForEvent, needsNoAnswer, nextStatus, stageOf, stageV, type InboxMessage } from "./lib/inbox";
 import { freezeSent } from "./jobs";
 import type { Id } from "./_generated/dataModel";
 import type { MutationCtx } from "./_generated/server";
@@ -186,7 +186,8 @@ export const thread = query({
     if (!userId) return [];
     const job = await ctx.db.get("jobs", jobId);
     if (!job || job.userId !== userId) return [];
-    return await ctx.db.query("jobEmails").withIndex("by_jobId_and_at", (q) => q.eq("jobId", jobId)).order("desc").take(50);
+    const emails = await ctx.db.query("jobEmails").withIndex("by_jobId_and_at", (q) => q.eq("jobId", jobId)).order("desc").take(50);
+    return emails.map((e) => ({ ...e, snippet: dropCss(e.snippet) }));
   },
 });
 
@@ -219,9 +220,9 @@ export const emailForAction = internalQuery({
     const job = await ctx.db.get("jobs", email.jobId);
     if (!job) return null;
     const earlier = (await ctx.db.query("jobEmails").withIndex("by_jobId_and_at", (q) => q.eq("jobId", job._id).lt("at", email.at)).order("desc").take(3)).map(
-      (e) => ({ from: e.from, subject: e.subject, snippet: e.snippet }),
+      (e) => ({ from: e.from, subject: e.subject, snippet: dropCss(e.snippet) }),
     );
-    return { email, job, earlier };
+    return { email: { ...email, snippet: dropCss(email.snippet) }, job, earlier };
   },
 });
 

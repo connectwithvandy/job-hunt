@@ -137,3 +137,15 @@ export function nextStatus(current: string, stage: Stage): Stage | null {
   const now = ORDER.indexOf(current);
   return now >= 0 && ORDER.indexOf(stage) > now ? stage : null;
 }
+
+/** Drops style rules left in an email's text. Emails stored before the 25 Nov cleaner fix (and any with a broken
+ *  style tag) showed a screen of CSS in Messages, like "#outlook a { padding:0; } @import url(...)" (30 Nov 2026). */
+export function dropCss(text: string) {
+  if (!text.includes("{") && !text.includes("@import")) return text;
+  return text
+    .replace(/@import\s+url\([^)]*\)\s*;?/gi, " ")
+    .replace(/@media[^{]*\{(?:[^{}]*\{[^{}]*\})*[^{}]*\}/gi, " ")
+    .replace(/[\w#.,:>*\-[\]="'\s]*\{\s*(?:[\w-]+\s*:[^;{}]+;?\s*)+\}/g, " ")
+    .replace(/[ \t]+/g, " ")
+    .trim();
+}

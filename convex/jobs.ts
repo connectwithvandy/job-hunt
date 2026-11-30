@@ -17,6 +17,7 @@ import { cvSenior, cvWords, isLender, quickFit, quickFitParts, strongCompany } f
 import { readWorkModes } from "./lib/defaults";
 import { backOffice, shopFloor } from "./lib/salesRoles";
 import { briefV, followUpV, hiringContactV, jobFields, liveCheckV, resumeV, jobStatusV, outreachStatusV, outreachV, packV, prepV, callScriptV, researchV, scoreV } from "./lib/validators";
+import { dropCss } from "./lib/inbox";
 
 async function ownJob(ctx: QueryCtx, userId: Id<"users">, jobId: Id<"jobs">) {
   const job = await ctx.db.get("jobs", jobId);
@@ -185,7 +186,7 @@ export const get = query({
     // How long the role has been on the company's careers board, and how often it was put back up.
     const seen = await ctx.db.query("roleSightings").withIndex("by_key", (q) => q.eq("key", job.roleKey ?? roleKey(job.company, job.title))).first();
     const sighting = seen ? { firstSeen: seen.firstSeen, reposts: seen.reposts } : null;
-    const emails = await ctx.db.query("jobEmails").withIndex("by_jobId_and_at", (q) => q.eq("jobId", jobId)).order("desc").take(50);
+    const emails = (await ctx.db.query("jobEmails").withIndex("by_jobId_and_at", (q) => q.eq("jobId", jobId)).order("desc").take(50)).map((e) => ({ ...e, snippet: dropCss(e.snippet) }));
     const interviews = await ctx.db.query("interviews").withIndex("by_jobId_and_start", (q) => q.eq("jobId", jobId)).order("desc").take(10);
     const detailed = await withDetails(ctx, job);
     return { job: { ...detailed, company: cleanCompany(detailed.company) || "Company not named" }, people, sighting, emails, interviews };
