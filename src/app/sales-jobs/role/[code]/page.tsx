@@ -89,7 +89,7 @@ export default async function RolePage({ params }: PageProps<"/sales-jobs/role/[
           description: description.replace(/\n/g, "<br>"),
           datePosted: posted.toISOString().slice(0, 10),
           hiringOrganization: { "@type": "Organization", name: job.company },
-          identifier: { "@type": "PropertyValue", name: job.company, value: job.externalId },
+          identifier: { "@type": "PropertyValue", name: job.company, value: roleCode(job.externalId) },
           directApply: false,
           // Google's job results look for both. Pages rebuild every 6 hours and a closed role's page goes away,
           // so "open for 30 more days" from each rebuild stays true while the role is listed.
