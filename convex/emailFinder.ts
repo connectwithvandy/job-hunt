@@ -1,4 +1,4 @@
-// Find email: a hiring contact's work email from free plans only: Hunter.io, then Apollo, then Tomba.
+// Find email: a hiring contact's work email from free plans only: Hunter.io, then GetProspect, then Apollo, then Tomba.
 // Only an email the service checked is shown, never a guess (owner, 30 Nov). Each service has one monthly budget
 // for the whole app (limits.ts finderBudget), each person gets a few a day, and a found email is kept for everyone.
 import { getAuthUserId } from "@convex-dev/auth/server";
@@ -10,7 +10,7 @@ import { internalMutation } from "./lib/functions";
 import { requireUserId } from "./lib/auth";
 import { companyKey } from "./lib/company";
 import { domainOf, hunterFind, isCompanyDomain, rootDomain, splitName, type FinderResult } from "./lib/hunter";
-import { apolloFind, charged, personKey, PROVIDERS, tombaFind, usable, type Provider } from "./lib/emailProviders";
+import { apolloFind, charged, getProspectFind, personKey, PROVIDERS, tombaFind, usable, type Provider } from "./lib/emailProviders";
 import { finderBudget, finderUsed } from "./limits";
 
 const USED_UP = "This month's free email lookups are used up. More next month.";
@@ -19,12 +19,19 @@ const KEEP_FOUND = 180 * 24 * 60 * 60 * 1000;
 
 /** The services switched on: the ones whose keys are set. */
 function switchedOn(): Provider[] {
-  return PROVIDERS.filter((p) => (p === "hunter" ? !!env.HUNTER_API_KEY : p === "apollo" ? !!env.APOLLO_API_KEY : !!env.TOMBA_API_KEY && !!env.TOMBA_SECRET));
+  const has: Record<Provider, boolean> = {
+    hunter: !!env.HUNTER_API_KEY,
+    getprospect: !!env.GETPROSPECT_API_KEY,
+    apollo: !!env.APOLLO_API_KEY,
+    tomba: !!env.TOMBA_API_KEY && !!env.TOMBA_SECRET,
+  };
+  return PROVIDERS.filter((p) => has[p]);
 }
 
 /** Asks one service. */
 function ask(provider: Provider, domain: string, first: string, last: string): Promise<FinderResult> {
   if (provider === "hunter") return hunterFind(env.HUNTER_API_KEY!, domain, first, last);
+  if (provider === "getprospect") return getProspectFind(env.GETPROSPECT_API_KEY!, domain, first, last);
   if (provider === "apollo") return apolloFind(env.APOLLO_API_KEY!, domain, first, last);
   return tombaFind(env.TOMBA_API_KEY!, env.TOMBA_SECRET!, domain, first, last);
 }

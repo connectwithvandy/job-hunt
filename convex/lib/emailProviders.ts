@@ -1,14 +1,15 @@
-// Find email, more free lookups: Apollo and Tomba after Hunter.io, each on its free plan only.
+// Find email, more free lookups: GetProspect, Apollo and Tomba after Hunter.io, each on its free plan only.
 // The owner's rule (30 Nov): never show a guessed email. A wrong address hurts the member more than no address,
 // so an email counts only when the service itself says it checked the mailbox, and it's at the company's own website.
 // Apollo docs: https://docs.apollo.io/reference/people-enrichment  Tomba docs: https://tomba.io/api/email-finder
+// GetProspect docs: https://getprospect.com/api-docs/email-finder.md
 import { domainOf, rootDomain, type FinderResult } from "./hunter";
 
-export type Provider = "hunter" | "apollo" | "tomba";
-/** The order to ask in: Hunter charges only when it finds someone, so it goes first. */
-export const PROVIDERS: Provider[] = ["hunter", "apollo", "tomba"];
+export type Provider = "hunter" | "getprospect" | "apollo" | "tomba";
+/** The order to ask in: Hunter and GetProspect charge only when they find a checked email, so they go first. */
+export const PROVIDERS: Provider[] = ["hunter", "getprospect", "apollo", "tomba"];
 /** Shown in the app and on the privacy page. */
-export const PROVIDER_NAME: Record<Provider, string> = { hunter: "Hunter.io", apollo: "Apollo", tomba: "Tomba" };
+export const PROVIDER_NAME: Record<Provider, string> = { hunter: "Hunter.io", getprospect: "GetProspect", apollo: "Apollo", tomba: "Tomba" };
 
 /** A clean, lower-case email, or "" when it isn't one. */
 export function cleanEmail(raw: unknown) {
@@ -31,8 +32,8 @@ export function usable(out: FinderResult, domain: string): out is Extract<Finder
 
 /** Whether this answer used up one of the free plan's credits, so the monthly count keeps it. */
 export function charged(provider: Provider, out: FinderResult) {
-  // Hunter charges only for a found email. Apollo and Tomba may charge for any search they answered.
-  if (provider === "hunter") return out.kind === "found";
+  // Hunter and GetProspect charge only for a found email. Apollo and Tomba may charge for any search they answered.
+  if (provider === "hunter" || provider === "getprospect") return out.kind === "found";
   return out.kind === "found" || out.kind === "none";
 }
 
@@ -96,6 +97,41 @@ export async function tombaFind(key: string, secret: string, domain: string, fir
     return parseTomba(res.status, await res.json().catch(() => null));
   } catch {
     return { kind: "error", message: "Tomba didn't answer. Try again in a minute." };
+  }
+}
+
+/**
+ * Reads GetProspect's Email Finder answer. It serves only mailboxes it confirmed ("valid"); an accept-all or unknown
+ * result comes back as not_found and costs nothing.
+ */
+export function parseGetProspect(status: number, body: unknown): FinderResult {
+  const b = (body ?? {}) as { data?: { email?: unknown; status?: unknown } | null; errors?: { name?: unknown; message?: unknown }[] };
+  if (status === 402) return { kind: "usedUp" };
+  if (status === 401 || status === 403) return { kind: "error", message: "GetProspect didn't accept the app's key." };
+  if (status === 408 || status === 429) return { kind: "error", message: "GetProspect is still searching. Try again in a few minutes." };
+  if (status === 404) return { kind: "none" };
+  if (status < 200 || status >= 300) {
+    const said = typeof b.errors?.[0]?.message === "string" ? b.errors[0].message : `answered ${status}`;
+    return { kind: "error", message: `GetProspect: ${said}` };
+  }
+  const email = cleanEmail(b.data?.email);
+  if (!email || b.data?.status === "not_found") return { kind: "none" };
+  const verified = b.data?.status === "valid";
+  return { kind: "found", email, score: verified ? 100 : 0, verified };
+}
+
+/** Asks GetProspect for one person's work email at one website. A live search can take over a minute. */
+export async function getProspectFind(apiKey: string, domain: string, first: string, last: string): Promise<FinderResult> {
+  try {
+    const res = await fetch("https://api.getprospect.com/v2/email/find", {
+      method: "POST",
+      headers: { "x-api-key": apiKey, "Content-Type": "application/json" },
+      body: JSON.stringify({ data: { first_name: first, last_name: last, domain } }),
+      signal: AbortSignal.timeout(95_000),
+    });
+    return parseGetProspect(res.status, await res.json().catch(() => null));
+  } catch {
+    return { kind: "error", message: "GetProspect didn't answer. Try again in a minute." };
   }
 }
 

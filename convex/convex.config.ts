@@ -68,6 +68,10 @@ const app = defineApp({
     HUNTER_API_KEY: v.optional(v.string()),
     /** Emails the whole app may find with Hunter.io a month; defaults to 25 (the free plan has 50 credits). */
     HUNTER_MONTHLY: v.optional(v.string()),
+    /** GetProspect's free plan (600 checked emails a year, charged only when found), asked after Hunter.io. Off when missing. */
+    GETPROSPECT_API_KEY: v.optional(v.string()),
+    /** GetProspect lookups the whole app may use a month; defaults to 45 (the free plan has 600 a year). */
+    GETPROSPECT_MONTHLY: v.optional(v.string()),
     /** Apollo's free plan, asked after Hunter.io when it finds no checked email. Off when missing. */
     APOLLO_API_KEY: v.optional(v.string()),
     /** Apollo lookups the whole app may use a month; defaults to 50 (the free plan has about 75 credits). */

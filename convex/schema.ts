@@ -13,7 +13,7 @@ export default defineSchema({
 
   /** Emails found with Hunter.io each month ("2026-10"), for the whole app, so it stays inside the free plan. */
   hunterUsage: defineTable({ month: v.string(), count: v.number() }).index("by_month", ["month"]),
-  /** Free lookups used per email service each month (hunter, apollo, tomba), for the whole app. Replaces hunterUsage from 30 Nov. */
+  /** Free lookups used per email service each month (hunter, getprospect, apollo, tomba), for the whole app. Replaces hunterUsage from 30 Nov. */
   finderUsage: defineTable({ provider: v.string(), month: v.string(), count: v.number() }).index("by_provider_and_month", ["provider", "month"]),
   /**
    * Checked work emails any lookup found, shared by everyone, so the same recruiter never costs a second free lookup.

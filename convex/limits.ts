@@ -8,6 +8,7 @@ import { isOwnerEmail } from "./lib/auth";
 import { DAILY_LIMITS } from "./lib/defaults";
 import { FREE, PAYWALL_MARK, PLANS } from "./lib/plans";
 import { trialOver } from "./lib/trial";
+import type { Provider } from "./lib/emailProviders";
 
 const DAY = 24 * HOUR;
 
@@ -191,21 +192,22 @@ export const googleUsed = internalQuery({
 
 // ---------- Find email: one free monthly quota per email service, for everyone ----------
 
-const PROVIDER = v.union(v.literal("hunter"), v.literal("apollo"), v.literal("tomba"));
-const BUDGET_DEFAULT = { hunter: 25, apollo: 50, tomba: 20 } as const;
+const PROVIDER = v.union(v.literal("hunter"), v.literal("getprospect"), v.literal("apollo"), v.literal("tomba"));
+const BUDGET_DEFAULT: Record<Provider, number> = { hunter: 25, getprospect: 45, apollo: 50, tomba: 20 };
 
 /**
  * The most lookups the whole app may use with one email service this month, inside its free plan:
- * Hunter.io 25 (of 50), Apollo 50 (of about 75), Tomba 20 (of 25). Set HUNTER_MONTHLY, APOLLO_MONTHLY or TOMBA_MONTHLY to change it.
+ * Hunter.io 25 (of 50), GetProspect 45 (of 600 a year), Apollo 50 (of about 75), Tomba 20 (of 25).
+ * Set HUNTER_MONTHLY, GETPROSPECT_MONTHLY, APOLLO_MONTHLY or TOMBA_MONTHLY to change it.
  */
-export function finderBudget(provider: "hunter" | "apollo" | "tomba") {
-  const set = { hunter: env.HUNTER_MONTHLY, apollo: env.APOLLO_MONTHLY, tomba: env.TOMBA_MONTHLY }[provider];
+export function finderBudget(provider: Provider) {
+  const set = { hunter: env.HUNTER_MONTHLY, getprospect: env.GETPROSPECT_MONTHLY, apollo: env.APOLLO_MONTHLY, tomba: env.TOMBA_MONTHLY }[provider];
   const n = Number(set ?? BUDGET_DEFAULT[provider]);
   return Number.isFinite(n) && n >= 0 ? n : BUDGET_DEFAULT[provider];
 }
 
 /** This month's lookups used per service. */
-export async function finderUsed(ctx: QueryCtx, provider: "hunter" | "apollo" | "tomba") {
+export async function finderUsed(ctx: QueryCtx, provider: Provider) {
   const month = new Date().toISOString().slice(0, 7);
   const row = await ctx.db.query("finderUsage").withIndex("by_provider_and_month", (q) => q.eq("provider", provider).eq("month", month)).unique();
   return row?.count ?? 0;

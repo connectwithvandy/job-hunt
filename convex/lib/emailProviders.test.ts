@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { atCompany, charged, parseApollo, parseTomba, personKey, usable } from "./emailProviders";
+import { atCompany, charged, parseApollo, parseGetProspect, parseTomba, personKey, usable } from "./emailProviders";
 
 describe("parseApollo", () => {
   it("takes only a verified email", () => {
@@ -33,6 +33,23 @@ describe("parseTomba", () => {
   });
 });
 
+describe("parseGetProspect", () => {
+  it("takes a valid email as verified", () => {
+    expect(parseGetProspect(200, { success: true, data: { email: "Asha@Acme.com", status: "valid" } })).toEqual({ kind: "found", email: "asha@acme.com", score: 100, verified: true });
+  });
+  it("treats not found as none", () => {
+    expect(parseGetProspect(200, { success: false, data: { email: null, status: "not_found" }, errors: [{ name: "NOT_FOUND" }] })).toEqual({ kind: "none" });
+    expect(parseGetProspect(404, {})).toEqual({ kind: "none" });
+  });
+  it("reads limits and key problems", () => {
+    expect(parseGetProspect(402, {})).toEqual({ kind: "usedUp" });
+    expect(parseGetProspect(401, {}).kind).toBe("error");
+    expect(parseGetProspect(408, {}).kind).toBe("error");
+    expect(parseGetProspect(429, {}).kind).toBe("error");
+    expect(parseGetProspect(400, { errors: [{ name: "VALIDATION_ERROR", message: "domain is required" }] })).toEqual({ kind: "error", message: "GetProspect: domain is required" });
+  });
+});
+
 describe("usable", () => {
   const found = (email: string, verified: boolean) => ({ kind: "found" as const, email, score: 100, verified });
   it("needs checked and at the company's website", () => {
@@ -49,8 +66,10 @@ describe("usable", () => {
 });
 
 describe("charged", () => {
-  it("Hunter charges only for a find; the others for any answer", () => {
+  it("Hunter and GetProspect charge only for a find; the others for any answer", () => {
     expect(charged("hunter", { kind: "none" })).toBe(false);
+    expect(charged("getprospect", { kind: "none" })).toBe(false);
+    expect(charged("getprospect", { kind: "found", email: "a@b.com", score: 100, verified: true })).toBe(true);
     expect(charged("hunter", { kind: "found", email: "a@b.com", score: 1, verified: false })).toBe(true);
     expect(charged("apollo", { kind: "none" })).toBe(true);
     expect(charged("tomba", { kind: "usedUp" })).toBe(false);

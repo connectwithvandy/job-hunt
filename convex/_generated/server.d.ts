@@ -49,6 +49,8 @@ type Env = {
   readonly COMPOSIO_USER_ID: string | undefined;
   readonly FIRECRAWL_API_KEY: string | undefined;
   readonly FRESH_SCORING: string | undefined;
+  readonly GETPROSPECT_API_KEY: string | undefined;
+  readonly GETPROSPECT_MONTHLY: string | undefined;
   readonly GITHUB_DISPATCH_TOKEN: string | undefined;
   readonly GMAIL_APP_PASSWORD: string | undefined;
   readonly GOOGLE_CLIENT_ID: string | undefined;
