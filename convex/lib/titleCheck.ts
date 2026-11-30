@@ -33,7 +33,19 @@ export function chunks<T>(items: T[], size: number) {
   return out;
 }
 
+/**
+ * Jobs sales people often move into, kept whatever the AI says (owner, 30 Nov 2026): business operations,
+ * strategy and operations, chief of staff, founder's office, revenue / billing / sales ops, sales commission.
+ * The 30 Nov look back flagged these as "not sales" and they were near the top of most members' lists.
+ */
+const ALWAYS_KEEP =
+  /\b(business|biz)\s*(&|and)?\s*op(eration)?s\b|\bstrategy\s*(&|and|\/)?\s*(business\s+)?op(eration)?s\b|\bchief of staff\b|\bfounder'?\s*s?\s*office\b|\brev(enue)?\s*ops?\b|\brevenue\s+operations?\b|\bbilling\s*(&|and)?\s*revenue\b|\bsales\s+(commission|compensation|comp|ops|operations)\b/i;
+
+export function alwaysKeep(title: string) {
+  return ALWAYS_KEEP.test(title);
+}
+
 /** Drops jobs whose title the AI said is not a sales job. A title with no verdict (not checked, or the AI failed) stays. */
 export function keepSales<J extends { title: string }>(jobs: J[], notSales: Set<string>) {
-  return jobs.filter((j) => !notSales.has(titleKey(j.title)));
+  return jobs.filter((j) => alwaysKeep(j.title) || !notSales.has(titleKey(j.title)));
 }

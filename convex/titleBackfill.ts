@@ -16,7 +16,7 @@ import { internalAction } from "./_generated/server";
 import type { Id } from "./_generated/dataModel";
 import { checkTitles } from "./lib/brain";
 import { settleLimited } from "./lib/pool";
-import { TITLE_BATCH, chunks, titleKey, unseenTitles } from "./lib/titleCheck";
+import { TITLE_BATCH, alwaysKeep, chunks, titleKey, unseenTitles } from "./lib/titleCheck";
 
 type Row = { userId: Id<"users">; title: string; company: string; touched: boolean };
 
@@ -67,7 +67,7 @@ export const dryRun = internalAction({
       const m = per.get(r.userId) ?? { total: 0, wouldGo: 0, keptTouched: 0, titles: new Map() };
       per.set(r.userId, m);
       m.total++;
-      if (!notSales.has(titleKey(r.title))) continue;
+      if (!notSales.has(titleKey(r.title)) || alwaysKeep(r.title)) continue;
       if (r.touched) m.keptTouched++;
       else {
         m.wouldGo++;
@@ -100,7 +100,7 @@ export const dryRun = internalAction({
       batchesSkippedByDailyCap: capped,
       wouldGo,
       keptBecauseTouched: members.reduce((s, m) => s + m.keptBecauseTouched, 0),
-      notSalesSample: [...notSales.entries()].slice(0, 60).map(([k, why]) => (why ? `${k} · ${why}` : k)),
+      notSalesSample: [...notSales.entries()].filter(([k]) => !alwaysKeep(k)).slice(0, 60).map(([k, why]) => (why ? `${k} · ${why}` : k)),
       members,
       seconds: Math.round((Date.now() - started) / 1000),
     };
