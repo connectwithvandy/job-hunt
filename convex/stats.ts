@@ -9,6 +9,7 @@ import type { HealthFacts } from "./lib/health";
 import { lockAt, trialOver } from "./lib/trial";
 import { aiLimit, FRESH_ALERTS_A_DAY, rateLimiter } from "./limits";
 import { internalMutation, jobCounts } from "./lib/functions";
+import { inMorningRun } from "./users";
 
 /** What one person let in has done, for the owner's admin page. */
 type Usage = { accessId: Id<"access">; lastSeenAt?: number; setUp: boolean; jobs: number; scored: number; tailored: number; applied: number };
@@ -19,20 +20,33 @@ const STEPS = ["Let in", "Set up", "Searched", "Scored a job", "Tailored a CV", 
 export const healthFacts = internalQuery({
   args: { now: v.number() },
   handler: async (ctx, { now }): Promise<HealthFacts> => {
-    const profiles = await ctx.db.query("profiles").withIndex("by_autopilot", (q) => q.eq("autopilot", true)).take(300);
+    // Only people the morning search is meant to reach today: away members are skipped on purpose.
+    const profiles = [];
+    for (const p of await ctx.db.query("profiles").withIndex("by_autopilot", (q) => q.eq("autopilot", true)).take(300)) {
+      if (await inMorningRun(ctx, p, now)) profiles.push(p);
+    }
     const rows = (await ctx.db.query("access").withIndex("by_approved", (q) => q.eq("approved", true)).take(1000)).filter((r) => !isOwnerEmail(r.email));
     const config = aiLimit();
     const { value } = await rateLimiter.getValue(ctx, "appAi", { config });
     const fresh = await rateLimiter.getValue(ctx, "freshAlert");
     // Partner-deal people have paid time but didn't pay in the app, so they don't count as paying.
     const unpaid = rows.filter((r) => (r.paidUntil ?? 0) <= now || r.partner);
+    // Only people meant to get it every day: paying, partner, or on JobPipe in the last 3 days. Quieter members get it
+    // twice a week or weekly (alerts.candidates), so counting them made a working email look broken (30 Nov: "31 of 163").
     let dailyOf = 0;
+    let dailySent = 0;
     for (const r of rows) {
       if (r.alertsOff) continue;
       const track = await ctx.db.query("tracks").withIndex("by_userId_and_key", (q) => q.eq("userId", r.userId)).first();
-      if (track) dailyOf++;
+      if (!track) continue;
+      const covered = (r.paidUntil ?? 0) > now || (r.partner?.until ?? 0) > now;
+      if (!covered) {
+        const seen = (await ctx.db.query("profiles").withIndex("by_userId", (q) => q.eq("userId", r.userId)).unique())?.lastSeenAt;
+        if (!seen || now - seen > 3 * 86_400_000) continue;
+      }
+      dailyOf++;
+      if (r.alertsAt && now - r.alertsAt < 26 * 3_600_000) dailySent++;
     }
-    const dailySent = rows.filter((r) => !r.alertsOff && r.alertsAt && now - r.alertsAt < 26 * 3_600_000).length;
     return {
       people: profiles.length,
       runs: profiles.flatMap((p) => (p.lastAutopilot ? [p.lastAutopilot] : [])),

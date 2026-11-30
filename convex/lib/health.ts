@@ -35,7 +35,7 @@ export function healthSection(f: HealthFacts, now: number, scoreCap: number) {
   const reasons = [...new Set(runs.flatMap((r) => (r.failed ?? []).filter((x) => /^(Dreamwork|Saving jobs) \(/.test(x)).map((x) => x.split(" (")[0] + ": " + x.slice(x.indexOf("(") + 1, -1))))].slice(0, 5);
   const missed = f.people - runs.length;
   const aiHigh = f.aiUsed >= f.aiLimit * AI_WARN;
-  // Yesterday's 9:30 email (and its 12:30 catch-up) should reach most people with roles set. Under half means it broke.
+  // Yesterday's 9:30 email (and its 12:30 catch-up) should reach most people due it daily. Under half means it broke.
   const dailyLow = f.dailyOf > 0 && f.dailySent < f.dailyOf / 2;
   const warnings = [
     missed > 0 && `WARNING: the morning run missed ${missed} of ${f.people} people.`,
@@ -53,7 +53,7 @@ export function healthSection(f: HealthFacts, now: number, scoreCap: number) {
     `- Accounts: ${f.letIn} let in, ${f.paying} paying, ${f.trialOver} trial ended, ${f.lockingSoon} locking in 3 days`,
     `- AI use: ${f.aiUsed} of ${f.aiLimit} units today`,
     `- Fresh job alerts sent: ${f.freshSent}`,
-    `- Daily jobs email (last 26 hours): ${f.dailySent} of ${f.dailyOf} people with roles set`,
+    `- Daily jobs email (last 26 hours): ${f.dailySent} of ${f.dailyOf} people due it daily (on JobPipe in 3 days, paying or partner)`,
   ].join("\n");
   return { text, alarm: warnings.length > 0, headline: `${runs.length} of ${f.people} ran` };
 }

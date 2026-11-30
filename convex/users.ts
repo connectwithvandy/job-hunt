@@ -411,22 +411,22 @@ export const setAutopilot = mutation({
  */
 export const QUIET_AFTER = 14 * 86_400_000;
 
+/** Whether the morning search runs for this person today. The owner's health count uses it too, so people away on
+ * purpose aren't reported as "missed" (30 Nov: 56 of the 67 "missed" were away 14+ days). */
+export async function inMorningRun(ctx: QueryCtx, p: Doc<"profiles">, now: number) {
+  if (now - (p.lastSeenAt ?? p._creationTime) < QUIET_AFTER) return true;
+  const access = await ctx.db.query("access").withIndex("by_userId", (q) => q.eq("userId", p.userId)).unique();
+  // Partner people too, as the note above says (30 Nov: only paid ones were kept).
+  return (access?.paidUntil ?? 0) > now || (access?.partner?.until ?? 0) > now;
+}
+
 export const autopilotUsers = internalQuery({
   args: {},
   handler: async (ctx) => {
     const now = Date.now();
     const profiles = await ctx.db.query("profiles").withIndex("by_autopilot", (q) => q.eq("autopilot", true)).take(300);
     const out: Id<"users">[] = [];
-    for (const p of profiles) {
-      const recent = now - (p.lastSeenAt ?? p._creationTime) < QUIET_AFTER;
-      if (recent) {
-        out.push(p.userId);
-        continue;
-      }
-      const access = await ctx.db.query("access").withIndex("by_userId", (q) => q.eq("userId", p.userId)).unique();
-      // Partner people too, as the note above says (30 Nov: only paid ones were kept).
-      if ((access?.paidUntil ?? 0) > now || (access?.partner?.until ?? 0) > now) out.push(p.userId);
-    }
+    for (const p of profiles) if (await inMorningRun(ctx, p, now)) out.push(p.userId);
     return out;
   },
 });
