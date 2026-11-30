@@ -49,8 +49,11 @@ const where = (j: GuideRole) => {
  * "GTM Engineer at Plotline, Bengaluru": the place makes a short title long enough for Bing (28 Nov: "page titles
  * too short") and matches searches like "SDR jobs Bengaluru". Left off when the title would pass ~60 characters.
  */
+// Some postings already end "… at Playto Labs"; don't say the company twice (30 Nov Search Console).
+const roleName = (j: GuideRole) => (j.title.toLowerCase().includes(`at ${j.company.toLowerCase()}`) ? j.title : `${j.title} at ${j.company}`);
+
 const roleTitle = (j: GuideRole) => {
-  const base = `${j.title} at ${j.company}`;
+  const base = roleName(j);
   const place = remoteForIndia(j) ? "Remote" : j.location.split(/[;,|]/)[0].trim();
   return place && base.length + place.length + 2 <= 50 ? `${base}, ${place}` : base;
 };
@@ -62,7 +65,8 @@ export async function generateMetadata({ params }: PageProps<"/sales-jobs/role/[
   const { job } = found;
   return {
     title: roleTitle(job),
-    description: `${job.title} at ${job.company}, ${where(job)}. Read the full role, apply on ${job.company}'s site, and see how well your CV fits with JobPipe.`.slice(0, 160),
+    // 30 Nov: searches like "playto labs careers" / "lambdatest careers" land here at spot ~3 with no clicks; say "careers".
+    description: `${job.company} careers: ${roleName(job)}, ${where(job)}. Read the full role and apply on ${job.company}'s own careers page.`.slice(0, 160),
     alternates: { canonical: roleHref(job) },
   };
 }
@@ -106,7 +110,7 @@ export default async function RolePage({ params }: PageProps<"/sales-jobs/role/[
     itemListElement: [
       { "@type": "ListItem", position: 1, name: LEGAL.product, item: LEGAL.site },
       { "@type": "ListItem", position: 2, name: "Sales jobs", item: `${LEGAL.site}/sales-jobs` },
-      { "@type": "ListItem", position: 3, name: `${job.title} at ${job.company}`, item: `${LEGAL.site}${roleHref(job)}` },
+      { "@type": "ListItem", position: 3, name: roleName(job), item: `${LEGAL.site}${roleHref(job)}` },
     ],
   };
   return (

@@ -25,7 +25,8 @@ export async function generateMetadata({ params }: { params: Promise<{ company: 
   if (!found) return {};
   const n = found.roles.length;
   return {
-    title: { absolute: `${found.name} Sales Jobs in India: ${n} Open Role${n === 1 ? "" : "s"} (${month()})` },
+    // 30 Nov: "ondc careers", "accorcorpo careers" searches; the word careers in the title matches them.
+    title: { absolute: `${found.name} Careers: ${n} Sales Job${n === 1 ? "" : "s"} in India (${month()})` },
     description: `${n} open sales role${n === 1 ? "" : "s"} at ${found.name} in India and remote, from ${found.name}'s own careers page: SDR, Account Executive and sales manager jobs, checked daily.`.slice(0, 160),
     alternates: { canonical: `/sales-jobs/at/${found.slug}` },
     // One role makes a thin page; its own role page already covers it.
