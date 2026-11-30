@@ -37,6 +37,8 @@ describe("backOffice keeps sales jobs that say Accounts (29 Nov look-back)", () 
     expect(backOffice("Accounts Executive")).toBe(true);
     expect(backOffice("Head -Accounts and Finance")).toBe(true);
     expect(backOffice("Finance & Accounts Manager")).toBe(true);
+    expect(backOffice("Account Executive - Tally")).toBe(true);
+    expect(backOffice("Sales Manager - Tally Solutions")).toBe(false);
   });
 });
 

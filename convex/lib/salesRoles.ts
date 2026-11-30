@@ -271,7 +271,7 @@ function isLeader(words: string[]) {
 
 // Finance and back-office jobs that borrow sales words: in India an "Accounts Executive" keeps the books.
 const BACK_OFFICE =
-  /\b(accounts? (payable|receivable)|accountant|accounting|bookkeep\w*|revenue accounting|f&a|fp&a|taxation|payroll|audit(or)?|(?<!key )(?<!strategic )accounts (executive|assistant|officer|manager))\b|\bexecutive\W+accounts\b|\bfinance executive\b|\baccounts? (and|&) finance\b|\bfinance (and|&) accounts?\b/i;
+  /\b(accounts? (payable|receivable)|accountant|accounting|bookkeep\w*|revenue accounting|f&a|fp&a|taxation|payroll|audit(or)?|(?<!key )(?<!strategic )accounts (executive|assistant|officer|manager))\b|\bexecutive\W+accounts\b|\bfinance executive\b|\baccounts? (and|&) finance\b|\bfinance (and|&) accounts?\b|\btally\b(?! solutions)/i;
 
 const SHOP_TITLE = /\b(jewell?e?ry|showroom|retail store|store (sales|executive|manager)|food (and|&) beverage|f&b|banquets?|counter sales|beauty advisor)\b/i;
 
@@ -290,7 +290,7 @@ export function backOffice(title: string) {
 }
 const SELLS = /\b(sales|enterprise|b2b|staffing|global accounts|mid-?market|smb)\b/i;
 // 30 Nov: "Head -Accounts and Finance" (Sperton) reached 43 members through the leaders-only search.
-const BOOKS = /\b(accounts? (payable|receivables?)|accountant|accounting|bookkeep\w*|f&a|fp&a|taxation|payroll|audit(or)?|accounts? (and|&) finance|finance (and|&) accounts?)\b/i;
+const BOOKS = /\b(accounts? (payable|receivables?)|accountant|accounting|bookkeep\w*|f&a|fp&a|taxation|payroll|audit(or)?|accounts? (and|&) finance|finance (and|&) accounts?|tally(?! solutions))\b/i;
 
 /**
  * Titles outside B2B sales that a role's words still catch: assistants, and shop-floor, hotel and food sales
