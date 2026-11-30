@@ -128,6 +128,7 @@ import type * as subscriberSend from "../subscriberSend.js";
 import type * as subscribers from "../subscribers.js";
 import type * as surveys from "../surveys.js";
 import type * as titleBackfill from "../titleBackfill.js";
+import type * as titleCleanup from "../titleCleanup.js";
 import type * as titleVerdicts from "../titleVerdicts.js";
 import type * as trial from "../trial.js";
 import type * as users from "../users.js";
@@ -259,6 +260,7 @@ declare const fullApi: ApiFromModules<{
   subscribers: typeof subscribers;
   surveys: typeof surveys;
   titleBackfill: typeof titleBackfill;
+  titleCleanup: typeof titleCleanup;
   titleVerdicts: typeof titleVerdicts;
   trial: typeof trial;
   users: typeof users;
