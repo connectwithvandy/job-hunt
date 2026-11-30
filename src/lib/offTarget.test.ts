@@ -35,6 +35,8 @@ describe("backOffice keeps sales jobs that say Accounts (29 Nov look-back)", () 
     expect(backOffice("Hiring Immediately Accounts Executive (Accounts payable)")).toBe(true);
     expect(backOffice("Sales Accountant")).toBe(true);
     expect(backOffice("Accounts Executive")).toBe(true);
+    expect(backOffice("Head -Accounts and Finance")).toBe(true);
+    expect(backOffice("Finance & Accounts Manager")).toBe(true);
   });
 });
 
