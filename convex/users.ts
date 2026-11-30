@@ -424,7 +424,8 @@ export const autopilotUsers = internalQuery({
         continue;
       }
       const access = await ctx.db.query("access").withIndex("by_userId", (q) => q.eq("userId", p.userId)).unique();
-      if ((access?.paidUntil ?? 0) > now) out.push(p.userId);
+      // Partner people too, as the note above says (30 Nov: only paid ones were kept).
+      if ((access?.paidUntil ?? 0) > now || (access?.partner?.until ?? 0) > now) out.push(p.userId);
     }
     return out;
   },
