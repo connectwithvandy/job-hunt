@@ -44,6 +44,8 @@ describe("alwaysKeep", () => {
     "RevOps Manager",
     "Lead Sales Commission",
     "BizOps Associate",
+    "Corporate Sales Manager",
+    "Senior Data Partnerships Manager I",
   ];
   it("keeps the business-ops group, raw or cleaned up", () => {
     for (const t of kept) {
@@ -52,7 +54,7 @@ describe("alwaysKeep", () => {
     }
   });
   it("does not keep plain non-sales titles", () => {
-    for (const t of ["Software Engineer", "Cafe Manager", "Telecaller", "Manager - Finance & Accounts", "Partner Marketing Manager", "Operations Executive"]) {
+    for (const t of ["Software Engineer", "Cafe Manager", "Telecaller", "Manager - Finance & Accounts", "Partner Marketing Manager", "Operations Executive", "Senior Manager - HR Business Partner"]) {
       expect(alwaysKeep(t), t).toBe(false);
     }
   });
