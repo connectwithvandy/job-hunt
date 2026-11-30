@@ -473,7 +473,6 @@ export default function JobPage() {
             <div className="flex flex-wrap items-start gap-x-4 gap-y-3">
               <span className="flex w-11 shrink-0 flex-col items-center pt-0.5">
                 <FitBadge job={job} size={44} />
-                {!top && job.quickFit !== undefined && <span className="text-[11px] text-ink-3">guess</span>}
               </span>
               <div className="min-w-0 flex-1 basis-[calc(100%-60px)] sm:basis-0">
                 <h2 className="h2">{top ? (top.score >= 75 ? "Strong fit" : top.score >= SKIP_BELOW ? "Good fit" : "Weaker fit") : "Not scored yet"}</h2>
