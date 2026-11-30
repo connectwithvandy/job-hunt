@@ -74,6 +74,8 @@ type Env = {
   readonly TOMBA_MONTHLY: string | undefined;
   readonly TOMBA_SECRET: string | undefined;
   readonly USD_INR: string | undefined;
+  readonly ZEPTOMAIL_HOST: string | undefined;
+  readonly ZEPTOMAIL_TOKEN: string | undefined;
 };
 
 /**

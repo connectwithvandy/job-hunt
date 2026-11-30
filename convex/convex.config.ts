@@ -61,6 +61,11 @@ const app = defineApp({
     BREVO_API_KEY: v.optional(v.string()),
     /** Sends the app's emails through Resend (lib/email.ts) when Brevo is missing or fails. Email is off when both are missing. */
     RESEND_API_KEY: v.optional(v.string()),
+    /** ZeptoMail's Send Mail token (Mail Agents, SMTP/API). Sends app emails once Brevo and Resend are used up or fail
+     *  (lib/email.ts). Paid per email, about ₹210 per 10,000. Off when missing. */
+    ZEPTOMAIL_TOKEN: v.optional(v.string()),
+    /** ZeptoMail's API address; defaults to api.zeptomail.in (India). An account made on zeptomail.com uses api.zeptomail.com. */
+    ZEPTOMAIL_HOST: v.optional(v.string()),
     /** An app password for vandana@jobpipe.in (Google Account, Security, App passwords). Paying and partner members'
      * daily emails go from that mailbox (gmailSend.ts); Resend sends them when it's missing or Google refuses. */
     GMAIL_APP_PASSWORD: v.optional(v.string()),

@@ -1,7 +1,8 @@
 // Sends email from vandana@jobpipe.in through Brevo (free: 300 a day), and through Resend (free: 100 a day) when
 // Brevo is missing or refuses. Since 28 Nov 2026: Resend alone ran out at 9:30 on 26 Nov (88 new-roles emails),
 // and every email after that failed that day, password resets too.
-// Off when neither key is set: the waitlist page then falls back to opening your own email app.
+// ZeptoMail (paid per email) takes over when both free ones are used up or fail (30 Nov 2026).
+// Off when no key is set: the waitlist page then falls back to opening your own email app.
 
 import { env } from "../_generated/server";
 import { FREE, PLANS } from "./plans";
@@ -10,19 +11,24 @@ export const FROM = "Vandy from JobPipe <vandana@jobpipe.in>";
 export const REPLY_TO = "vandana@jobpipe.in";
 const FOUNDER_LINKEDIN = "https://www.linkedin.com/in/meet-vandana/";
 
-export const emailOn = () => !!(env.BREVO_API_KEY || env.RESEND_API_KEY);
+export const emailOn = () => !!(env.BREVO_API_KEY || env.RESEND_API_KEY || env.ZEPTOMAIL_TOKEN);
 
 export const appUrl = () => (env.APP_URL ?? "https://jobpipe.in").replace(/\/$/, "");
 
 /** Waits before each new try. A bad address fails at once; only busy or broken moments are tried again. */
 export const EMAIL_RETRY_WAITS = [1000, 3000];
 
-type Msg = { to: string; subject: string; text: string; html?: string; bcc?: string; headers?: Record<string, string>; replyTo?: string };
+export type Msg = { to: string; subject: string; text: string; html?: string; bcc?: string; headers?: Record<string, string>; replyTo?: string };
 
 /** Sends one email: Brevo first, then Resend if Brevo is missing or fails. Throws with the last service's reason. */
 export async function sendEmail(msg: Msg) {
-  const ways = [env.BREVO_API_KEY && (() => viaBrevo(msg, env.BREVO_API_KEY!)), env.RESEND_API_KEY && (() => viaResend(msg, env.RESEND_API_KEY!))].filter(Boolean) as (() => Promise<void>)[];
-  if (!ways.length) throw new Error("Email is off: neither BREVO_API_KEY nor RESEND_API_KEY is set.");
+  // 30 Nov: ZeptoMail (paid per email, ~₹210 per 10,000, no logo) only after the free ones are used up or fail.
+  const ways = [
+    env.BREVO_API_KEY && (() => viaBrevo(msg, env.BREVO_API_KEY!)),
+    env.RESEND_API_KEY && (() => viaResend(msg, env.RESEND_API_KEY!)),
+    env.ZEPTOMAIL_TOKEN && (() => viaZeptoMail(msg, env.ZEPTOMAIL_TOKEN!)),
+  ].filter(Boolean) as (() => Promise<void>)[];
+  if (!ways.length) throw new Error("Email is off: none of BREVO_API_KEY, RESEND_API_KEY or ZEPTOMAIL_TOKEN is set.");
   let failure: unknown;
   for (const send of ways) {
     try {
@@ -43,7 +49,8 @@ async function withRetries(name: string, post: () => Promise<Response>) {
       const res = await post();
       if (res.ok) return;
       const failure = new Error(`${name} said ${res.status}: ${(await res.text()).slice(0, 300)}`);
-      if (last || (res.status !== 429 && res.status < 500)) throw Object.assign(failure, { final: true });
+      // A used-up day or month won't come back in seconds: go straight to the next service.
+      if (last || (res.status !== 429 && res.status < 500) || /quota/i.test(failure.message)) throw Object.assign(failure, { final: true });
     } catch (err) {
       if (last || (err as { final?: boolean }).final) throw err;
     }
@@ -78,6 +85,34 @@ function viaBrevo(msg: Msg, apiKey: string) {
         ...(msg.bcc ? { bcc: [{ email: msg.bcc }] } : {}),
         ...(msg.headers ? { headers: msg.headers } : {}),
       }),
+    }),
+  );
+}
+
+/** ZeptoMail's send-mail body. The address and name match FROM; the domain must be verified in ZeptoMail. */
+export function zeptoBody(msg: Msg) {
+  const to = (address: string) => ({ email_address: { address } });
+  return {
+    from: { address: "vandana@jobpipe.in", name: "Vandy from JobPipe" },
+    to: [to(msg.to)],
+    reply_to: [{ address: msg.replyTo ?? REPLY_TO }],
+    subject: msg.subject,
+    textbody: msg.text,
+    ...(msg.html ? { htmlbody: msg.html } : {}),
+    ...(msg.bcc ? { bcc: [to(msg.bcc)] } : {}),
+    ...(msg.headers ? { mime_headers: msg.headers } : {}),
+  };
+}
+
+function viaZeptoMail(msg: Msg, token: string) {
+  // ZeptoMail shows the token with its "Zoho-enczapikey " start; either way of pasting it works.
+  const auth = /^zoho-enczapikey /i.test(token.trim()) ? token.trim() : `Zoho-enczapikey ${token.trim()}`;
+  const host = env.ZEPTOMAIL_HOST ?? "api.zeptomail.in";
+  return withRetries("ZeptoMail", () =>
+    fetch(`https://${host}/v1.1/email`, {
+      method: "POST",
+      headers: { Authorization: auth, "Content-Type": "application/json", Accept: "application/json" },
+      body: JSON.stringify(zeptoBody(msg)),
     }),
   );
 }
