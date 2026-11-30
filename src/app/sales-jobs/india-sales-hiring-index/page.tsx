@@ -68,6 +68,7 @@ export default async function HiringIndexPage() {
     dateModified: new Date(latest.builtAt).toISOString(),
     creator: { "@type": "Organization", name: LEGAL.product, url: LEGAL.site },
     isAccessibleForFree: true,
+    license: "https://creativecommons.org/licenses/by/4.0/",
   };
 
   return (
