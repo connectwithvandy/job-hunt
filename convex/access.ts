@@ -6,7 +6,7 @@ import { action, env, internalAction, internalMutation, internalQuery, mutation,
 import { hasAccess, isOwnerEmail } from "./lib/auth";
 import { PRESET_TRACKS } from "./lib/defaults";
 import { PLANS } from "./lib/plans";
-import { trialEnd, trialOver } from "./lib/trial";
+import { lockAt, trialEnd, trialOver } from "./lib/trial";
 import { appUrl, emailOn, partnerReminderEmail, partnerWelcomeEmail, REPLY_TO, sendEmail, welcomeEmail } from "./lib/email";
 
 async function requireOwner(ctx: QueryCtx) {
@@ -500,6 +500,8 @@ export const mine = query({
       linkedin: row?.linkedin ?? "",
       paidUntil: row?.paidUntil ?? null,
       trialEndsAt: trialEnd(row),
+      // When the AI tools really stop (day 10 for everyone): the countdown in the app counts to this.
+      trialLocksAt: lockAt(row),
       trialOver: !isOwnerEmail(user?.email) && trialOver(row, Date.now()),
       isOwner: isOwnerEmail(user?.email),
       // The owner has no waitlist row, so there's nowhere to keep an edited name.

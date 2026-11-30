@@ -8,6 +8,7 @@ import { useEffect, useRef, useState } from "react";
 import { api } from "../../convex/_generated/api";
 import { PLANS } from "../../convex/lib/plans";
 import { ThemeToggle } from "./ThemeToggle";
+import { COUNTDOWN_FROM, timeLeft } from "@/components/TrialEnding";
 
 /** Five places, each with the pages that belong together shown as tabs at the top. */
 const PROFILE = {
@@ -347,8 +348,10 @@ function AvatarMenu({ isOwner }: { isOwner: boolean }) {
       ? `Paid until ${new Date(me.paidUntil).toLocaleDateString("en-IN", { day: "numeric", month: "short" })}`
       : me.trialOver
         ? "Free plan"
-        : me.trialEndsAt && me.trialEndsAt > now
-          ? `Free trial · ${daysLeft(me.trialEndsAt - now)}`
+        : me.trialLocksAt && me.trialLocksAt > now && me.trialLocksAt - now <= COUNTDOWN_FROM
+          ? `Free trial · ends in ${timeLeft(me.trialLocksAt - now)}`
+          : me.trialEndsAt && me.trialEndsAt > now
+            ? `Free trial · ${daysLeft(me.trialEndsAt - now)}`
           : "Free beta";
   const item = "flex min-h-11 w-full items-center rounded-lg px-3 text-left text-sm text-ink hover:bg-soft md:min-h-9";
   return (

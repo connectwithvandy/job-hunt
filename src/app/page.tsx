@@ -18,6 +18,7 @@ import { Loading } from "@/components/Loading";
 import { ActionButton, useLeftToday } from "@/components/ui";
 import { SetupGuide } from "@/components/SetupGuide";
 import { PlacesPopup } from "@/components/PlacesPopup";
+import { COUNTDOWN_FROM, TrialEndingPopup, timeLeft } from "@/components/TrialEnding";
 import { payText, useInrRates } from "@/lib/money";
 import { employerLine, showCompany, showTitle } from "@/lib/tidy";
 import { ago, JobRow, metaOf, stateOf, StateButton } from "@/components/JobState";
@@ -298,7 +299,12 @@ export default function Today() {
 
   // Trial day, shown beside the date (it used to sit in the summary line the pipeline replaced).
   const trialEndsAt = account && !account.isOwner && !account.paidUntil && !account.trialOver ? account.trialEndsAt : undefined;
-  const trialDay = trialEndsAt && trialEndsAt > now ? Math.min(7, Math.max(1, 8 - Math.ceil((trialEndsAt - now) / DAY))) : null;
+  // The trial is 7 days, or 10 once it has been extended; "of 7" after the extension read wrong (30 Nov).
+  const trialDays = account?.trialLocksAt && trialEndsAt && trialEndsAt >= account.trialLocksAt ? 10 : 7;
+  const trialDay = trialEndsAt && trialEndsAt > now ? Math.min(trialDays, Math.max(1, trialDays + 1 - Math.ceil((trialEndsAt - now) / DAY))) : null;
+  // The last two days: a real countdown to when the AI tools stop, and one pop-up on the last day.
+  const locksAt = trialEndsAt && account?.trialLocksAt ? account.trialLocksAt : undefined;
+  const lockLeft = locksAt ? locksAt - now : 0;
   // Pipeline numbers: the same rules the old summary line used, so nothing changes meaning.
   // One role listed on two boards counts once, as on the Jobs page, so both say the same number (21 Nov: 604 vs 600).
   const openJobs = [...new Map(jobs.filter((j) => (j.status === "new" || j.status === "applying") && live(j)).map((j) => [sameRoleKey(j.company, j.title), j])).values()];
@@ -376,12 +382,24 @@ export default function Today() {
         </h1>
         <span className="text-[13px] text-ink-3">
           {new Date(dayStart(now)).toLocaleDateString("en-IN", { weekday: "short", day: "numeric", month: "short" })}
-          {trialDay ? ` · Trial day ${trialDay} of 7` : ""}
+          {lockLeft > 0 && lockLeft <= COUNTDOWN_FROM ? (
+            <>
+              {" · "}
+              <Link href="/billing" className="text-warn hover:underline">
+                Trial ends in {timeLeft(lockLeft)}
+              </Link>
+            </>
+          ) : trialDay ? (
+            ` · Trial day ${trialDay} of ${trialDays}`
+          ) : (
+            ""
+          )}
         </span>
       </header>
       <DaySummary newCount={newSinceYesterday} strong={strongAll.length} followUps={followUpsDue} replies={replies.length} />
       <Autopilot on={me.autopilot} last={me.lastAutopilot} now={now} found={openJobs.length} />
 
+      {locksAt && <TrialEndingPopup locksAt={locksAt} strong={strongAll.length} tailored={jobs.filter((j) => j.hasPack || j.pack).length} />}
       {!me.placesAsked && <PlacesPopup location={me.location} workModes={me.workModes} />}
       <SetupGuide
         hold={!me.placesAsked}
