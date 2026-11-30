@@ -24,7 +24,14 @@ export async function generateMetadata({ params }: { params: Promise<{ city: str
   const where = city.slug === "remote" ? "Remote Sales Jobs for India" : `Sales Jobs in ${city.name}`;
   return {
     title: { absolute: `${where}: ${roles.length} Open SDR, AE & Manager Roles (${month()})` },
-    description: `${roles.length} open sales roles ${city.slug === "remote" ? "open to people in India" : `in ${city.name}`} from company careers pages: SDR, BDR, Account Executive and sales manager jobs, updated every day.`.slice(0, 160),
+    // 30 Nov: shown 94 times for "sales jobs" at spot 9 with no clicks. Naming who's hiring gives a reason to click.
+    description: (() => {
+      const top = topCompanies(roles, 3).map(([c]) => c);
+      const base = `${roles.length} open sales roles ${city.slug === "remote" ? "open to people in India" : `in ${city.name}`}`;
+      const hiring = top.length ? ` Hiring now: ${top.join(", ")}.` : "";
+      const full = `${base}.${hiring} SDR, BDR, Account Executive and sales manager jobs, updated every day.`;
+      return full.length <= 160 ? full : `${base}.${hiring} SDR, AE and manager jobs, updated daily.`.slice(0, 160);
+    })(),
     alternates: { canonical: `/sales-jobs/in/${city.slug}` },
     ...(roles.length < 3 && { robots: { index: false, follow: true } }),
   };
