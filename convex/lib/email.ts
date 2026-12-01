@@ -886,12 +886,14 @@ export type SetupHelpKind = "both" | "gmail" | "linkedin";
  * warning; 2 of 84 had loaded LinkedIn connections). One email, only the steps each person still needs.
  */
 export function setupHelpEmail(p: { name?: string; kind: SetupHelpKind }) {
+  // Gmail only since 1 Dec 2026: LinkedIn's download lost companies and chats, so the LinkedIn upload is gone.
+  // The "linkedin"/"both" kinds stay so old send records still read.
+  p = { ...p, kind: "gmail" };
   const word = p.name?.trim().split(/\s+/)[0];
   const first = word && word[0].toUpperCase() + word.slice(1);
   const url = appUrl();
   const hello = first ? `Hi ${first},` : "Hi,";
   const gmail = p.kind !== "linkedin";
-  const linkedin = p.kind !== "gmail";
   const subject = p.kind === "both" ? "2 quick setups that make JobPipe work much harder for you" : gmail ? "One quick setup: connect your Gmail to JobPipe" : "One quick setup: see who you know at every company";
   const intro =
     p.kind === "both"
@@ -908,17 +910,6 @@ export function setupHelpEmail(p: { name?: string; kind: SetupHelpKind }) {
         `Google will say "Google hasn't verified this app". That's expected: JobPipe is new, and Google's review of apps that read email takes months. JobPipe can only read, never send, delete or change anything.`,
         `Click "Go to JobPipe (unsafe)" in the red box. If you don't see it, click "Advanced" first. Don't press "Back to safety".`,
         "Tick both boxes (Gmail and Calendar) and press Continue. You come straight back to JobPipe.",
-      ],
-    });
-  if (linkedin)
-    blocks.push({
-      title: "Load your LinkedIn connections",
-      why: "You then see who you know at every company you're applying to. A referral gets far more replies than applying cold.",
-      steps: [
-        `Open LinkedIn's "Get a copy of your data" page: https://www.linkedin.com/mypreferences/d/download-my-data`,
-        `Pick "Want something in particular?", tick only Connections, and press Request archive.`,
-        "LinkedIn emails you a link, usually in 10 to 30 minutes.",
-        `Download the file and upload it as it is (no need to unzip) on ${url}/connect.`,
       ],
     });
   const outro = "If anything gets stuck, just reply with a screenshot and I'll sort it.";

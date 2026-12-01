@@ -1,4 +1,4 @@
-// The "two setups" help email: step-by-step Connect Gmail and LinkedIn connections, only the steps each person still needs.
+// The setup help email: step-by-step Connect Gmail (the LinkedIn connections part went on 1 Dec 2026).
 // Preview:  npx convex run --prod setupHelp:send '{"dryRun":true}'
 // Test:     npx convex run --prod setupHelp:send '{"to":"you@example.com"}'   (a member's address; not recorded)
 // Send:     npx convex run --prod setupHelp:send '{"limit":30}'   (a batch a day: the email plan allows 100 a day in all)

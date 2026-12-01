@@ -31,10 +31,9 @@ export const recipients = internalQuery({
       const google = await ctx.db.query("googleConnections").withIndex("by_userId", (q) => q.eq("userId", r.userId)).first();
       // The older Gmail script counts too, while it's still checking in.
       const needsGmail = !google && !(profile?.inboxAt && now - profile.inboxAt < 3 * DAY);
-      const needsLinkedin = !profile?.contactsCount;
-      if (!needsGmail && !needsLinkedin && !to) continue;
-      // A test to someone already set up shows the full email.
-      const kind: SetupHelpKind = (needsGmail && needsLinkedin) || (!needsGmail && !needsLinkedin) ? "both" : needsGmail ? "gmail" : "linkedin";
+      // Gmail only since 1 Dec 2026: LinkedIn's download no longer has companies or chats, so the upload is gone.
+      if (!needsGmail && !to) continue;
+      const kind: SetupHelpKind = "gmail";
       out.push({ userId: r.userId, email: r.email, name: r.name, kind });
     }
     return out;
