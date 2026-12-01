@@ -3,6 +3,7 @@
 // a post about sales roles that keep getting reposted; and anyone let in who hasn't finished setup gets one nudge.
 // The posts never name where the jobs come from.
 import { v } from "convex/values";
+import type { Id } from "./_generated/dataModel";
 import { api, internal } from "./_generated/api";
 import { type ActionCtx, env, internalAction, internalMutation, internalQuery } from "./_generated/server";
 import { isOwnerEmail } from "./lib/auth";
@@ -14,7 +15,9 @@ import { aiCostLines, costByFeature } from "./lib/aiPrice";
 import { CAREER_BOARDS } from "./lib/careerBoards";
 import { companyKey, notPublic, roleKey } from "./lib/company";
 import { searchJobs, searchPosts } from "./lib/apify";
-import { appUrl, emailOn, feedbackEmail, noteEmail, sendEmail, setupNudgeEmail, setupReminderEmail } from "./lib/email";
+import { appUrl, emailOn, feedbackEmail, matchNudgeEmail, noteEmail, sendEmail, setupNudgeEmail, setupReminderEmail } from "./lib/email";
+import { MATCH_ACTIVE, MATCH_GAP, MATCH_MAX, matchNudgeDue } from "./lib/matchNudge";
+import { bestOf } from "./lib/bestJob";
 import { isLender } from "./lib/quickFit";
 import { dayCode, postCode } from "./postedJobs";
 import { postHook } from "./lib/postLine";
@@ -932,5 +935,105 @@ export const cancelNotes = internalMutation({
       }
     }
     return { cancelled };
+  },
+});
+
+// ---- Daily win-back: a 70+ match and no tailored CV yet (owner, 2 Dec 2026: "walk on a daily basis to get that money out") ----
+
+/** Free members who used JobPipe in the last 14 days, set up, and never tailored a CV. Cheap checks only; jobs are read per person. */
+export const matchNudgePeople = internalQuery({
+  args: { now: v.number() },
+  returns: v.array(
+    v.object({
+      accessId: v.id("access"),
+      userId: v.id("users"),
+      email: v.string(),
+      name: v.optional(v.string()),
+      at: v.optional(v.number()),
+      job: v.optional(v.string()),
+      count: v.optional(v.number()),
+    }),
+  ),
+  handler: async (ctx, { now }) => {
+    const rows = await ctx.db.query("access").withIndex("by_approved", (q) => q.eq("approved", true)).take(1000);
+    const out = [];
+    for (const row of rows) {
+      if (!row.email || isOwnerEmail(row.email) || row.internal) continue;
+      // Paying or on a partner deal: "your first one is free" would be wrong for them.
+      if ((row.paidUntil ?? 0) > now || (row.partner?.until ?? 0) > now) continue;
+      if (row.email.toLowerCase() === "vijeth@saaspire.co") continue;
+      if ((row.matchNudgeCount ?? 0) >= MATCH_MAX) continue;
+      if (row.matchNudgeAt && now - row.matchNudgeAt < MATCH_GAP) continue;
+      const profile = await ctx.db.query("profiles").withIndex("by_userId", (q) => q.eq("userId", row.userId)).unique();
+      if (!profile?.onboarded || !profile.lastSeenAt || now - profile.lastSeenAt > MATCH_ACTIVE) continue;
+      const totals = await ctx.db.query("usageTotals").withIndex("by_userId", (q) => q.eq("userId", row.userId)).unique();
+      if ((totals?.tailored ?? 0) > 0) continue;
+      out.push({ accessId: row._id, userId: row.userId, email: row.email, name: row.name, at: row.matchNudgeAt, job: row.matchNudgeJob, count: row.matchNudgeCount });
+    }
+    return out;
+  },
+});
+
+/** This person's best scored job they haven't tailored for yet (newest 1000 untouched jobs). */
+export const bestUntailored = internalQuery({
+  args: { userId: v.id("users") },
+  returns: v.union(v.null(), v.object({ id: v.string(), title: v.string(), company: v.string(), score: v.number(), reason: v.string() })),
+  handler: async (ctx, { userId }) => {
+    const jobs = await ctx.db
+      .query("jobs")
+      .withIndex("by_userId_and_status", (q) => q.eq("userId", userId).eq("status", "new"))
+      .order("desc")
+      .take(1000);
+    return bestOf(jobs) ?? null;
+  },
+});
+
+export const markMatchNudged = internalMutation({
+  args: { accessId: v.id("access"), job: v.string() },
+  returns: v.null(),
+  handler: async (ctx, { accessId, job }) => {
+    const row = await ctx.db.get("access", accessId);
+    if (!row) return null;
+    await ctx.db.patch("access", accessId, { matchNudgeAt: Date.now(), matchNudgeJob: job, matchNudgeCount: (row.matchNudgeCount ?? 0) + 1 });
+    return null;
+  },
+});
+
+/** Sends the win-back email to everyone due it. dryRun: send nothing, return who would get it and one sample email. */
+export const sendMatchNudges = internalAction({
+  args: { dryRun: v.optional(v.boolean()) },
+  returns: v.object({
+    due: v.array(v.object({ email: v.string(), score: v.number(), job: v.string(), subject: v.string() })),
+    checked: v.number(),
+    sent: v.number(),
+    sample: v.optional(v.string()),
+  }),
+  handler: async (ctx, { dryRun }): Promise<{ due: Array<{ email: string; score: number; job: string; subject: string }>; checked: number; sent: number; sample?: string }> => {
+    const now = Date.now();
+    const people: Array<{ accessId: Id<"access">; userId: Id<"users">; email: string; name?: string; at?: number; job?: string; count?: number }> =
+      await ctx.runQuery(internal.growth.matchNudgePeople, { now });
+    const due: Array<{ email: string; score: number; job: string; subject: string }> = [];
+    let sent = 0;
+    let sample: string | undefined;
+    for (const p of people) {
+      const best: { id: string; title: string; company: string; score: number; reason: string } | null = await ctx.runQuery(internal.growth.bestUntailored, {
+        userId: p.userId,
+      });
+      if (!best || !matchNudgeDue({ at: p.at, job: p.job, count: p.count }, best, now)) continue;
+      const mail = matchNudgeEmail({ name: p.name, best });
+      due.push({ email: p.email, score: best.score, job: `${best.title} at ${best.company}`, subject: mail.subject });
+      sample ??= `Subject: ${mail.subject}\n\n${mail.text}`;
+      if (dryRun || !emailOn()) continue;
+      try {
+        await sendEmail({ to: p.email, ...mail });
+        await ctx.runMutation(internal.growth.markMatchNudged, { accessId: p.accessId, job: best.id });
+        sent++;
+      } catch (err) {
+        // One bad address doesn't stop the rest; it is tried again tomorrow.
+        console.warn("Match nudge failed for", p.email, String(err));
+      }
+    }
+    console.log(`Match nudges: ${sent} sent, ${due.length} due, ${people.length} checked${dryRun ? " (dry run)" : ""}`);
+    return { due, checked: people.length, sent, sample };
   },
 });

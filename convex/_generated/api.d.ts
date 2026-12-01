@@ -86,6 +86,7 @@ import type * as lib_inbox from "../lib/inbox.js";
 import type * as lib_internalAccounts from "../lib/internalAccounts.js";
 import type * as lib_interviewCoach from "../lib/interviewCoach.js";
 import type * as lib_jobPrefs from "../lib/jobPrefs.js";
+import type * as lib_matchNudge from "../lib/matchNudge.js";
 import type * as lib_meeting from "../lib/meeting.js";
 import type * as lib_messageText from "../lib/messageText.js";
 import type * as lib_nightStats from "../lib/nightStats.js";
@@ -228,6 +229,7 @@ declare const fullApi: ApiFromModules<{
   "lib/internalAccounts": typeof lib_internalAccounts;
   "lib/interviewCoach": typeof lib_interviewCoach;
   "lib/jobPrefs": typeof lib_jobPrefs;
+  "lib/matchNudge": typeof lib_matchNudge;
   "lib/meeting": typeof lib_meeting;
   "lib/messageText": typeof lib_messageText;
   "lib/nightStats": typeof lib_nightStats;

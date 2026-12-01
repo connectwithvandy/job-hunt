@@ -153,6 +153,10 @@ export default defineSchema({
     alertsOff: v.optional(v.boolean()),
     /** When the day-21 "3 quick questions" email went out (only to people who skipped the day-12 pop-up), so it goes once. */
     feedbackAskedAt: v.optional(v.number()),
+    /** The "your 70+ match has no tailored CV yet" win-back email (growth.sendMatchNudges): when it last went, for which job, and how many so far. */
+    matchNudgeAt: v.optional(v.number()),
+    matchNudgeJob: v.optional(v.string()),
+    matchNudgeCount: v.optional(v.number()),
     /** Paid time given through a partner deal (not paid in the app), shown on the Billing page. */
     partner: v.optional(v.object({ name: v.string(), url: v.string(), from: v.number(), until: v.number() })),
     /** The owner's own extra accounts (e.g. a second Gmail used for a test walk): left out of every number. Since 27 Nov 2026. */

@@ -2,10 +2,10 @@
 // On day 7, anyone set up who hasn't paid gets 3 extra days and a note saying so. On day 10 the AI tools stop, and they hear why.
 import { v } from "convex/values";
 import { internal } from "./_generated/api";
-import type { Doc } from "./_generated/dataModel";
 import { internalAction, internalMutation, internalQuery } from "./_generated/server";
 import { emailOn, sendEmail, trialEmail, trialEndedEmail, trialExtendedEmail } from "./lib/email";
 import { isOwnerEmail } from "./lib/auth";
+import { bestOf } from "./lib/bestJob";
 import { priceOf } from "./lib/plans";
 import { checkInDue, EXTRA_DAYS, extensionDue, lockAt, trialEnd, trialOver } from "./lib/trial";
 import { foundingFor } from "./payments";
@@ -21,15 +21,6 @@ const bestV = v.optional(v.object({ id: v.string(), title: v.string(), company: 
  * 29 Nov: trial emails gave totals ("1,055 jobs found, 2 strong") but never a job to act on, and 2 of 19 active trial
  * members had tailored a CV. Paying members, who mostly have, tailor from a named best match.
  */
-function bestOf(jobs: Doc<"jobs">[]) {
-  let best: { job: Doc<"jobs">; score: number; reason: string } | undefined;
-  for (const j of jobs) {
-    if (j.status !== "new" || j.hasPack || j.pack || j.liveCheck?.state === "closed") continue;
-    const s = [...(j.scores ?? [])].sort((x, y) => y.score - x.score)[0];
-    if (s && (!best || s.score > best.score)) best = { job: j, score: s.score, reason: s.reason.split(/(?<=\.)\s/)[0] };
-  }
-  return best && { id: best.job._id as string, title: best.job.title, company: best.job.company, score: best.score, reason: best.reason };
-}
 
 /** Everyone due a check-in today, with what JobPipe did for them during the week. */
 export const due = internalQuery({

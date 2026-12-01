@@ -412,6 +412,22 @@ export function trialExtendedEmail(p: { name?: string; month: number; pass: numb
   return { subject, ...founderNote(first ? `Hi ${first},` : "Hi,", paras, "See plans", `${appUrl()}/billing`, card) };
 }
 
+/** Weekly at most: a 70+ match with no tailored CV yet, for people who have never tailored one (growth.sendMatchNudges). */
+export function matchNudgeEmail(p: { name?: string; best: BestJob }) {
+  const word = p.name?.trim().split(/\s+/)[0];
+  const first = word && word[0].toUpperCase() + word.slice(1);
+  // "an 84/100", "a 72/100": 80s and 18 start with a vowel sound.
+  const a = /^(8|18$)/.test(String(p.best.score)) ? "an" : "a";
+  const subject = `${first ? `${first}, you're` : "You're"} ${a} ${p.best.score}/100 fit for this ${p.best.company} role`;
+  const paras = [
+    "JobPipe found a job that fits your CV well, and you haven't tailored a CV for it yet:",
+    "Press Tailor my CV and in about 2 minutes you get an ATS-friendly CV written for this job, from your own experience. Nothing is made up, and your first one is free.",
+    "If something stopped you last time, reply and tell me. It comes straight to me.",
+  ];
+  const card = { at: 1, ...jobCard(p.best, "Tailor my CV for it") };
+  return { subject, ...founderNote(first ? `Hi ${first},` : "Hi,", paras, "See all my matches", `${appUrl()}/jobs`, card) };
+}
+
 /** Day 10: the trial is over, what still works, and how to keep going. */
 export function trialEndedEmail(p: { name?: string; month: number; pass: number; best?: BestJob; tailored?: boolean }) {
   const word = p.name?.trim().split(/\s+/)[0];
