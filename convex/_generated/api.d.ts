@@ -52,6 +52,7 @@ import type * as lib_aiAction from "../lib/aiAction.js";
 import type * as lib_aiPrice from "../lib/aiPrice.js";
 import type * as lib_apify from "../lib/apify.js";
 import type * as lib_auth from "../lib/auth.js";
+import type * as lib_bestJob from "../lib/bestJob.js";
 import type * as lib_boardFinder from "../lib/boardFinder.js";
 import type * as lib_boardFromUrl from "../lib/boardFromUrl.js";
 import type * as lib_boardPrint from "../lib/boardPrint.js";
@@ -195,6 +196,7 @@ declare const fullApi: ApiFromModules<{
   "lib/aiPrice": typeof lib_aiPrice;
   "lib/apify": typeof lib_apify;
   "lib/auth": typeof lib_auth;
+  "lib/bestJob": typeof lib_bestJob;
   "lib/boardFinder": typeof lib_boardFinder;
   "lib/boardFromUrl": typeof lib_boardFromUrl;
   "lib/boardPrint": typeof lib_boardPrint;

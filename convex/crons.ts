@@ -88,6 +88,9 @@ crons.cron("setup nudges", "30 5 * * *", internal.growth.sendSetupNudges, {});
 
 // 11:15 IST: day-21 "3 quick questions" email, only to people who skipped the day-12 pop-up.
 crons.cron("feedback asks", "45 5 * * *", internal.growth.sendFeedbackAsks, {});
+
+// 11:45 IST: win-back email to free members with a 70+ match who never tailored a CV (owner OK 2 Dec, 18 due on the dry run).
+crons.cron("match nudges", "15 6 * * *", internal.growth.sendMatchNudges, {});
 // 3:00 IST, a quiet hour: recount everyone's usage totals from scratch.
 crons.cron("recount usage", "30 21 * * *", internal.stats.recountAll, {});
 
