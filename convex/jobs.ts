@@ -1,7 +1,7 @@
 import { ConvexError, v } from "convex/values";
 import { hiddenByPrefs } from "./lib/jobPrefs";
 import { internal } from "./_generated/api";
-import { internalQuery, query, type MutationCtx, type QueryCtx } from "./_generated/server";
+import { internalAction, internalQuery, query, type MutationCtx, type QueryCtx } from "./_generated/server";
 import { internalMutation, mutation } from "./lib/functions";
 import type { Doc, Id } from "./_generated/dataModel";
 import { getAuthUserId } from "@convex-dev/auth/server";
@@ -965,5 +965,48 @@ export const fillHiringFor = internalMutation({
       if (!dryRun) await ctx.db.patch("jobs", job._id, { hiringFor: name });
     }
     return { matches, cursor: page.continueCursor, isDone: page.isDone };
+  },
+});
+
+/** One member's saved-job count per role key, for roleCounts. */
+export const trackCountsFor = internalQuery({
+  args: { userId: v.id("users") },
+  handler: async (ctx, { userId }) => {
+    const counts: Record<string, number> = {};
+    for await (const j of ctx.db.query("jobs").withIndex("by_userId", (q) => q.eq("userId", userId))) {
+      if (j.trackKey) counts[j.trackKey] = (counts[j.trackKey] ?? 0) + 1;
+    }
+    return counts;
+  },
+});
+
+/** Every switched-on role that isn't a single-company one, for roleCounts. */
+export const activeTracks = internalQuery({
+  args: {},
+  handler: async (ctx) =>
+    (await ctx.db.query("tracks").take(2000)).filter((t) => t.status === "active" && !t.company).map((t) => ({ userId: t.userId, key: t.key })),
+});
+
+/**
+ * For each role key: how many members have it switched on, and how many saved jobs each of them has under it,
+ * lowest first. Counts only, no names (1 Dec: checking whether SDR / BDR members find too few jobs and stop).
+ * One read per member, so no single read hits the size limit. Run by hand: npx convex run jobs:roleCounts --prod
+ */
+export const roleCounts = internalAction({
+  args: {},
+  handler: async (ctx): Promise<Record<string, { members: number; underFive: number; jobs: number[] }>> => {
+    const active: { userId: Id<"users">; key: string }[] = await ctx.runQuery(internal.jobs.activeTracks, {});
+    const perUser = new Map<Id<"users">, Record<string, number>>();
+    for (const userId of new Set(active.map((t) => t.userId))) perUser.set(userId, await ctx.runQuery(internal.jobs.trackCountsFor, { userId }));
+    const byRole: Record<string, { members: number; underFive: number; jobs: number[] }> = {};
+    for (const t of active) {
+      const n = perUser.get(t.userId)?.[t.key] ?? 0;
+      const row = (byRole[t.key] ??= { members: 0, underFive: 0, jobs: [] });
+      row.members++;
+      if (n < 5) row.underFive++;
+      row.jobs.push(n);
+    }
+    for (const row of Object.values(byRole)) row.jobs.sort((a, b) => a - b);
+    return byRole;
   },
 });
