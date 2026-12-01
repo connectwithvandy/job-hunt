@@ -47,6 +47,8 @@ export default defineSchema({
 
   /** The founding-offer email (offer.ts): one row per person sent, with their one-click answer if they gave one. */
   /** The "two setups" help email (setupHelp.ts): Connect Gmail and/or load LinkedIn connections, once per person. */
+  /** The "post about JobPipe, get free days" email to active members (sharePostEmail.ts): once per person. */
+  sharePostSends: defineTable({ userId: v.id("users"), email: v.string(), sentAt: v.number() }).index("by_userId", ["userId"]),
   setupHelpSends: defineTable({
     userId: v.id("users"),
     email: v.string(),

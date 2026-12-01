@@ -123,6 +123,8 @@ import type * as seo from "../seo.js";
 import type * as serviceCheck from "../serviceCheck.js";
 import type * as setupHelp from "../setupHelp.js";
 import type * as setupHelpData from "../setupHelpData.js";
+import type * as sharePostData from "../sharePostData.js";
+import type * as sharePostEmail from "../sharePostEmail.js";
 import type * as shoutout from "../shoutout.js";
 import type * as sourceCache from "../sourceCache.js";
 import type * as spertonCleanup from "../spertonCleanup.js";
@@ -259,6 +261,8 @@ declare const fullApi: ApiFromModules<{
   serviceCheck: typeof serviceCheck;
   setupHelp: typeof setupHelp;
   setupHelpData: typeof setupHelpData;
+  sharePostData: typeof sharePostData;
+  sharePostEmail: typeof sharePostEmail;
   shoutout: typeof shoutout;
   sourceCache: typeof sourceCache;
   spertonCleanup: typeof spertonCleanup;

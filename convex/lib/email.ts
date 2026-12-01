@@ -6,6 +6,7 @@
 
 import { env } from "../_generated/server";
 import { FREE, PLANS } from "./plans";
+import { SHARE_DAYS, SHARE_POSTS, inviteLink, linkedInShareUrl } from "./sharePost";
 
 export const FROM = "Vandy from JobPipe <vandana@jobpipe.in>";
 export const REPLY_TO = "vandana@jobpipe.in";
@@ -937,6 +938,55 @@ ${blocks
   )
   .join("\n")}
 <p style="margin-top:24px">${esc(outro)}</p>
+<p>Vandy<br><span style="color:#666">Founder, <a href="${url}" style="color:#666">JobPipe</a> · <a href="${FOUNDER_LINKEDIN}" style="color:#666">LinkedIn</a></span></p>
+</div>`;
+  return { subject, text, html };
+}
+
+/**
+ * "Post about JobPipe, get 5 free days" (1 Dec 2026), for members active in the last week. Each ready post is a
+ * button that opens LinkedIn with the text typed in, carrying their own invite link.
+ */
+export function sharePostEmail(p: { name?: string; inviteCode?: string | null }) {
+  const word = p.name?.trim().split(/\s+/)[0];
+  const first = word && word[0].toUpperCase() + word.slice(1);
+  const hello = first ? `Hi ${first},` : "Hi,";
+  const url = appUrl();
+  const link = inviteLink(p.inviteCode);
+  const subject = `${SHARE_DAYS} free days of JobPipe for one LinkedIn post`;
+  const intro = `You've been using JobPipe this week, so here's a small thank-you offer: post about it on LinkedIn and get ${SHARE_DAYS} days of every paid feature, free.`;
+  const how = `I've written 4 short posts so you don't have to. Press "Post this" on the one you like and LinkedIn opens with it typed in, with your own invite link. Change any words you want. Then paste the link to your post on Plan & billing (${url}/billing) to get your days.`;
+  const outro = "Your post also helps other people in sales find jobs faster. Thank you.";
+  const posts = SHARE_POSTS.map((s) => ({ label: s.label, text: s.text(link), share: linkedInShareUrl(s.text(link)) }));
+  const text = `${hello}
+
+${intro}
+
+${how}
+
+${posts.map((x, i) => `${i + 1}. ${x.label}
+${x.text}
+Post this: ${x.share}`).join("\n\n")}
+
+${outro}
+
+Vandy
+Founder, JobPipe
+`;
+  const html = `<div style="font-family:-apple-system,Segoe UI,Helvetica,Arial,sans-serif;font-size:15px;line-height:1.6;color:#1a1a1a;max-width:560px">
+<p>${esc(hello)}</p>
+<p>${esc(intro)}</p>
+<p>${esc(how).replace(`(${url}/billing)`, `(<a href="${url}/billing">open it</a>)`)}</p>
+${posts
+  .map(
+    (x) => `<div style="border:1px solid #e3e3e3;border-radius:10px;padding:16px 18px;margin:8px 0 20px">
+<div style="font-size:13px;color:#666;margin-bottom:6px">${esc(x.label)}</div>
+<p style="margin:0 0 14px;white-space:pre-line">${esc(x.text)}</p>
+<a href="${esc(x.share)}" style="background:#c6ff3d;color:#0b0b0f;padding:10px 18px;border-radius:8px;text-decoration:none;font-weight:600;font-size:14px">Post this</a>
+</div>`,
+  )
+  .join("\n")}
+<p>${esc(outro)}</p>
 <p>Vandy<br><span style="color:#666">Founder, <a href="${url}" style="color:#666">JobPipe</a> · <a href="${FOUNDER_LINKEDIN}" style="color:#666">LinkedIn</a></span></p>
 </div>`;
   return { subject, text, html };

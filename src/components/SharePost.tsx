@@ -6,7 +6,7 @@
 import { useMutation, useQuery } from "convex/react";
 import { useState } from "react";
 import { api } from "../../convex/_generated/api";
-import { SHARE_DAYS } from "../../convex/lib/sharePost";
+import { SHARE_DAYS, SHARE_POSTS, inviteLink, linkedInShareUrl } from "../../convex/lib/sharePost";
 import { errorMessage } from "@/lib/errors";
 
 export function SharePost() {
@@ -16,14 +16,18 @@ export function SharePost() {
   const [link, setLink] = useState("");
   const [busy, setBusy] = useState(false);
   const [note, setNote] = useState<{ ok: boolean; text: string } | null>(null);
+  const [pick, setPick] = useState(0);
   if (!me || !me.canEdit) return null;
   if (me.sharePostAt && !note?.ok) return null;
 
+  const post = SHARE_POSTS[pick];
   const openLinkedIn = async () => {
+    // Open the tab first: browsers block pop-ups opened after an await.
+    const tab = window.open("about:blank", "_blank");
     const code = me.inviteCode ?? (await makeCode().catch(() => null));
-    const url = code ? `https://jobpipe.in/?ref=${code}` : "https://jobpipe.in";
-    const text = `I'm using JobPipe for my sales job search. It finds sales roles, scores how well each one fits my CV and writes a tailored CV for the ones I pick. If you're looking for a sales job too, try it: ${url}`;
-    window.open(`https://www.linkedin.com/feed/?shareActive=true&text=${encodeURIComponent(text)}`, "_blank", "noopener");
+    const url = linkedInShareUrl(post.text(inviteLink(code)));
+    if (tab) tab.location.href = url;
+    else window.location.href = url;
   };
 
   return (
@@ -34,10 +38,18 @@ export function SharePost() {
       ) : (
         <>
           <p className="text-sm text-ink-2">
-            Post about JobPipe on LinkedIn and get {SHARE_DAYS} days of every paid feature, free. Write it your way, or start from our draft. Once per person.
+            Post about JobPipe on LinkedIn and get {SHARE_DAYS} days of every paid feature, free. Pick a ready post below, change it if you like, then paste the link here. Once per person.
           </p>
+          <div className="mt-3 flex flex-wrap gap-2" role="tablist" aria-label="Ready posts">
+            {SHARE_POSTS.map((p, i) => (
+              <button key={p.key} type="button" role="tab" aria-selected={i === pick} className={`btn btn-sm ${i === pick ? "btn-primary" : "btn-secondary"}`} onClick={() => setPick(i)}>
+                {p.label}
+              </button>
+            ))}
+          </div>
+          <p className="mt-3 whitespace-pre-line rounded-lg border border-line p-3 text-sm text-ink-2">{post.text("[your invite link]")}</p>
           <button type="button" className="btn btn-secondary btn-sm mt-3" onClick={openLinkedIn}>
-            Write the post on LinkedIn
+            Post this on LinkedIn
           </button>
           <form
             className="mt-4 flex flex-wrap items-center gap-2"
