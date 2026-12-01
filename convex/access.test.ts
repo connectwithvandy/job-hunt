@@ -2,7 +2,7 @@
 import { convexTest } from "convex-test";
 import rateLimiter from "@convex-dev/rate-limiter/test";
 import { expect, test } from "vitest";
-import { api } from "./_generated/api";
+import { api, internal } from "./_generated/api";
 import schema from "./schema";
 
 const modules = import.meta.glob("./**/*.ts");
@@ -17,7 +17,7 @@ async function joiner(extra: { rejected?: boolean } = {}) {
   });
   const as = t.withIdentity({ subject: `${userId}|session` });
   const row = () => t.run(async (ctx) => await ctx.db.query("access").first());
-  return { as, row };
+  return { t, userId, as, row };
 }
 
 test("picking a sales role lets you in straight away, with the trial starting now", async () => {
@@ -66,4 +66,55 @@ test("the owner can add and clear paid time, and nobody else can", async () => {
   expect(await as.mutation(api.access.addPaidTime, { accessId })).toBeGreaterThan(first + 89 * 86_400_000);
   await as.mutation(api.access.clearPaidTime, { accessId });
   expect((await t.run(async (ctx) => await ctx.db.get("access", accessId)))?.paidUntil).toBeUndefined();
+});
+
+test("a CV with a sales job lets you in and fills in the name", async () => {
+  const { t, userId, row } = await joiner();
+  const letIn = await t.mutation(internal.access.decideFromCv, { userId, roles: ["Software Engineer", "Senior SDR"], name: "Priya Rao", linkedin: "linkedin.com/in/priya" });
+  expect(letIn).toBe(true);
+  const r = await row();
+  expect(r?.approved).toBe(true);
+  expect(r?.name).toBe("Priya Rao");
+  expect(r?.role).toBe("Software Engineer");
+});
+
+test("a CV with only software jobs waits", async () => {
+  const { t, userId, row } = await joiner();
+  expect(await t.mutation(internal.access.decideFromCv, { userId, roles: ["Software Engineer", "Data Analyst"], name: "Sam", linkedin: "" })).toBe(false);
+  expect((await row())?.approved).toBe(false);
+});
+
+test("a GTM Engineer CV counts as GTM", async () => {
+  const { t, userId } = await joiner();
+  expect(await t.mutation(internal.access.decideFromCv, { userId, roles: ["GTM Engineer"], name: "Sam", linkedin: "" })).toBe(true);
+});
+
+test("a turned-down person is not let in by their CV", async () => {
+  const { t, userId } = await joiner({ rejected: true });
+  expect(await t.mutation(internal.access.decideFromCv, { userId, roles: ["Account Executive"], name: "Sam", linkedin: "" })).toBe(false);
+});
+
+test("no CV: typed roles let you in when one is sales", async () => {
+  const { as, row } = await joiner();
+  expect(await as.mutation(api.access.describeRoles, { name: "Priya", linkedin: "", roles: ["Data Analyst", "Account Executive"] })).toBe(true);
+  const r = await row();
+  expect(r?.approved).toBe(true);
+  expect(r?.role).toBe("Data Analyst, Account Executive");
+});
+
+test("no CV: a typed role outside sales waits", async () => {
+  const { as, row } = await joiner();
+  expect(await as.mutation(api.access.describeRoles, { name: "Priya", linkedin: "", roles: ["Product Designer"] })).toBe(false);
+  expect((await row())?.approved).toBe(false);
+});
+
+test("no CV: at least one role is needed", async () => {
+  const { as } = await joiner();
+  await expect(as.mutation(api.access.describeRoles, { name: "Priya", linkedin: "", roles: [" "] })).rejects.toThrow("at least one role");
+});
+
+test("the moving-into-sales note is saved for the owner", async () => {
+  const { as, row } = await joiner();
+  await as.mutation(api.access.setNote, { note: "  switching to Solutions Engineering " });
+  expect((await row())?.note).toBe("switching to Solutions Engineering");
 });

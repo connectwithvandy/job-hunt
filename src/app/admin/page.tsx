@@ -89,6 +89,7 @@ export default function AdminCentre() {
               </>
             )}
           </div>
+          {a.note && <div className="mt-1 text-xs text-ink-2">Note: “{a.note}”</div>}
           {!approve && usage && <UsageLine now={usage.now} u={usage.usage.find((u) => u.accessId === a._id)} />}
         </div>
       </label>

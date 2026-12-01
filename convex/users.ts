@@ -121,6 +121,57 @@ export const generateUploadUrl = mutation({
   },
 });
 
+/**
+ * Upload link for the CV-first sign-up (1 Dec 2026): anyone signed in and not turned down, since the CV is what
+ * decides whether they get in. The read itself is capped for people not yet let in (agent.readSignupCv).
+ */
+export const signupUploadUrl = mutation({
+  args: {},
+  returns: v.string(),
+  handler: async (ctx) => {
+    const userId = await getAuthUserId(ctx);
+    if (!userId) throw new ConvexError("Sign in first.");
+    const row = await ctx.db.query("access").withIndex("by_userId", (q) => q.eq("userId", userId)).unique();
+    if (!row) throw new ConvexError("Join the waitlist first.");
+    if (row.rejected) throw new ConvexError("JobPipe isn't open to you yet.");
+    return await ctx.storage.generateUploadUrl();
+  },
+});
+
+/** Where someone stands before their sign-up CV is read: the read is free for people let in, capped for the rest. */
+export const signupReadCheck = internalQuery({
+  args: { userId: v.id("users") },
+  returns: v.object({ hasRow: v.boolean(), approved: v.boolean(), rejected: v.boolean(), resumes: v.number() }),
+  handler: async (ctx, { userId }) => {
+    const row = await ctx.db.query("access").withIndex("by_userId", (q) => q.eq("userId", userId)).unique();
+    return { hasRow: !!row, approved: !!row?.approved, rejected: !!row?.rejected, resumes: (await listResumes(ctx, userId)).length };
+  },
+});
+
+/** "Check your details" in sign-up: fixes to what the CV read gave, saved on the default CV and the waitlist row. */
+export const saveDetails = mutation({
+  args: { firstName: v.string(), surname: v.string(), email: v.string(), phone: v.string(), city: v.string(), linkedin: v.string() },
+  returns: v.null(),
+  handler: async (ctx, args) => {
+    const userId = await requireUserId(ctx);
+    const clean = (s: string, max: number) => s.trim().slice(0, max);
+    const name = [clean(args.firstName, 60), clean(args.surname, 60)].filter(Boolean).join(" ");
+    if (!name) throw new ConvexError("Add your name.");
+    const linkedin = clean(args.linkedin, 200);
+    if (linkedin && !/linkedin\.com\//i.test(linkedin)) throw new ConvexError("That doesn't look like a LinkedIn link.");
+    const profile = await findProfile(ctx, userId);
+    const resumes = await listResumes(ctx, userId);
+    const r = resumes.find((x) => x._id === profile?.defaultResumeId) ?? resumes[0];
+    if (r) {
+      const contact = { ...r.resume.contact, email: clean(args.email, 120), phone: clean(args.phone, 40), location: clean(args.city, 80), linkedin };
+      await ctx.db.patch("resumes", r._id, { resume: { ...r.resume, name, contact } });
+    }
+    const row = await ctx.db.query("access").withIndex("by_userId", (q) => q.eq("userId", userId)).unique();
+    if (row) await ctx.db.patch("access", row._id, { name, ...(linkedin ? { linkedin } : {}) });
+    return null;
+  },
+});
+
 export const setPhoto = mutation({
   args: { storageId: v.id("_storage") },
   handler: async (ctx, { storageId }) => {
@@ -232,7 +283,7 @@ export const completeOnboarding = mutation({
   handler: async (ctx, args) => {
     const userId = await requireUserId(ctx);
     if (!args.tracks.length) throw new ConvexError("Pick at least one kind of role.");
-    if (!(await listResumes(ctx, userId)).length) throw new ConvexError("Upload your CV first.");
+    // No CV needed since the 1 Dec 2026 sign-up: people without one start from typed roles and add a CV later.
     const profile = await profileFor(ctx, userId);
     for (const track of args.tracks.slice(0, 8)) {
       const existing = await ctx.db

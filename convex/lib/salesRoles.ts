@@ -304,3 +304,22 @@ const BOOKS = /\b(accounts? (payable|receivables?)|accountant|accounting|bookkee
 export const offTarget = (title: string, company = "") =>
   /\b(hospitals?|clinics?|healthcare services|educational|education consultants|school|jewel+e?rs?|apparel|fashion|boutique|gyms?|fitness|wellness|salons?|spas?|yoga|beauty)\b/i.test(company) ||
   /\b(assistant|food\s*(?:&|and)\s*beverage|f\s*&\s*b|catering|banquet|jewel+e?ry|jewellery|showroom|retail store|store sales|counter sales|decor|furniture|hotel|restaurant|real estate site|telecaller|tele-?calling|retail sales|retail|marketing executive|research executive|intelligence & research|hospital|pharma(?:ceutical)? sales|medical representative|admissions?|counsellor|counselor|metals?|steel|cement|chemicals|gym|fitness|membership (sales|advisor|consultant)|personal trainer|salon|spa|gt|general trade|modern trade|recruit(?:ing|er)|walk-?in|walking drive|personal insurance|hr business partner|human resources|order to cash|finance technology|demand planner|s&op|accounts,? administration|sales compensation|(?:compensation|payroll) (?:manager|analyst|specialist|lead|partner|executive))\b/i.test(title);
+
+/**
+ * Whether a job someone held (or typed as wanted) is a sales or GTM job, for letting people in at sign-up (1 Dec).
+ * Kinder than the job-list filters: a retail or insurance seller moving to SaaS sales counts, since that is who
+ * programs like SaasPire send. Books, recruiting and pay-team jobs that borrow sales words don't count, and nor
+ * does a tech job unless it is a selling one ("Sales Engineer", "Solutions Consultant").
+ */
+export function salesTitle(title: string) {
+  const t = fullTitle(title);
+  if (!t) return false;
+  if (backOffice(title)) return false;
+  if (/\b(recruit\w*|talent acquisition|hr business partner|human resources|sales compensation|compensation|payroll)\b/.test(t)) return false;
+  if (OTHER_FUNCTION.test(t) && !/\b(sales|selling|go to market|presales|pre sales|solutions (engineer|engineering|consultant|consulting)|customer success|account|accounts|partner|partnerships?)\b/.test(t)) return false;
+  return SALES_SIDE.test(t) || ALWAYS_KEEP_SALES.test(title);
+}
+
+/** Same as alwaysKeep in titleCheck.ts (kept here so the two files don't import each other). */
+const ALWAYS_KEEP_SALES =
+  /\b(business|biz)\s*(&|and)?\s*op(eration)?s\b|\bstrategy\s*(&|and|\/)?\s*(business\s+)?op(eration)?s\b|\bchief of staff\b|\bfounder'?\s*s?\s*office\b|\brev(enue)?\s*ops?\b|\brevenue\s+operations?\b|\bcorporate\s+sales\b|\bpartnerships\b/i;

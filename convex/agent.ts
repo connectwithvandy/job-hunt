@@ -1,6 +1,7 @@
 "use node";
 
 import { randomUUID } from "node:crypto";
+import { getAuthUserId } from "@convex-dev/auth/server";
 import { ConvexError, v, type Infer } from "convex/values";
 import mammoth from "mammoth";
 import { getDocumentProxy } from "unpdf";
@@ -127,6 +128,74 @@ export const readCv = action({
   },
 });
 
+/**
+ * The CV read that starts sign-up (1 Dec 2026). Runs before someone is let in: the CV decides it. A sales or GTM role
+ * anywhere in their history lets them in; otherwise they wait. People not let in get two reads, so the AI cost stays small.
+ */
+type SignupRead = {
+  resumeId: Id<"resumes">;
+  letIn: boolean;
+  name: string;
+  email: string;
+  phone: string;
+  location: string;
+  linkedin: string;
+  roles: { role: string; company: string; start: string; end: string }[];
+};
+
+export const readSignupCv = action({
+  args: { storageId: v.id("_storage"), fileName: v.string() },
+  returns: v.object({
+    resumeId: v.id("resumes"),
+    letIn: v.boolean(),
+    name: v.string(),
+    email: v.string(),
+    phone: v.string(),
+    location: v.string(),
+    linkedin: v.string(),
+    roles: v.array(v.object({ role: v.string(), company: v.string(), start: v.string(), end: v.string() })),
+  }),
+  handler: async (ctx, { storageId, fileName }): Promise<SignupRead> => {
+    const userId = await getAuthUserId(ctx);
+    try {
+      if (!userId) throw new ConvexError("Sign in first.");
+      const where: { hasRow: boolean; approved: boolean; rejected: boolean; resumes: number } = await ctx.runQuery(internal.users.signupReadCheck, { userId });
+      if (!where.hasRow) throw new ConvexError("Join the waitlist first.");
+      if (where.rejected) throw new ConvexError("JobPipe isn't open to you yet.");
+      if (!where.approved && where.resumes >= 2) throw new ConvexError("We've read two CVs already. We'll check them and email you, usually within a day.");
+      const blob = await ctx.storage.get(storageId);
+      if (!blob) throw new ConvexError("Upload failed. Try again.");
+      if (blob.size > 10_000_000) throw new ConvexError("That file is over 10 MB.");
+      const text = (await fileText(blob, fileName)).trim();
+      if (text.length < 200) {
+        throw new ConvexError("Couldn't read text from that file. If it's a scanned image, export it from Canva or Word as a text PDF.");
+      }
+      await afford(ctx, userId, "readCv");
+      const resume = await parseResume(text);
+      await spend(ctx, userId, "readCv");
+      const resumeId: Id<"resumes"> = await ctx.runMutation(internal.users.storeParsedResume, { userId, resume });
+      const letIn: boolean = await ctx.runMutation(internal.access.decideFromCv, {
+        userId,
+        roles: resume.experience.map((e) => e.role),
+        name: resume.name,
+        linkedin: resume.contact.linkedin,
+      });
+      return {
+        resumeId,
+        letIn,
+        name: resume.name,
+        email: resume.contact.email,
+        phone: resume.contact.phone,
+        location: resume.contact.location,
+        linkedin: resume.contact.linkedin,
+        roles: resume.experience.map((e) => ({ role: e.role, company: e.company, start: e.start, end: e.end })),
+      };
+    } finally {
+      await ctx.storage.delete(storageId);
+    }
+  },
+});
+
 // ---------- Finding jobs ----------
 
 function fromListing(l: Listing, trackKey: string): NewJob {
@@ -173,8 +242,9 @@ function fromFound(f: Found, trackKey: string): NewJob {
 }
 
 export const findJobs = action({
-  args: { trackKey: v.string() },
-  handler: async (ctx, { trackKey }): Promise<{ added: number; trackName: string; failed: string[] }> => {
+  // guessOnly: the 1 Dec 2026 sign-up shows free guesses first and scores only the jobs people pick.
+  args: { trackKey: v.string(), guessOnly: v.optional(v.boolean()) },
+  handler: async (ctx, { trackKey, guessOnly }): Promise<{ added: number; trackName: string; failed: string[] }> => {
     const { userId, tracks, location, email } = await setup(ctx);
     const track = tracks.find((t) => t.key === trackKey);
     if (!track) throw new ConvexError("Unknown track.");
@@ -182,7 +252,7 @@ export const findJobs = action({
     const found = await searchTrack(ctx, userId, track, location, 2, ownerLinkedIn(email));
     // A first list of jobs with only rough guesses hides what the app is for, so the best few get a real score
     // straight away. Later, other roles' searches finish too; the wait lets them land so the pick covers all of them.
-    if (found.added) await ctx.scheduler.runAfter(FIRST_SCORING_WAIT, internal.agent.scoreFirstJobs, { userId });
+    if (found.added && !guessOnly) await ctx.scheduler.runAfter(FIRST_SCORING_WAIT, internal.agent.scoreFirstJobs, { userId });
     return { ...found, trackName: track.name };
   },
 });

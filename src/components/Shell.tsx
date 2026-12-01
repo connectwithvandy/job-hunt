@@ -6,7 +6,7 @@ import { FREE, PLANS } from "../../convex/lib/plans";
 import { usePathname } from "next/navigation";
 import { useEffect, useSyncExternalStore } from "react";
 import { api } from "../../convex/_generated/api";
-import { Onboarding } from "./Onboarding";
+import { Signup } from "./Signup";
 import { Celebrations } from "./Celebrate";
 import { BottomTabs, inProfile, ProfileMenu, SubTabs, TopBar } from "./Sidebar";
 import { SurveyPopup } from "./SurveyPopup";
@@ -61,7 +61,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
   // Only the home page needs that: on a job link or any other app page the landing page would flash
   // for a moment before the app appears (the first paint can't see the saved sign-in yet).
   if (isLoading && !returning && path === "/") return <SignIn />;
-  if (isLoading || (isAuthenticated && (access === undefined || (access?.approved && me === undefined)))) {
+  if (isLoading || (isAuthenticated && (access === undefined || (access && !access.rejected && me === undefined)))) {
     return (
       <div className="flex min-h-screen items-center justify-center text-ink-3">
         <Spinner />
@@ -73,9 +73,9 @@ export function Shell({ children }: { children: React.ReactNode }) {
   if (applyCode && !isAuthenticated) return <ApplySignUp code={applyCode} />;
   if (applyCode && (!access || !access.approved || !me?.onboarded)) return <ApplySetup code={applyCode} me={me} />;
   if (!isAuthenticated || !access) return <SignIn />;
-  if (!access.approved) return <Waitlist email={access.email} onWaitlist={access.onWaitlist} answered={access.answered} rejected={access.rejected} />;
-  if (!me) return <SignIn />;
-  if (!me.onboarded) return <Onboarding me={me} />;
+  if (access.rejected && !access.approved) return <Waitlist email={access.email} onWaitlist={access.onWaitlist} answered={access.answered} rejected />;
+  // Not let in yet, or let in but not set up: one sign-up flow, so typing isn't lost when they're let in mid-way.
+  if (!access.approved || !me?.onboarded) return <Signup me={me ?? null} access={access} />;
 
   // The small window the autofill bookmark opens has no menus. The tailored CV keeps them on screen (it was a dead
   // end with no way back, 27 Nov review); they carry no-print, so the printed CV stays clean.

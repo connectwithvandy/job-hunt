@@ -5,6 +5,7 @@ import type { Id } from "./_generated/dataModel";
 import { action, env, internalAction, internalMutation, internalQuery, mutation, query, type MutationCtx, type QueryCtx } from "./_generated/server";
 import { hasAccess, isOwnerEmail } from "./lib/auth";
 import { PRESET_TRACKS } from "./lib/defaults";
+import { salesTitle } from "./lib/salesRoles";
 import { PLANS } from "./lib/plans";
 import { lockAt, trialEnd, trialOver } from "./lib/trial";
 import { appUrl, emailOn, partnerReminderEmail, partnerWelcomeEmail, REPLY_TO, sendEmail, welcomeEmail } from "./lib/email";
@@ -299,6 +300,71 @@ export const setName = mutation({
     if (!userId) throw new ConvexError("Please sign in again.");
     const row = await ctx.db.query("access").withIndex("by_userId", (q) => q.eq("userId", userId)).unique();
     if (row && name.trim()) await ctx.db.patch("access", row._id, { name: name.trim().slice(0, 100) });
+    return null;
+  },
+});
+
+/** A typed role counts as sales when it is one of the preset role names or reads like a sales or GTM job title. */
+export const salesRole = (role: string) => SALES_ROLES.has(role) || PRESET_TRACKS.some((t) => t.name === role) || salesTitle(role) || /\bgtm\b/i.test(role);
+
+/**
+ * The CV-first sign-up (1 Dec 2026): after the CV is read, a sales or GTM job on it lets them in at once.
+ * Also keeps the name and LinkedIn from the CV for the owner's lists. Returns whether they're in.
+ */
+export const decideFromCv = internalMutation({
+  args: { userId: v.id("users"), roles: v.array(v.string()), name: v.string(), linkedin: v.string() },
+  returns: v.boolean(),
+  handler: async (ctx, { userId, roles, name, linkedin }) => {
+    const row = await ctx.db.query("access").withIndex("by_userId", (q) => q.eq("userId", userId)).unique();
+    if (!row) return false;
+    if (row.approved) return true;
+    const letIn = !row.rejected && roles.some((r) => salesRole(r.trim()));
+    await ctx.db.patch("access", row._id, {
+      ...(!row.name && name.trim() ? { name: name.trim().slice(0, 100) } : {}),
+      ...(!row.linkedin && linkedin.trim() ? { linkedin: linkedin.trim().slice(0, 300) } : {}),
+      ...(roles[0] ? { role: roles[0].trim().slice(0, 60) } : {}),
+      ...(letIn ? { approved: true, decidedAt: Date.now() } : {}),
+    });
+    if (letIn) await queueWelcome(ctx, row._id);
+    return letIn;
+  },
+});
+
+/**
+ * The no-CV sign-up (1 Dec 2026): name, optional LinkedIn and the roles they typed. Any sales or GTM role lets
+ * them in; otherwise they wait for the owner. Returns whether they're in.
+ */
+export const describeRoles = mutation({
+  args: { name: v.string(), linkedin: v.string(), roles: v.array(v.string()) },
+  returns: v.boolean(),
+  handler: async (ctx, args) => {
+    const userId = await getAuthUserId(ctx);
+    if (!userId) throw new ConvexError("Please sign in again.");
+    const name = args.name.trim().slice(0, 100);
+    const linkedin = args.linkedin.trim().slice(0, 300);
+    const roles = [...new Set(args.roles.map((r) => r.trim().slice(0, 60)).filter(Boolean))].slice(0, 8);
+    if (!name) throw new ConvexError("Add your name.");
+    if (!roles.length) throw new ConvexError("Type at least one role you're after.");
+    if (linkedin && !/^(https?:\/\/)?([a-z]+\.)?linkedin\.com\//i.test(linkedin)) throw new ConvexError("That doesn't look like a LinkedIn profile link.");
+    const row = await ctx.db.query("access").withIndex("by_userId", (q) => q.eq("userId", userId)).unique();
+    if (!row) throw new ConvexError("Join the waitlist first.");
+    const letIn = roles.some(salesRole) && !row.approved && !row.rejected;
+    await ctx.db.patch("access", row._id, { name, linkedin: linkedin || undefined, role: roles.join(", ").slice(0, 200), ...(letIn ? { approved: true, decidedAt: Date.now() } : {}) });
+    if (letIn) await queueWelcome(ctx, row._id);
+    return letIn || row.approved;
+  },
+});
+
+/** The optional "Moving into sales?" note from someone on the waitlist, shown on the owner's waitlist page. */
+export const setNote = mutation({
+  args: { note: v.string() },
+  returns: v.null(),
+  handler: async (ctx, { note }) => {
+    const userId = await getAuthUserId(ctx);
+    if (!userId) throw new ConvexError("Please sign in again.");
+    const row = await ctx.db.query("access").withIndex("by_userId", (q) => q.eq("userId", userId)).unique();
+    if (!row) throw new ConvexError("Join the waitlist first.");
+    await ctx.db.patch("access", row._id, { note: note.trim().slice(0, 500) || undefined });
     return null;
   },
 });

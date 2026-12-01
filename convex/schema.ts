@@ -107,6 +107,8 @@ export default defineSchema({
     name: v.optional(v.string()),
     linkedin: v.optional(v.string()),
     role: v.optional(v.string()),
+    /** "Moving into sales?" note from someone the sign-up put on the waitlist (1 Dec 2026), for the owner to read. */
+    note: v.optional(v.string()),
     // When the "you're in" email went out, so letting someone in twice doesn't send it twice.
     welcomedAt: v.optional(v.number()),
     /** Turned down by the owner: off the waiting list, shown a kind note instead of "you're on the waitlist". */
