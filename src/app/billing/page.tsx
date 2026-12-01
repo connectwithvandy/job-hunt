@@ -10,6 +10,7 @@ import { Loading } from "@/components/Loading";
 import { Feedback, Spinner, type ActionState } from "@/components/ui";
 import { errorMessage } from "@/lib/errors";
 import { PlanCards } from "@/components/PlanCards";
+import { SharePost } from "@/components/SharePost";
 
 type RazorpayReply = { razorpay_order_id: string; razorpay_payment_id: string; razorpay_signature: string };
 type RazorpayCheckout = { open: () => void; on: (event: string, fn: (e: { error?: { description?: string } }) => void) => void };
@@ -143,6 +144,8 @@ export default function Billing() {
           </p>
         )}
       </section>
+
+      <SharePost />
 
       {paidNow ? (
         <>

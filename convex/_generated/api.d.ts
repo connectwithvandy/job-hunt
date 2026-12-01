@@ -103,6 +103,7 @@ import type * as lib_salesRoles from "../lib/salesRoles.js";
 import type * as lib_seedBoards from "../lib/seedBoards.js";
 import type * as lib_sentMail from "../lib/sentMail.js";
 import type * as lib_services from "../lib/services.js";
+import type * as lib_sharePost from "../lib/sharePost.js";
 import type * as lib_sources from "../lib/sources.js";
 import type * as lib_staleJobs from "../lib/staleJobs.js";
 import type * as lib_survey from "../lib/survey.js";
@@ -238,6 +239,7 @@ declare const fullApi: ApiFromModules<{
   "lib/seedBoards": typeof lib_seedBoards;
   "lib/sentMail": typeof lib_sentMail;
   "lib/services": typeof lib_services;
+  "lib/sharePost": typeof lib_sharePost;
   "lib/sources": typeof lib_sources;
   "lib/staleJobs": typeof lib_staleJobs;
   "lib/survey": typeof lib_survey;

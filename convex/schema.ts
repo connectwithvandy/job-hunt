@@ -152,10 +152,14 @@ export default defineSchema({
     invitedBy: v.optional(v.id("users")),
     /** 20%-off credits earned when friends they invited paid (one per paying friend), used one per purchase. */
     inviteCredits: v.optional(v.number()),
+    /** Their LinkedIn post about JobPipe, which gave them free paid days (once per person, each post once). */
+    sharePostUrl: v.optional(v.string()),
+    sharePostAt: v.optional(v.number()),
   })
     .index("by_userId", ["userId"])
     .index("by_approved", ["approved"])
     .index("by_unsubKey", ["unsubKey"])
+    .index("by_sharePostUrl", ["sharePostUrl"])
     .index("by_inviteCode", ["inviteCode"])
     .index("by_invitedBy", ["invitedBy"]),
 

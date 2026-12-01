@@ -7,6 +7,7 @@ import { hasAccess, isOwnerEmail } from "./lib/auth";
 import { PRESET_TRACKS } from "./lib/defaults";
 import { salesTitle } from "./lib/salesRoles";
 import { PLANS } from "./lib/plans";
+import { cleanPostLink, SHARE_DAYS } from "./lib/sharePost";
 import { lockAt, trialEnd, trialOver } from "./lib/trial";
 import { appUrl, emailOn, partnerReminderEmail, partnerWelcomeEmail, REPLY_TO, sendEmail, welcomeEmail } from "./lib/email";
 
@@ -576,6 +577,8 @@ export const mine = query({
       inviteCode: row?.inviteCode ?? null,
       // 20%-off credits from invited friends who paid, not yet used.
       inviteCredits: row?.inviteCredits ?? 0,
+      // Set once they've claimed free days for a LinkedIn post about JobPipe.
+      sharePostAt: row?.sharePostAt ?? null,
       // How many people signed up through their invite link.
       invited: row ? (await ctx.db.query("access").withIndex("by_invitedBy", (q) => q.eq("invitedBy", userId)).take(100)).length : 0,
     };
@@ -601,6 +604,28 @@ export const inviteCode = mutation({
       return code;
     }
     throw new ConvexError("Couldn't make your invite link. Try again.");
+  },
+});
+
+/**
+ * Free paid days for posting about JobPipe on LinkedIn. Once per person, each post once. We can't read the post
+ * (LinkedIn needs a sign-in), so the link is kept for the owner to spot-check in Admin → People.
+ */
+export const claimShareDays = mutation({
+  args: { url: v.string() },
+  handler: async (ctx, { url }) => {
+    const userId = await getAuthUserId(ctx);
+    if (!userId) throw new ConvexError("Please sign in again.");
+    const row = await ctx.db.query("access").withIndex("by_userId", (q) => q.eq("userId", userId)).unique();
+    if (!row) throw new ConvexError("This is for members.");
+    if (row.sharePostAt) throw new ConvexError("You've already had your free days for a post. Thank you!");
+    const link = cleanPostLink(url);
+    if (!link) throw new ConvexError("That doesn't look like a LinkedIn post link. On your post, press ⋯ then \"Copy link to post\".");
+    const used = await ctx.db.query("access").withIndex("by_sharePostUrl", (q) => q.eq("sharePostUrl", link)).first();
+    if (used) throw new ConvexError("That post has already been used.");
+    const paidUntil = Math.max(Date.now(), row.paidUntil ?? 0) + SHARE_DAYS * 86_400_000;
+    await ctx.db.patch("access", row._id, { paidUntil, sharePostUrl: link, sharePostAt: Date.now() });
+    return paidUntil;
   },
 });
 

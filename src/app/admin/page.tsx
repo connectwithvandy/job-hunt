@@ -646,6 +646,14 @@ function PeopleTable({ rows, usage, inviter, actions }: { rows: Doc<"access">[];
                     </div>
                     <div className="truncate text-xs text-ink-3">
                       {[a.name && a.email, a.partner?.name, a.invitedBy && `invited by ${inviter(a.invitedBy)}`, a.welcomedAt ? "" : "no welcome email"].filter(Boolean).join(" · ")}
+                      {a.sharePostUrl && (
+                        <>
+                          {" · "}
+                          <a className="underline" href={a.sharePostUrl} target="_blank" rel="noreferrer" title="Their post about JobPipe (gave free days)">
+                            Post
+                          </a>
+                        </>
+                      )}
                       {a.linkedin && (
                         <>
                           {" · "}
