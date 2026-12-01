@@ -11,8 +11,8 @@ export const DEFINITION = `JobPipe is a job search tool for sales and go-to-mark
 
 export const STEPS = [
   "Upload your CV and pick the sales roles you want.",
-  "Every morning, JobPipe searches job boards and careers pages and ranks every job by how well it fits.",
-  "Get a tailored CV, cover letter and referral note for the jobs you like.",
+  "Every morning, JobPipe finds new sales jobs and gives each one a fit score out of 100 against your CV, with the reason and the gaps.",
+  "For the jobs you like, get an ATS-friendly CV rewritten in the job's own words, plus a cover letter and referral note.",
   "Open Today: answer replies, apply, follow up, and try three new companies.",
 ];
 
@@ -27,7 +27,15 @@ export const FAQ: [string, string][] = [
   ],
   [
     "Does JobPipe make up experience on my CV?",
-    "No, JobPipe never invents experience on your CV. It reorders and trims the real facts from the CV you uploaded so the most relevant ones come first for each job. A fact check then flags any number that does not appear in your own CV, so you can catch it before you apply.",
+    "No, JobPipe never invents experience. It rewrites your CV for each job using only the facts in the CV you uploaded and the answers you give it, leading with what the posting asks for. A second check then fixes any line your own CV does not back, before you apply.",
+  ],
+  [
+    "Is the tailored CV ATS-friendly?",
+    "Yes. An ATS (applicant tracking system) is the software companies use to screen CVs by keywords. JobPipe writes each tailored CV in the job posting's own words, keeps every posting keyword your experience backs, and never adds one it doesn't. Download it as a one-column PDF that ATS software reads cleanly, and use the free CV match check to see which keywords you cover and which are missing.",
+  ],
+  [
+    "How does JobPipe score jobs?",
+    "JobPipe's AI reads each job the way a hiring manager would and scores your fit from 0 to 100 against your CV. Every score says why, lists what the job asks for that your CV doesn't show, and flags blockers such as work permits. 80 and above means apply now; under 60 is usually a skip.",
   ],
   [
     "How much does JobPipe cost?",

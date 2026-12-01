@@ -49,7 +49,7 @@ export default function About() {
 
       <h2 className="display mt-12 text-2xl">What {LEGAL.product} stands for</h2>
       <ul className="mt-4 space-y-3 text-ink-2">
-        <li className="border-l-2 border-accent pl-4">Your CV stays true. Tailoring reorders and trims your real facts; it never adds experience you don&apos;t have.</li>
+        <li className="border-l-2 border-accent pl-4">Your CV stays true. Tailoring rewrites your real facts in each job&apos;s words; it never adds experience you don&apos;t have.</li>
         <li className="border-l-2 border-accent pl-4">You apply yourself. No bot applications, because hiring managers can tell.</li>
         <li className="border-l-2 border-accent pl-4">Judged the way sales leaders hire: quota, pipeline, deal size, segment and team results.</li>
         <li className="border-l-2 border-accent pl-4">Your data runs your search and nothing else. It is never sold or used for ads.</li>
