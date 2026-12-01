@@ -16,10 +16,10 @@ export function FindPeople() {
   if (me.contactsCount === 0) {
     return (
       <section className="p-1">
-        <h2 className="mb-1 text-lg font-semibold">Load your LinkedIn connections first</h2>
-        <p className="mt-2 mb-4 text-sm text-ink-2">JobPipe matches the people you know against every company you&apos;re looking at, then tells you who to ask for a referral. It takes LinkedIn about 10 to 30 minutes to send you the file.</p>
-        <Link href="/connect" className="btn btn-primary">
-          Load my connections
+        <h2 className="mb-1 text-lg font-semibold">Find who you know on each job</h2>
+        <p className="mt-2 mb-4 text-sm text-ink-2">Open a job and go to its referral section. The LinkedIn buttons there show your connections at that company, and JobPipe writes the note to send.</p>
+        <Link href="/jobs" className="btn btn-primary">
+          Go to Jobs
         </Link>
       </section>
     );
@@ -27,7 +27,7 @@ export function FindPeople() {
   return (
     <>
         <section className="mb-10">
-          <p className="mb-1 text-sm text-ink-2">{me.contactsCount.toLocaleString()} connections loaded. <Link href="/connect" className="underline">Update</Link></p>
+          <p className="mb-1 text-sm text-ink-2">{me.contactsCount.toLocaleString()} connections loaded.</p>
           <p className="mb-5 text-sm text-ink-2">
             The companies hiring for your roles where you know someone, best first. Open one, tick one or two people, and their notes appear under Needs you, ready to send.
           </p>

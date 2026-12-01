@@ -32,7 +32,6 @@ import { offTarget } from "@/lib/jobFilters";
 import { openStages } from "@/lib/pipelineCounts";
 
 const DAY = 86_400_000;
-/** After this long, Today asks for a fresh connections file: people keep connecting. */
 
 /** A steady day's outreach: new companies asked for a referral, and applications sent. */
 const COMPANIES_A_DAY = 10;
@@ -177,7 +176,7 @@ export default function Today() {
     ),
     // Without Gmail, replies can't show up here, so "Done" would be a guess.
     ...(!me.inboxAt || msSince(me.inboxAt) > DAY
-      ? [{ key: "gmail", verb: "Connect", main: me.inboxAt ? "Gmail stopped checking" : "Connect Gmail so replies show up here", sub: "Recruiter replies and interview invites land here by themselves. Set it up once under Profile → LinkedIn & Gmail.", href: "/connect", cta: "Connect" }]
+      ? [{ key: "gmail", verb: "Connect", main: me.inboxAt ? "Gmail stopped checking" : "Connect Gmail so replies show up here", sub: "Recruiter replies and interview invites land here by themselves. Set it up once under Profile → Gmail.", href: "/connect", cta: "Connect" }]
       : []),
     ...(interviewing.length && stories?.length === 0
       ? [{ key: "stories", verb: "Prepare", main: "Your proof of work", sub: `${interviewing.length} interview${interviewing.length > 1 ? "s" : ""} coming. Six examples cover most questions.`, href: "/stories", cta: "Prepare" }]

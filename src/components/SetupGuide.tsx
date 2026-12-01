@@ -6,9 +6,6 @@
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { guideSteps, nextGuideStep, type GuideProgress, type GuideStep } from "../../convex/lib/guide";
-import { ImportConnections } from "@/components/forms";
-
-const LINKEDIN_EXPORT = "https://www.linkedin.com/mypreferences/d/download-my-data";
 
 // Browser storage can be blocked; the guide still works, it just asks again.
 function remembered(key: string) {
@@ -23,41 +20,6 @@ function remember(key: string, on = true) {
     if (on) localStorage.setItem(key, "1");
     else localStorage.removeItem(key);
   } catch {}
-}
-
-function ConnectionsHelp({ requested, onRequested }: { requested: boolean; onRequested: () => void }) {
-  return (
-    <div className="mt-3 space-y-3 text-sm text-ink-2">
-      <ol className="list-decimal space-y-2 pl-5">
-        <li>
-          Open{" "}
-          <a className="underline" href={LINKEDIN_EXPORT} target="_blank" rel="noreferrer">
-            LinkedIn&apos;s &quot;Get a copy of your data&quot; page
-          </a>
-          . Sign in if it asks.
-        </li>
-        <li>Choose &quot;Want something in particular?&quot;, tick only Connections, and press Request archive.</li>
-        <li>LinkedIn emails you a link, usually in 10 to 30 minutes. You can carry on here meanwhile.</li>
-        <li>In LinkedIn&apos;s email, click Download archive. The file is called something like Basic_LinkedInDataExport_….zip. Don&apos;t unzip it.</li>
-        <li>Choose that file below, then press Load connections.</li>
-      </ol>
-      {requested ? (
-        <p className="text-ink-3">Requested it? LinkedIn&apos;s email can take up to an hour; check spam after that. Skipped it? Come back to this any time.</p>
-      ) : (
-        <div className="flex flex-wrap items-center gap-3">
-          <button type="button" className="btn btn-ghost btn-sm" onClick={onRequested}>
-            I&apos;ve requested it
-          </button>
-          {/* Same as requested: the guide moves on to scoring and tailoring, and this step stays open to come back to. */}
-          <button type="button" className="text-sm text-ink-3 underline hover:text-ink" onClick={onRequested}>
-            Skip for now
-          </button>
-        </div>
-      )}
-      <ImportConnections />
-      <p className="text-xs text-ink-3">Only names, companies, titles and profile links are kept, visible to you alone. Nothing is ever sent on LinkedIn for you.</p>
-    </div>
-  );
 }
 
 function StepHelp({ step, jobs, bestJob, foundNote }: { step: GuideStep; jobs: number; bestJob?: string; foundNote: string }) {
@@ -96,20 +58,18 @@ function StepHelp({ step, jobs, bestJob, foundNote }: { step: GuideStep; jobs: n
 
 /** hold: another pop-up is showing (where to work), so the guide's pop-up waits for the next visit. */
 export function SetupGuide({ progress, bestJob, foundNote, hold }: { progress: GuideProgress; bestJob?: string; foundNote: string; hold?: boolean }) {
-  const [requested, setRequested] = useState(false);
   const [hidden, setHidden] = useState(false);
   const [expanded, setExpanded] = useState(false);
   const [popup, setPopup] = useState(false);
   const heldThisVisit = useRef(false);
   const [picked, setPicked] = useState<GuideStep["key"]>();
   const steps = guideSteps(progress);
-  const next = nextGuideStep(steps, requested);
+  const next = nextGuideStep(steps);
   const nextKey = next?.key;
 
   useEffect(() => {
     // Read after the first paint: the server has no browser storage.
     const t = setTimeout(() => {
-      setRequested(remembered("guide-connections-requested"));
       setHidden(remembered("guide-hidden"));
     }, 0);
     return () => clearTimeout(t);
@@ -124,10 +84,7 @@ export function SetupGuide({ progress, bestJob, foundNote, hold }: { progress: G
     return () => clearTimeout(t);
   }, [nextKey, hold]);
 
-  // LinkedIn connections are optional (27 Nov, owner OK): once the five main steps are done, setup is done and Today
-  // stops asking. The upload stays on Profile → LinkedIn & Gmail for anyone who wants it.
-  const mainDone = steps.filter((s) => s.key !== "connections").every((s) => s.done);
-  if (!next || (mainDone && next.key === "connections")) return null;
+  if (!next) return null;
   const closePopup = () => {
     remember(`guide-seen-${next.key}`);
     setPopup(false);
@@ -137,7 +94,7 @@ export function SetupGuide({ progress, bestJob, foundNote, hold }: { progress: G
 
   // One step left: a single line that links to it, not an 800px card above the jobs (design round 1, 27 Nov).
   const almost = doneCount >= steps.length - 1 && !expanded;
-  const stepHref = next.key === "connections" ? "/connect" : bestJob ? `/jobs/${bestJob}` : "/jobs";
+  const stepHref = bestJob ? `/jobs/${bestJob}` : "/jobs";
 
   return (
     <>
@@ -199,11 +156,7 @@ export function SetupGuide({ progress, bestJob, foundNote, hold }: { progress: G
                 </div>
                 <div className="pl-9">
                   <p className="mt-1 text-sm text-ink-2">{s.why}</p>
-                  {s.key === "connections" ? (
-                    <ConnectionsHelp requested={requested} onRequested={() => (remember("guide-connections-requested"), setRequested(true))} />
-                  ) : (
-                    <StepHelp step={s} jobs={progress.jobs} bestJob={bestJob} foundNote={foundNote} />
-                  )}
+                  <StepHelp step={s} jobs={progress.jobs} bestJob={bestJob} foundNote={foundNote} />
                 </div>
               </div>
             ))}

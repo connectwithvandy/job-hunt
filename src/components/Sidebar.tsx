@@ -21,7 +21,7 @@ const PROFILE = {
     // A set-once list that feeds your Jobs each morning, so it lives with your preferences (19 Nov: confusing under Jobs, then Referrals).
     { href: "/companies", label: "Dream companies" },
     { href: "/stories", label: "Proof of work" },
-    { href: "/connect", label: "LinkedIn & Gmail" },
+    { href: "/connect", label: "Gmail" },
     { href: "/billing", label: "Plan & billing" },
     { href: "/notifications", label: "Notifications" },
     { href: "/help", label: "Help & support" },

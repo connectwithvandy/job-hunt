@@ -44,10 +44,9 @@ const QUESTIONS: { q: string; a: React.ReactNode }[] = [
     q: "How do referrals work?",
     a: (
       <>
-        Every job has a Referral, HR &amp; calls tab with buttons that search LinkedIn for your connections at that company. When JobPipe knows who you know there, it
-        writes a short note to send and tracks every ask and follow-up. You can load your LinkedIn connections once (Profile →{" "}
-        <Link href="/connect" className="underline">LinkedIn &amp; Gmail</Link>), but LinkedIn&apos;s download has stopped saying where people work, so for now the search
-        buttons are the surer way to see who you know at a company.
+        Every job has a Referral, HR &amp; calls tab with buttons that search LinkedIn for your connections at that company. Pick someone, and JobPipe
+        writes a short note to send and tracks every ask and follow-up. LinkedIn no longer lets apps read your connections or chats, so the search
+        buttons are how you see who you know at a company.
       </>
     ),
   },

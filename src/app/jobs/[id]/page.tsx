@@ -151,8 +151,7 @@ export default function JobPage() {
       {referralTrack && <p className="mb-3 text-sm text-ink-2">{referralTrack}</p>}
         {me.contactsCount === 0 ? (
           <p className="text-sm text-ink-2">
-            See who you know at {job.company} with the LinkedIn buttons below. You can also load your connections under Profile →{" "}
-            <Link className="underline" href="/connect">LinkedIn &amp; Gmail</Link> to keep them here.
+            See who you know at {job.company} with the LinkedIn buttons below.
           </p>
         ) : people.length === 0 ? (
           <p className="text-sm text-ink-2">No first-degree connections at {job.company}. Try the hiring manager below, or a second-degree intro.</p>
