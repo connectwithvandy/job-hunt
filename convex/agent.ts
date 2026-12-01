@@ -604,6 +604,10 @@ async function searchTrack(ctx: ActionCtx, userId: Id<"users">, track: Doc<"trac
     const checked = track.company ? linked : await aiTitleFilter(ctx, linked);
     const newestFirst = track.company ? checked : [...checked].sort((a, b) => postedTime(b) - postedTime(a));
     const { added } = await saveJobs(ctx, userId, newestFirst, track.company ? undefined : NEW_PER_SEARCH);
+    // One line per search with what each board gave and what each filter kept, so a role that finds almost
+    // nothing (1 Dec: SDR / BDR saved 1 job) shows which step dropped the jobs. Counts only, no names.
+    const bySource = all.reduce<Record<string, number>>((m, j) => ({ ...m, [j.source]: (m[j.source] ?? 0) + 1 }), {});
+    console.log(`Search ${track.key}: ${Object.entries(bySource).map(([k, n]) => `${k} ${n}`).join(", ") || "none"}; place "${location || "anywhere"}", modes ${modes.join("/") || "any"} -> kept ${unique.length} -> own link ${linked.length} -> title ok ${checked.length} -> saved ${added}`);
     // Dreamwork counts as failed when most titles got nothing; a few misses are named apart, so the morning
     // email doesn't call a search that mostly worked a failure (13 Nov: one title of 16 marked a person failed).
     const missed = settled.filter((r) => r.status === "rejected").length;
