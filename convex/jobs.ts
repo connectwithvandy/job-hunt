@@ -974,7 +974,8 @@ export const trackCountsFor = internalQuery({
   handler: async (ctx, { userId }) => {
     const counts: Record<string, number> = {};
     for await (const j of ctx.db.query("jobs").withIndex("by_userId", (q) => q.eq("userId", userId))) {
-      if (j.trackKey) counts[j.trackKey] = (counts[j.trackKey] ?? 0) + 1;
+      const key = j.trackKey ?? j.foundFor;
+      if (key) counts[key] = (counts[key] ?? 0) + 1;
     }
     return counts;
   },
