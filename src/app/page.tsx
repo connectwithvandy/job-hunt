@@ -95,7 +95,9 @@ export default function Today() {
   const firstName = (account?.name || me.resume?.name || "").split(" ")[0];
 
   // An active role whose titles find nothing: worth fixing before anything else in step 2.
-  const emptyRoles = me.tracks.filter((t) => t.status === "active" && !jobs.some((j) => jobTrackKey(j, me.tracks) === t.key));
+  // Not while the first search is still running: it takes a minute or two, and a new member saw "finds no jobs.
+  // Fix the role" seconds after sign-up (1 Dec) for a role that was fine.
+  const emptyRoles = searching && !searchError ? [] : me.tracks.filter((t) => t.status === "active" && !jobs.some((j) => jobTrackKey(j, me.tracks) === t.key));
 
   // Found today isn't new: a role posted months ago is likely filled, and one in another city isn't for you.
   const place = readPlace(me.location);
@@ -397,7 +399,7 @@ export default function Today() {
         </span>
       </header>
       <DaySummary newCount={newSinceYesterday} strong={strongAll.length} followUps={followUpsDue} replies={replies.length} />
-      <Autopilot on={me.autopilot} last={me.lastAutopilot} now={now} found={openJobs.length} />
+      <Autopilot on={me.autopilot} last={me.lastAutopilot} now={now} found={openJobs.length} searching={searching && !searchError} />
 
       {locksAt && <TrialEndingPopup locksAt={locksAt} strong={strongAll.length} tailored={jobs.filter((j) => j.hasPack || j.pack).length} />}
       {!me.placesAsked && <PlacesPopup location={me.location} workModes={me.workModes} />}
@@ -1029,7 +1031,7 @@ function DaySummary({ newCount, strong, followUps, replies }: { newCount: number
 }
 
 /** The morning search: off says so with a Turn on button; on is one quiet line saying when it runs next. */
-function Autopilot({ on, last, now, found }: { now: number; on: boolean; found: number; last: { at: number; added: number } | null }) {
+function Autopilot({ on, last, now, found, searching }: { now: number; on: boolean; found: number; searching: boolean; last: { at: number; added: number } | null }) {
   const setAutopilot = useMutation(api.users.setAutopilot);
   const [busy, setBusy] = useState(false);
   if (!on) {
@@ -1060,7 +1062,7 @@ function Autopilot({ on, last, now, found }: { now: number; on: boolean; found: 
       {last
         ? // No count here: the summary line above says what's new, so two different numbers never sit together.
           `Morning search on${ranToday ? ", ran this morning" : `, last ran ${timeAgo(new Date(last.at).toISOString())}`}. ${next}`
-        : `${found ? `Your first search found ${found} ${found === 1 ? "job" : "jobs"}.` : "Your first search is set."} ${next}`}
+        : `${found ? `Your first search found ${found} ${found === 1 ? "job" : "jobs"}.` : searching ? "Your first search is running. Jobs show up here in a minute or two." : "Your first search is set."} ${next}`}
     </p>
   );
 }
