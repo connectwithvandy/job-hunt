@@ -48,7 +48,7 @@ const heavyFit = (job: Doc<"jobs">) =>
   (job.scores ?? []).some((s) => s.gaps.length || s.reason.length > SHORT_REASON) || !!(job.brief?.whatTheyWant || job.brief?.watchOuts);
 
 /** A job with its heavy parts filled in, whether they're still on the job or already in jobDetails. */
-async function withDetails(ctx: QueryCtx, job: Doc<"jobs">): Promise<Doc<"jobs"> & Pick<Details, "sent" | "callScript"> & { applyForm?: Doc<"jobDetails">["applyForm"]; interviewAnswers?: Doc<"jobDetails">["interviewAnswers"] }> {
+async function withDetails(ctx: QueryCtx, job: Doc<"jobs">): Promise<Doc<"jobs"> & Pick<Details, "sent" | "callScript"> & { applyForm?: Doc<"jobDetails">["applyForm"]; interviewAnswers?: Doc<"jobDetails">["interviewAnswers"]; referralNotes?: Doc<"jobDetails">["referralNotes"] }> {
   const d = await detailsOf(ctx, job._id);
   if (!d) return job;
   const scores = job.scores?.map((s) => {
@@ -67,6 +67,7 @@ async function withDetails(ctx: QueryCtx, job: Doc<"jobs">): Promise<Doc<"jobs">
     brief: d.brief ?? job.brief,
     applyForm: d.applyForm,
     interviewAnswers: d.interviewAnswers,
+    referralNotes: d.referralNotes,
   };
 }
 
@@ -328,6 +329,20 @@ export const savePackText = mutation({
     if (!job.pack) throw new ConvexError("Write the CV and messages first.");
     await saveDetails(ctx, job, { pack: { ...job.pack, [field]: text } });
     await ctx.db.patch("jobs", jobId, { updatedAt: Date.now() });
+    return null;
+  },
+});
+
+/** Saves your edits to the referral note. Empty text goes back to the ready draft. */
+export const saveReferralNote = mutation({
+  args: { jobId: v.id("jobs"), kind: v.union(v.literal("direct"), v.literal("intro")), text: v.string() },
+  handler: async (ctx, { jobId, kind, text }) => {
+    const userId = await requireUserId(ctx);
+    await ownJob(ctx, userId, jobId);
+    const d = await detailsOf(ctx, jobId);
+    const referralNotes = { ...d?.referralNotes, [kind]: text.trim() ? text.slice(0, 5000) : undefined };
+    if (d) await ctx.db.patch("jobDetails", d._id, { referralNotes });
+    else await ctx.db.insert("jobDetails", { jobId, userId, referralNotes });
     return null;
   },
 });

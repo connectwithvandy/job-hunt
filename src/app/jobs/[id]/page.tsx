@@ -16,11 +16,12 @@ import { metaOf, StageChip } from "@/components/JobState";
 import { forClient, hiringFor, reflow, showCompany, showTitle } from "@/lib/tidy";
 import { CvMatch } from "@/components/CvMatch";
 import { downloadDocx } from "@/lib/docx";
-import { ApplyButton, ApplyQuestions, CompanyResearch, CoverLetter, DirectNote, EmailDraft, FavoriteStar, CallScript, HiringContacts, InterviewPrep, JobEmails, needsAnswer, OutreachCard, PeoplePicker, TailorButton, GapAnswers } from "@/components/job-client";
+import { ApplyButton, ApplyQuestions, CompanyResearch, CoverLetter, DirectNote, EmailDraft, FavoriteStar, CallScript, HiringContacts, InterviewPrep, JobEmails, needsAnswer, OutreachCard, PeoplePicker, ReferralNote, TailorButton, GapAnswers } from "@/components/job-client";
 import { Loading } from "@/components/Loading";
 import { ActionButton, CopyButton, DownloadMenu, LeftToday, SentCheck } from "@/components/ui";
 import { inInr, payText, useInrRates } from "@/lib/money";
 import { afterApplyNudge, hrTrack, referralTrack, type Track } from "@/lib/outreachPlan";
+import { referralDraft } from "../../../../convex/lib/referralDraft";
 
 /**
  * Someone who joined from a job in the LinkedIn post lands here, on that one job. 48 had by 29 Nov: 10% tailored a
@@ -145,6 +146,8 @@ export default function JobPage() {
         .filter(Boolean)
         .join(" · ")
     : null;
+  const noteFacts = { title: showTitle(job.title), employer: hiringFor(job.description, job.company) ?? showCompany(job.company), url: job.url, headline: me.resume?.headline, name: me.resume?.name };
+  const referralDrafts = { direct: referralDraft({ kind: "direct", ...noteFacts }), intro: referralDraft({ kind: "intro", ...noteFacts }) };
   const referralStep = (
     <section key="referral">
       <h3 className="mb-1 font-medium">Ask your connections for a referral</h3>
@@ -164,6 +167,7 @@ export default function JobPage() {
           </>
         )}
         <LinkedInSearchLinks company={hiringFor(job.description, job.company) ?? showCompany(job.company)} />
+        <ReferralNote jobId={job._id} saved={job.referralNotes} drafts={referralDrafts} />
         {job.outreach.length > 0 && (
           <div className="mt-5 space-y-3">
             {job.outreach.map((o) => (

@@ -97,6 +97,7 @@ import type * as lib_posting from "../lib/posting.js";
 import type * as lib_publicRole from "../lib/publicRole.js";
 import type * as lib_quickFit from "../lib/quickFit.js";
 import type * as lib_razorpay from "../lib/razorpay.js";
+import type * as lib_referralDraft from "../lib/referralDraft.js";
 import type * as lib_rewriteGuard from "../lib/rewriteGuard.js";
 import type * as lib_salesRoles from "../lib/salesRoles.js";
 import type * as lib_seedBoards from "../lib/seedBoards.js";
@@ -231,6 +232,7 @@ declare const fullApi: ApiFromModules<{
   "lib/publicRole": typeof lib_publicRole;
   "lib/quickFit": typeof lib_quickFit;
   "lib/razorpay": typeof lib_razorpay;
+  "lib/referralDraft": typeof lib_referralDraft;
   "lib/rewriteGuard": typeof lib_rewriteGuard;
   "lib/salesRoles": typeof lib_salesRoles;
   "lib/seedBoards": typeof lib_seedBoards;

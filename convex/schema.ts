@@ -328,6 +328,8 @@ export default defineSchema({
     applyForm: v.optional(applyFormV),
     /** Interview questions the candidate typed in, with answers drafted from their CV (newest last). */
     interviewAnswers: v.optional(v.array(v.object({ question: v.string(), answer: v.string(), at: v.number() }))),
+    /** The candidate's own edits to the referral note (1st connection) and intro ask (2nd connection). */
+    referralNotes: v.optional(v.object({ direct: v.optional(v.string()), intro: v.optional(v.string()) })),
   }).index("by_jobId", ["jobId"]),
 
   jobs: defineTable({ userId: v.id("users"), ...jobFields })

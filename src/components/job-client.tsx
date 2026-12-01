@@ -554,6 +554,57 @@ export function DirectNote({ jobId, text }: { jobId: Id<"jobs">; text: string })
   return <SavedText jobId={jobId} field="directNote" text={text} rows="h-32" copyLabel="Copy note" />;
 }
 
+type ReferralKind = "direct" | "intro";
+
+function ReferralText({ jobId, kind, saved, draft }: { jobId: Id<"jobs">; kind: ReferralKind; saved?: string; draft: string }) {
+  const save = useMutation(api.jobs.saveReferralNote);
+  const start = saved ?? draft;
+  const [value, setValue] = useState(start);
+  const [busy, run] = useTransition();
+  const [state, setState] = useState<ActionState>(null);
+  const store = (text: string, done: string) => run(async () => setState(await attempt(async () => (await save({ jobId, kind, text }), done))));
+  return (
+    <div>
+      <textarea className="field h-56 text-sm leading-relaxed" value={value} onChange={(e) => setValue(e.target.value)} aria-label="Referral note" />
+      <div className="mt-2 flex flex-wrap items-center gap-2">
+        <CopyButton text={value} label="Copy note" />
+        {value !== start && (
+          <button className="btn btn-ghost btn-sm" disabled={busy} onClick={() => store(value, "Saved.")}>
+            {busy ? "Saving…" : "Save edits"}
+          </button>
+        )}
+        {saved !== undefined && (
+          <button className="btn-text text-sm" disabled={busy} onClick={() => (setValue(draft), store("", "Back to the ready draft."))}>
+            Start again
+          </button>
+        )}
+        <Feedback state={busy ? null : state} />
+      </div>
+    </div>
+  );
+}
+
+/** A ready referral ask, for a 1st connection or for a shared contact's intro. Change [name] and anything else first. */
+export function ReferralNote({ jobId, saved, drafts }: { jobId: Id<"jobs">; saved?: { direct?: string; intro?: string }; drafts: Record<ReferralKind, string> }) {
+  const [kind, setKind] = useState<ReferralKind>("direct");
+  const tab = (k: ReferralKind, label: string) => (
+    <button type="button" className={`rounded-full border px-3 py-1 text-sm ${kind === k ? "border-ink bg-ink text-paper" : "border-line text-ink-2 hover:text-ink"}`} aria-pressed={kind === k} onClick={() => setKind(k)}>
+      {label}
+    </button>
+  );
+  return (
+    <div className="mt-4">
+      <p className="mb-2 text-sm font-medium">Your referral note</p>
+      <div className="mb-2 flex flex-wrap gap-2">
+        {tab("direct", "To someone who works there")}
+        {tab("intro", "To a friend who knows someone there")}
+      </div>
+      <p className="mb-2 text-sm text-ink-3">Put their name in place of [name], change anything you like, then copy it into LinkedIn.</p>
+      <ReferralText key={kind} jobId={jobId} kind={kind} saved={saved?.[kind]} draft={drafts[kind]} />
+    </div>
+  );
+}
+
 export function EmailDraft({ jobId, subject, body }: { jobId: Id<"jobs">; subject: string; body: string }) {
   const save = useMutation(api.jobs.savePackText);
   const [value, setValue] = useState(subject);
