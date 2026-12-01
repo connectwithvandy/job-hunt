@@ -9,7 +9,7 @@ import type { HealthFacts } from "./lib/health";
 import { lockAt, trialOver } from "./lib/trial";
 import { aiLimit, FRESH_ALERTS_A_DAY, rateLimiter } from "./limits";
 import { internalMutation, jobCounts } from "./lib/functions";
-import { inMorningRun } from "./users";
+import { inMorningRun, morningProfiles } from "./users";
 
 /** What one person let in has done, for the owner's admin page. */
 type Usage = { accessId: Id<"access">; lastSeenAt?: number; setUp: boolean; jobs: number; scored: number; tailored: number; applied: number };
@@ -22,7 +22,7 @@ export const healthFacts = internalQuery({
   handler: async (ctx, { now }): Promise<HealthFacts> => {
     // Only people the morning search is meant to reach today: away members are skipped on purpose.
     const profiles = [];
-    for (const p of await ctx.db.query("profiles").withIndex("by_autopilot", (q) => q.eq("autopilot", true)).take(300)) {
+    for (const p of await morningProfiles(ctx)) {
       if (await inMorningRun(ctx, p, now)) profiles.push(p);
     }
     const rows = (await ctx.db.query("access").withIndex("by_approved", (q) => q.eq("approved", true)).take(1000)).filter((r) => !isOwnerEmail(r.email));

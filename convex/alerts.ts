@@ -307,7 +307,7 @@ export const report = internalQuery({
   handler: async (ctx) => {
     const now = Date.now();
     const day = (at?: number) => (at ? new Date(at + 19_800_000).toISOString().slice(0, 16).replace("T", " ") : "never");
-    const rows = (await ctx.db.query("access").withIndex("by_approved", (q) => q.eq("approved", true)).take(300)).filter((r) => !isOwnerEmail(r.email));
+    const rows = (await ctx.db.query("access").withIndex("by_approved", (q) => q.eq("approved", true)).take(1000)).filter((r) => !isOwnerEmail(r.email));
     const out = [];
     for (const r of rows) {
       const profile = await ctx.db.query("profiles").withIndex("by_userId", (q) => q.eq("userId", r.userId)).unique();

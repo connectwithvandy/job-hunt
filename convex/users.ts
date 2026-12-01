@@ -487,11 +487,22 @@ export async function inMorningRun(ctx: QueryCtx, p: Doc<"profiles">, now: numbe
   return (access?.paidUntil ?? 0) > now || (access?.partner?.until ?? 0) > now;
 }
 
+/** Members (let in) with morning search on. Starts from let-in members, not profiles: profiles also include waitlist
+ * sign-ups, and the old take(300) on profiles left the newest 20 members out of the morning search (1 Dec check). */
+export async function morningProfiles(ctx: QueryCtx) {
+  const out: Doc<"profiles">[] = [];
+  for (const r of await ctx.db.query("access").withIndex("by_approved", (q) => q.eq("approved", true)).take(2000)) {
+    const p = await ctx.db.query("profiles").withIndex("by_userId", (q) => q.eq("userId", r.userId)).unique();
+    if (p?.autopilot) out.push(p);
+  }
+  return out;
+}
+
 export const autopilotUsers = internalQuery({
   args: {},
   handler: async (ctx) => {
     const now = Date.now();
-    const profiles = await ctx.db.query("profiles").withIndex("by_autopilot", (q) => q.eq("autopilot", true)).take(300);
+    const profiles = await morningProfiles(ctx);
     const out: Id<"users">[] = [];
     for (const p of profiles) if (await inMorningRun(ctx, p, now)) out.push(p.userId);
     return out;
@@ -502,7 +513,7 @@ export const autopilotUsers = internalQuery({
 export const freshAudience = internalQuery({
   args: {},
   handler: async (ctx) => {
-    const profiles = await ctx.db.query("profiles").withIndex("by_autopilot", (q) => q.eq("autopilot", true)).take(300);
+    const profiles = await morningProfiles(ctx);
     const out = [];
     for (const p of profiles) {
       const tracks = await ctx.db.query("tracks").withIndex("by_userId_and_key", (q) => q.eq("userId", p.userId)).take(50);
