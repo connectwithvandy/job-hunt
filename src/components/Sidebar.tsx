@@ -242,7 +242,7 @@ function Icon({ d }: { d: string }) {
  */
 export function TopBar({ isOwner }: { isOwner: boolean }) {
   const path = usePathname();
-  const places = [...MAIN, { label: "Profile", short: "Profile", href: "/account", icon: "" }, { label: ASK_LABEL, short: "Interview", href: askHref(path), icon: ASK_ICON }];
+  const places = [...MAIN, { label: ASK_LABEL, short: "Interview", href: askHref(path), icon: ASK_ICON }, { label: "Profile", short: "Profile", href: "/account", icon: "" }];
   const activeOf = (href: string, label: string) =>
     label === "Profile" ? inProfile(path) : label === ASK_LABEL ? path.startsWith("/chat") : isOn(path, href);
   return (
