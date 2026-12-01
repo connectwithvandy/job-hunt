@@ -26,6 +26,12 @@ const nextConfig: NextConfig = {
       })),
       // Today lives at the home address; people type /today (19 Nov: it showed "page not found").
       { source: "/today", destination: "/", permanent: false },
+      // Short links for posts (1 Dec): jobpipe.in/x looks clean; RememberSource and SignIn read utm_source.
+      ...["x", "li", "ig", "yt", "fb", "wa"].map((p) => ({
+        source: `/${p}`,
+        destination: `/?utm_source=${p}`,
+        permanent: false,
+      })),
     ];
   },
   turbopack: {
