@@ -221,6 +221,8 @@ export const ROLE_PAGES: RolePage[] = [
     ],
     faq: [
       ["What is the average Account Executive salary in India?", "Most AE roles at SaaS companies pay around ₹17–30 lakh a year in total pay, fixed plus variable. Enterprise roles at large global companies often pay more, and SMB or India-only roles often less."],
+      // 1 Dec: "software sales account executive salary" shown at spot ~12, no page answered it by name.
+      ["What is a software sales Account Executive salary in India?", "Software sales is the same job as SaaS sales: AEs selling software to businesses in India typically earn ₹17–30 lakh a year in total pay, fixed plus commission. Enterprise roles at large global software companies often pay more."],
       ["What is the enterprise Account Executive salary in India?", "Enterprise AE roles at large global software companies often pay above the ₹17–30 lakh range, with a bigger share as commission on large, long deals. SMB and India-only AE roles often pay less."],
       ["What is OTE for an Account Executive?", "On-target earnings: fixed pay plus the commission you earn at 100% of quota. Ask for the split, because two offers with the same OTE can carry very different risk."],
       ["How is AE commission paid?", "As a share of the revenue you close, usually paid monthly or quarterly once the deal is signed or paid. Many plans pay more per rupee above quota (accelerators); some cap it."],
@@ -637,4 +639,4 @@ export const ROLE_PAGES: RolePage[] = [
 ];
 
 /** When the guide text last changed. Shown on each guide and given to search engines; move it on when you edit a guide. */
-export const GUIDES_UPDATED = "2026-11-28";
+export const GUIDES_UPDATED = "2026-12-01";
