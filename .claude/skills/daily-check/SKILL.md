@@ -62,6 +62,11 @@ Pretend you're a new SDR who just got the welcome email and has never seen JobPi
 - What feature would I never discover? Is there a nudge (pop-up, email, empty-state hint) that leads me to it?
 Write the top 3 friction points with the exact screen and a concrete fix.
 
+### 5b. The money walk (MUST, every day, owner asked 2 Dec 2026)
+
+On the same dev account: open the best match (70+), press Tailor my CV, wait for it, open the CV, then go to the pay screen and stop just before paying. Never pay. Time each step. Report: did every step work, how long the tailor took, and the one spot a free member would stop before paying. Never skip this step, even on a busy day.
+Also report yesterday's win-back email: the "Match nudges: X sent" log line, and how many of the people it went to tailored a CV or paid since.
+
 ## 6. Fix
 
 - Small clear bugs (broken link, wrong word, crash): fix, test, commit, push to main. Backend change → ask her to run `! npx convex deploy -y` in the same message as the push.
