@@ -11,7 +11,7 @@ import { companyKey } from "./company";
 export type CareerBoard = {
   name: string;
   website: string;
-  ats: "ashby" | "greenhouse" | "lever" | "workday" | "keka" | "zoho" | "freshteam" | "smartrecruiters" | "rippling" | "google" | "workable" | "recruitee" | "teamtailor" | "bamboohr" | "eightfold" | "recruiterbox";
+  ats: "ashby" | "greenhouse" | "lever" | "workday" | "keka" | "zoho" | "freshteam" | "smartrecruiters" | "rippling" | "google" | "workable" | "recruitee" | "teamtailor" | "bamboohr" | "eightfold" | "recruiterbox" | "michaelpage";
   slug: string;
   /** The company's own careers page, when its board's hosted page is switched off (Cursor's Ashby page is a 404). */
   careersUrl?: string;
@@ -173,6 +173,9 @@ export const CAREER_BOARDS: CareerBoard[] = [
   { name: "Zenoti", website: "zenoti.com", ats: "greenhouse", slug: "zenoti" },
   { name: "ZoomInfo", website: "zoominfo.com", ats: "greenhouse", slug: "zoominfo" },
   { name: "Zuora", website: "zuora.com", ats: "greenhouse", slug: "zuora" },
+  // A recruitment agency, let in on purpose (1 Dec): it posts sales roles for clients that never reach their own careers pages.
+  // Roles show as "Michael Page (for a client)", skip referral and HR help, and stay out of the Hiring Index and public pages.
+  { name: "Michael Page", website: "michaelpage.co.in", ats: "michaelpage", slug: "sales", careersUrl: "https://www.michaelpage.co.in/jobs/sales" },
 ];
 
 /** The public careers page for a board, where a person can browse every open role. */

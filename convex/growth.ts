@@ -10,7 +10,7 @@ import { trialOver } from "./lib/trial";
 import { AUTOPILOT_SCORES } from "./lib/defaults";
 import { healthSection } from "./lib/health";
 import { CAREER_BOARDS } from "./lib/careerBoards";
-import { AGGREGATORS, companyKey, roleKey } from "./lib/company";
+import { companyKey, notPublic, roleKey } from "./lib/company";
 import { searchJobs, searchPosts } from "./lib/apify";
 import { appUrl, emailOn, feedbackEmail, noteEmail, sendEmail, setupNudgeEmail, setupReminderEmail } from "./lib/email";
 import { isLender } from "./lib/quickFit";
@@ -118,7 +118,7 @@ export const newSalesJobs = internalQuery({
       if (j._creationTime < now - DAY) break;
       // Internships aren't what sales people following the post are after.
       if (!j.india || !isSalesTitle(j.title) || /\bintern(ship)?\b/i.test(j.title)) continue;
-      if (AGGREGATORS.test(j.company)) continue;
+      if (notPublic(j.company)) continue;
       // The post promises the last 24 hours. A board seen for the first time brings old roles too,
       // and no date could mean months old, so both stay out.
       if (!postedInLastDay(j.postedAt, now)) continue;
@@ -180,7 +180,7 @@ async function linkedInPostJobs(ctx: ActionCtx, now: number): Promise<PostJob[]>
   for (const r of settled) if (r.status === "rejected") console.warn("Post job search failed:", String(r.reason));
   const rows = settled
     .flatMap((r) => (r.status === "fulfilled" ? r.value : []))
-    .filter((j) => !AGGREGATORS.test(j.company) && isSalesTitle(j.title) && postGroup(j.title) && !/\bintern(ship)?\b/i.test(j.title) && !isLender(j.title, j.company))
+    .filter((j) => !notPublic(j.company) && isSalesTitle(j.title) && postGroup(j.title) && !/\bintern(ship)?\b/i.test(j.title) && !isLender(j.title, j.company))
     .filter((j) => !j.postedAt || postedInLastDay(j.postedAt, now));
   // A LinkedIn link says nothing about the company, so the AI picks out the tech ones by name.
   const names = [...new Set(rows.map((j) => j.company))];

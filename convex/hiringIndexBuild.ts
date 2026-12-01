@@ -7,7 +7,7 @@ import { internal } from "./_generated/api";
 import { internalAction } from "./_generated/server";
 import { CITY_CHOICES, jobMode } from "./lib/defaults";
 import { buildIndex, cleanCompany, mergeCompanies, type IndexRole } from "./lib/hiringIndex";
-import { AGGREGATORS, inAppOnly, roleKey } from "./lib/company";
+import { inAppOnly, notPublic, roleKey } from "./lib/company";
 import { SALES_ROLES, trackForTitle } from "./lib/salesRoles";
 import { openTo, readPlace } from "./lib/sources";
 
@@ -36,7 +36,7 @@ export const build = internalAction({
       const page: { rows: (IndexRole & { india: boolean })[]; cursor: string | null } = await ctx.runQuery(internal.careers.jobsPage, { cursor });
       for (const r of page.rows) {
         // India sales roles from employers' own boards. LinkedIn rows are for members only.
-        if (!r.india || inAppOnly(r.externalId) || AGGREGATORS.test(r.company) || NOT_EMPLOYER.test(r.company) || BAD_NAME.test(r.company.trim()) || r.company.trim().length < 2) continue;
+        if (!r.india || inAppOnly(r.externalId) || notPublic(r.company) || NOT_EMPLOYER.test(r.company) || BAD_NAME.test(r.company.trim()) || r.company.trim().length < 2) continue;
         const family = trackForTitle(SALES_ROLES, r.title);
         if (!family) continue;
         const cities = places.filter(([, p]) => openTo(p, r.location, r.workSetting, r.title)).map(([c]) => c);

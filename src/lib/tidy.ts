@@ -96,7 +96,10 @@ const BOARDS = /^(indeed(\.com|\.co\.in)?|naukri(\.com)?|foundit|monster|glassdo
 export const showCompany = (company: string) =>
   BOARDS.test(company.trim())
     ? "Company not listed"
-    : company
+    : // An agency posting for an unnamed client (1 Dec): say so, so nobody thinks the agency is the employer.
+      forClient(company)
+      ? `${company.trim()} (for a client)`
+      : company
         .trim()
         // Words a board cut short or prefixed: "Cravingcode Technologie" → "Technologies", "Us Scimplify" → "Scimplify".
         .replace(/\bTechnologie$/, "Technologies")
@@ -106,7 +109,8 @@ export const showCompany = (company: string) =>
         .replace(/^([^,]+),(?:[^,]*,)+[^,]*$/, "$1")
         .trim();
 
-export { hiringFor } from "../../convex/lib/company";
+import { forClient } from "../../convex/lib/company";
+export { forClient, hiringFor } from "../../convex/lib/company";
 
 /** The company a card shows: "Buildesk via Cravingcode" when a recruiter posted it for another company. */
 export const employerLine = (j: { company: string; hiringFor?: string }) =>

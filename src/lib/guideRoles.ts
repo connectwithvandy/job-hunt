@@ -16,7 +16,8 @@ export const GUIDE_REVALIDATE = 21600;
 export const RECHECK_SECONDS = 600;
 
 const DAY = 86_400_000;
-const AGGREGATORS = /\b(jobgether|bebee|talent\.com|jooble|careerjet)\b/i;
+// Reposting boards, plus Michael Page: an agency members see, never shown on public pages.
+const AGGREGATORS = /\b(jobgether|bebee|talent\.com|jooble|careerjet|michael page)\b/i;
 
 /**
  * A public Convex query, cached for a day. Convex's own fetch helper opts out of caching,

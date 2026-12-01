@@ -12,7 +12,7 @@ import { fullTitle } from "./lib/salesRoles";
 // and don't count (careers.discovered).
 const MAX_DISCOVERED = 2500;
 
-export const atsV = v.union(v.literal("ashby"), v.literal("greenhouse"), v.literal("lever"), v.literal("workday"), v.literal("keka"), v.literal("zoho"), v.literal("freshteam"), v.literal("smartrecruiters"), v.literal("rippling"), v.literal("google"), v.literal("workable"), v.literal("recruitee"), v.literal("teamtailor"), v.literal("bamboohr"), v.literal("eightfold"), v.literal("recruiterbox"));
+export const atsV = v.union(v.literal("ashby"), v.literal("greenhouse"), v.literal("lever"), v.literal("workday"), v.literal("keka"), v.literal("zoho"), v.literal("freshteam"), v.literal("smartrecruiters"), v.literal("rippling"), v.literal("google"), v.literal("workable"), v.literal("recruitee"), v.literal("teamtailor"), v.literal("bamboohr"), v.literal("eightfold"), v.literal("recruiterbox"), v.literal("michaelpage"));
 
 /** One careers board, as the scheduled reads pass it around. */
 export const boardV = v.object({ name: v.string(), website: v.string(), ats: atsV, slug: v.string(), careersUrl: v.optional(v.string()) });

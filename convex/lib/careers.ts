@@ -550,7 +550,69 @@ async function readTeamtailor(board: CareerBoard): Promise<CareerJob[]> {
   return out;
 }
 
-type BambooHit = { id: string; jobOpeningName: string; location?: { city?: string | null; state?: string | null }; atsLocation?: { country?: string | null; city?: string | null }; isRemote?: boolean | null; locationType?: string };
+/** One Michael Page job card from a list page: the link holds the reference, like /job-detail/<slug>/ref/jn-092026-7112812. */
+export function michaelPageCards(html: string) {
+  const out: { path: string; ref: string; title: string; place: string; hybrid: boolean; summary: string }[] = [];
+  for (const block of html.split('<li class="views-row">').slice(1)) {
+    const link = block.match(/<h3><a href="(\/job-detail\/[^"]+\/ref\/([a-z0-9-]+))"[^>]*>([\s\S]*?)<\/a>/i);
+    if (!link) continue;
+    const place = htmlToText(block.match(/class="job-location">([\s\S]*?)<\/div>/)?.[1] ?? "").trim();
+    const nature = htmlToText(block.match(/class="job-nature">([\s\S]*?)<\/div>/)?.[1] ?? "");
+    const summary = htmlToText(unescape(block.match(/class="job_advert__job-summary-text">([\s\S]*?)<\/div>/)?.[1] ?? ""));
+    out.push({ path: link[1], ref: link[2], title: htmlToText(unescape(link[3])).trim(), place, hybrid: /home|hybrid/i.test(nature), summary });
+  }
+  return out;
+}
+
+/** The full description and posting date from a Michael Page job page's schema block. Its JSON has raw line breaks, so it's read by pattern. */
+export function michaelPageDetail(html: string) {
+  const description = html.match(/"description"\s*:\s*"([\s\S]*?)"\s*,\s*"/)?.[1];
+  const posted = html.match(/"datePosted"\s*:\s*"(\d{4}-\d{2}-\d{2})"/)?.[1];
+  return { description: description ? htmlToText(unescape(description.replace(/\\u0026/g, "&").replace(/\\\//g, "/"))) : undefined, postedAt: posted };
+}
+
+/**
+ * Michael Page, a recruitment agency let in on purpose (1 Dec): its India sales list is plain pages of 30. Only
+ * roles whose titles someone's tracks ask for are opened, and only new ones, for the description and date.
+ * Roles already saved (`known`) come back as ids only. Slug is the job area in the address, like "sales".
+ */
+async function readMichaelPage(board: CareerBoard, titles: string[], known: Set<string>): Promise<(CareerJob | Known)[]> {
+  const base = "https://www.michaelpage.co.in";
+  const get = async (url: string) => {
+    const res = await fetch(url, { headers: { "User-Agent": "Mozilla/5.0" }, signal: AbortSignal.timeout(30_000) });
+    if (!res.ok) throw new Error(`michaelpage.co.in answered ${res.status}`);
+    return await res.text();
+  };
+  const cards = new Map<string, ReturnType<typeof michaelPageCards>[number]>();
+  // ~370 sales roles on 13 pages (1 Dec); 30 pages is a stop, not a target.
+  for (let page = 0; page < 30; page++) {
+    if (page) await pause(400);
+    const found = michaelPageCards(await get(`${base}/jobs/${board.slug}${page ? `?page=${page}` : ""}`));
+    for (const c of found) cards.set(c.ref, c);
+    if (found.length < 30) break;
+  }
+  const wanted = [...cards.values()].filter((c) => !titles.length || titles.some((t) => titleMatches(t, c.title)));
+  const open = async (c: (typeof wanted)[number]): Promise<CareerJob | Known> => {
+    const externalId = `michaelpage:${board.slug}:${c.ref}`;
+    if (known.has(externalId)) return { externalId, known: true };
+    const detail = await get(`${base}${c.path}`).then(michaelPageDetail, () => ({ description: undefined, postedAt: undefined }));
+    return {
+      externalId,
+      company: board.name,
+      title: c.title,
+      location: c.place ? `${c.place}, India` : "India",
+      workSetting: c.hybrid ? "hybrid" : undefined,
+      postedAt: detail.postedAt,
+      url: `${base}${c.path}`,
+      description: cut(detail.description ?? c.summary),
+    };
+  };
+  const out: (CareerJob | Known)[] = [];
+  for (let i = 0; i < wanted.length; i += 3) out.push(...(await Promise.all(wanted.slice(i, i + 3).map(open))));
+  return out;
+}
+
+type BambooHit ={ id: string; jobOpeningName: string; location?: { city?: string | null; state?: string | null }; atsLocation?: { country?: string | null; city?: string | null }; isRemote?: boolean | null; locationType?: string };
 
 /** BambooHR lists roles without descriptions; each new role is opened for one. Roles already saved come back as ids only. */
 async function readBamboo(board: CareerBoard, known: Set<string>): Promise<(CareerJob | Known)[]> {
@@ -609,6 +671,7 @@ export async function readBoard(board: CareerBoard, titles: string[] = [], known
   if (board.ats === "teamtailor") return await readTeamtailor(board);
   if (board.ats === "bamboohr") return await readBamboo(board, known);
   if (board.ats === "recruiterbox") return await readRecruiterbox(board);
+  if (board.ats === "michaelpage") return await readMichaelPage(board, titles, known);
   const id = (jobId: string | number) => `${board.ats}:${board.slug}:${jobId}`;
   if (board.ats === "ashby") {
     const body = await getJson<{ jobs: AshbyJob[] }>(`https://api.ashbyhq.com/posting-api/job-board/${board.slug}?includeCompensation=true`);

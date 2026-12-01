@@ -109,6 +109,16 @@ export const AGGREGATORS =
   /\b(jobgether|bebee|talent\.com|jooble|careerjet|huntingcube|2coms|weekday ai|careerbloc|remotestar|corporate stalwarts|insight global|n human resources|headway tek|h3 technologies|hiring specialist|hr solutions?|human resources?|staffing|recruitment|recruiters?|placements?|manpower)\b/i;
 
 /**
+ * Agencies let in on purpose (1 Dec 2026): Michael Page posts India sales roles for clients that never reach the
+ * client's own careers page. Members see them, labelled "for a client", with no referral or HR help (the agency is
+ * not the employer). They stay out of everything public: the Hiring Index, LinkedIn posts, role pages, the connector.
+ */
+export const CLIENT_AGENCY = /^michael page$/i;
+export const forClient = (company: string) => CLIENT_AGENCY.test(company.trim());
+/** Not shown on public pages or posts: a reposting board or agency, or an agency let in for members only. */
+export const notPublic = (company: string) => AGGREGATORS.test(company) || forClient(company);
+
+/**
  * A company name that isn't one: a legal suffix alone ("LLP"), a placeholder ("Company not listed"), or a scrap of
  * sentence the board put in the company field ("due to several reasons."). Such listings look scraped and can't be
  * checked, so they're skipped when saved and hidden from lists (27 Nov 2026 review).

@@ -13,7 +13,7 @@ import { RECHECK_AFTER, SKIP_BELOW, ghostSigns, skipReason } from "../../../../c
 import { nextFollowUp, REFERRAL_FOLLOW_UP_AFTER } from "../../../../convex/lib/followups";
 import { CompanyMark, FitBadge, TrackTag, jobTrackKey, timeAgo } from "@/components/bits";
 import { metaOf, StageChip } from "@/components/JobState";
-import { hiringFor, reflow, showCompany, showTitle } from "@/lib/tidy";
+import { forClient, hiringFor, reflow, showCompany, showTitle } from "@/lib/tidy";
 import { CvMatch } from "@/components/CvMatch";
 import { downloadDocx } from "@/lib/docx";
 import { ApplyButton, ApplyQuestions, CompanyResearch, CoverLetter, DirectNote, EmailDraft, FavoriteStar, CallScript, HiringContacts, InterviewPrep, JobEmails, needsAnswer, OutreachCard, PeoplePicker, TailorButton, GapAnswers } from "@/components/job-client";
@@ -341,7 +341,7 @@ export default function JobPage() {
             // The call script sits with the people it's for: once you've found HR's or the hiring manager's number (19 Nov).
             content: (
               <div className="space-y-8">
-                {referralFirst ? [referralStep, hiringStep] : [hiringStep, referralStep]}
+                {forClient(job.company) ? <p className="text-[15px] text-ink-2">{AGENCY_NOTE}</p> : referralFirst ? [referralStep, hiringStep] : [hiringStep, referralStep]}
                 <CallScript jobId={job._id} script={job.callScript} />
               </div>
             ),
@@ -660,10 +660,14 @@ function ActionPanel({
   const hr = hrTrack(job.hiringContacts ?? [], now);
   const nudge = afterApplyNudge(job, peopleCount > 0, now);
   const best = job.outreach.find((o) => o.status === "draft")?.name;
-  const rows: { key: string; label: string; t: Track }[] = [
-    { key: "referral", label: "Referral", t: referral },
-    { key: "hr", label: "HR or hiring manager", t: hr },
-  ];
+  // An agency's posting: the client isn't named, so there's nobody to ask for a referral or to message (1 Dec).
+  const agency = forClient(job.company);
+  const rows: { key: string; label: string; t: Track }[] = agency
+    ? []
+    : [
+        { key: "referral", label: "Referral", t: referral },
+        { key: "hr", label: "HR or hiring manager", t: hr },
+      ];
   return (
     <section className="card p-5" aria-label="Apply and reach out">
       {applied ? (
@@ -708,7 +712,8 @@ function ActionPanel({
           </details>
         </div>
       )}
-      {nudge && (
+      {agency && <p className="mt-4 text-[15px] text-ink-2">{AGENCY_NOTE}</p>}
+      {nudge && !agency && (
         <p className="mt-4 text-[15px] text-ink-2">
           {nudge === "referral"
             ? `Also ask ${best ? best.split(" ")[0] : `one of the ${peopleCount} people you know there`} for a referral: a referred application gets read first.`
@@ -733,6 +738,10 @@ function ActionPanel({
     </section>
   );
 }
+
+/** What to do on an agency's posting instead of asking for referrals (1 Dec). */
+const AGENCY_NOTE =
+  "A recruitment agency posted this for a client it doesn't name. Apply on the agency's page: their consultant reads it and calls you if you fit, and tells you the company then. No referral or HR note needed.";
 
 /** Where boards cut long descriptions (convex/agent.ts, careersRefresh.ts). */
 const DESCRIPTION_CAP = 8000;
@@ -817,7 +826,7 @@ function PhoneApplyBar({ job }: { job: Parameters<typeof ApplyButton>[0]["job"] 
 
 /** Phone only: the referral and HR rows as their own card under the fit. */
 function ReachCard({ job, peopleCount, now, noContacts }: { job: Parameters<typeof ActionPanel>[0]["job"]; peopleCount: number; now: number; noContacts: boolean }) {
-  if (job.status === "rejected" || job.status === "dismissed") return null;
+  if (job.status === "rejected" || job.status === "dismissed" || forClient(job.company)) return null;
   const tracked = referralTrack(job.outreach, peopleCount, job.company, now);
   const referral: Track = noContacts && tracked.tone === "off" ? { tone: "todo", line: `Search LinkedIn for people you know at ${hiringFor(job.description, job.company) ?? showCompany(job.company)}.`, action: "Search" } : tracked;
   const hr = hrTrack(job.hiringContacts ?? [], now);
