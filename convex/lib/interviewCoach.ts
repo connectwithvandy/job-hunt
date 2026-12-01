@@ -422,9 +422,57 @@ Retry brief: same role, comparable IT manager; new buyer says no current project
 - Text-only delivery acoustics are N/A. Audio assessment is limited to available evidence. No discriminatory language, privacy leaks, fabricated claims or real outbound calls.`;
 
 /**
- * Whether the member is practising for an interview, so the chat gets the full coach guide.
- * Once a chat is about practice it stays so, which keeps the instructions the same and cached.
+ * Whether the member is asking to practise for an interview, so the chat gets the coach guide.
+ * 1 Dec 2026: it used to fire on any mention of "interview" anywhere in the chat, which sent the whole guide
+ * for questions like "what should I wear to the interview". Now it needs a clear ask: a mock, a roleplay,
+ * practice, a rapid-fire round, or a debrief of a real interview.
  */
-export function practising(userText: string) {
-  return /interview|mock|role ?-?play|rapid[- ]fire|debrief|practi[sc]e|cold call|discovery call|sales call|screening call|transcript/i.test(userText);
+export function practising(message: string) {
+  return /\bmock\b|role ?-?play|rapid[- ]fire|debrief|\bpracti[sc]e?\b|\bpracti[sc]ing\b|interview me\b|quiz me|grill me|(do|run|try|start|simulate) (a |an |the )?(mock |practice )?(interview|cold call|discovery call|sales call|screening call)|transcript/i.test(message);
+}
+
+// ---------- Only the parts that fit (1 Dec 2026, owner: AI costs) ----------
+// The guide is ~59k characters. Every practice chat sent all of it on every turn. These split it at the owner's own
+// headings, without changing a word: the core and context routing always, only the role playbooks that match the
+// member's roles, and the mock-call part only for call-heavy roles or when a call roleplay is asked for.
+
+const PLAYBOOKS_AT = COACH_GUIDE.indexOf("\n# GTM role playbooks");
+const ROUTING_AT = COACH_GUIDE.indexOf("\n# Context routing and adaptive assessment");
+const CALLS_AT = COACH_GUIDE.indexOf("\n# Progressive mock calls and coachability assessment");
+
+/** Which playbook heading fits which job titles. The first word of each `##` heading is the key. */
+const PLAYBOOK_MATCH: [string, RegExp][] = [
+  ["Sales development", /\b(sdr|bdr|mdr|xdr|sales development|lead qualification|inbound|outbound)\b/i],
+  ["Account executives", /\b(account executive|ae|inside sales|field sales|new logo|full[- ]cycle|enterprise sales|closer)\b/i],
+  ["Account management", /\b(account manag\w*|key account|strategic account|expansion|farmer)\b/i],
+  ["Customer success", /\b(customer success|csm|onboarding|adoption|renewals?|implementation)\b/i],
+  ["Sales leadership", /\b(sales manager|team lead|director|head of|vp|vice president|cro|chief revenue|regional manager)\b/i],
+  ["Revenue operations", /\b(rev ?ops|revenue operations|sales op\w*|gtm op\w*|marketing operations|cs operations)\b/i],
+  ["GTM engineering", /\b(gtm engineer\w*|growth engineer\w*|automation engineer\w*)\b/i],
+  ["Sales engineering", /\b(sales engineer\w*|solutions? (consultant|engineer|architect)|pre-?sales|technical account)\b/i],
+  ["Partnerships", /\b(partner\w*|channel|alliances?|ecosystem|distributors?|indirect)\b/i],
+  ["Sales enablement", /\b(enablement|sales training|readiness)\b/i],
+  ["Demand generation", /\b(demand gen\w*|field marketing|abm|growth marketing|lifecycle|product marketing|marketing)\b/i],
+  ["Founder's office", /\b(founder'?s office|chief of staff|gtm strategy|business development|commercial strategy)\b/i],
+];
+
+/** Roles whose work is calls, so the guide makes a live call the default mock. */
+const CALL_ROLES = new Set(["Sales development", "Account executives", "Account management", "Customer success", "Sales leadership", "Partnerships"]);
+
+/** A call roleplay asked for in so many words. */
+const CALL_ASK = /role ?-?play|cold call|discovery call|sales call|screening call|mock call|call (practice|roleplay)/i;
+
+/**
+ * The coach guide cut to what one member needs. `roles` are their role names and titles (and the job in focus),
+ * `ask` is what they wrote; `allowCalls` false leaves out the mock-call part (the prep pack). The cross-track guidance and the "Other" playbook go when nothing else matches.
+ */
+export function coachGuide(roles: string[], ask = "", allowCalls = true) {
+  const core = COACH_GUIDE.slice(0, PLAYBOOKS_AT);
+  const playbookPart = COACH_GUIDE.slice(PLAYBOOKS_AT, ROUTING_AT);
+  const [intro, ...sections] = playbookPart.split("\n## ");
+  const text = roles.join(" | ");
+  const matched = PLAYBOOK_MATCH.filter(([, re]) => re.test(text)).map(([name]) => name);
+  const keep = sections.filter((s) => (matched.length ? matched.some((m) => s.startsWith(m)) : s.startsWith("Other")) || s.startsWith("Cross-track"));
+  const calls = allowCalls && (CALL_ASK.test(ask) || matched.some((m) => CALL_ROLES.has(m)) || !matched.length);
+  return [core, [intro, ...keep].join("\n## "), COACH_GUIDE.slice(ROUTING_AT, CALLS_AT), calls ? COACH_GUIDE.slice(CALLS_AT) : ""].join("");
 }

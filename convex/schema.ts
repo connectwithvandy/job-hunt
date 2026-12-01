@@ -468,7 +468,11 @@ export default defineSchema({
     /** True while the assistant is still writing its latest reply. */
     pending: v.boolean(),
     updatedAt: v.number(),
-  }).index("by_userId_and_updatedAt", ["userId", "updatedAt"]),
+    /** When this chat became a mock interview or call roleplay (1 Dec 2026): the coach guide stays on, and it counts as one practice. */
+    practiceAt: v.optional(v.number()),
+  })
+    .index("by_userId_and_updatedAt", ["userId", "updatedAt"])
+    .index("by_practiceAt", ["practiceAt"]),
 
   prospects: defineTable({ userId: v.id("users"), ...prospectFields })
     .index("by_userId", ["userId"])

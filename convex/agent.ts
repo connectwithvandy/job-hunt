@@ -1792,9 +1792,14 @@ export const chatReply = internalAction({
       // The conversation sent to Claude has to start with the user.
       while (history.length && history[0].role !== "user") history.shift();
       const userText = chat.messages.filter((m) => m.role === "user").map((m) => m.text).join("\n");
+      // A mock or roleplay is a paid tool with its own allowance (1 Dec 2026); once a chat is a practice it stays one.
+      const lastAsk = chat.messages.findLast((m) => m.role === "user")?.text ?? "";
+      const practice = chat.practiceAt ? "ok" : practising(lastAsk) ? await ctx.runMutation(internal.limits.startPractice, { userId, chatId }) : null;
+      const coach = practice === "ok" ? lastAsk : undefined;
+      const practiceNo = practice && practice !== "ok" ? practice : undefined;
       let lastWrite = 0;
       text = await streamChat({
-        system: chatSystemPrompt({ ...me, jobs, prospects, focus, coach: practising(userText) }),
+        system: chatSystemPrompt({ ...me, jobs, prospects, focus, coach, practiceNo }),
         messages: history,
         tools: CHAT_TOOLS,
         runTool: (name, input) => runChatTool(ctx, me, name, input, userText),

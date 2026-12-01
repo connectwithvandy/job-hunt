@@ -47,6 +47,9 @@ export const rateLimiter = new RateLimiter(components.rateLimiter, {
   freeAddJob: { kind: "fixed window", rate: FREE.addedJobsPerDay, period: DAY },
   // Questions before the free CV (27 Nov, owner): a few tries in all, so opening them on a job and not writing isn't the end.
   freeQuestions: { kind: "fixed window", rate: 3, period: 3650 * DAY },
+  // Mock interviews and call roleplays (1 Dec 2026, owner: practice is paid; a trial gets one to try).
+  freePractice: { kind: "fixed window", rate: 1, period: 3650 * DAY },
+  practice: { kind: "fixed window", rate: 3, period: DAY },
   // The free CV review on /cv-review, for everyone together: caps what strangers can spend on AI in a day.
   freeReview: { kind: "fixed window", rate: 30, period: DAY },
   // Sign-ups to the jobs email without an account, for everyone together: stops a script filling the list with strangers.
@@ -270,6 +273,32 @@ export const freeQuestionsOk = internalMutation({
     if (!ok) return false;
     await rateLimiter.limit(ctx, "appAi", { count: AI_UNITS.notes ?? 2, config: aiLimit() });
     return true;
+  },
+});
+
+/**
+ * Starts a mock interview or call roleplay in one chat (1 Dec 2026, owner: "if you need additional stuff, you need to pay
+ * for that"). Paid members get 3 a day, a trial gets 1 in all, the owner is never limited. The whole chat counts as one
+ * practice, so the coach guide stays on for its later turns. Returns why not, so the chat can say it kindly.
+ */
+export const startPractice = internalMutation({
+  args: { userId: v.id("users"), chatId: v.id("chats") },
+  returns: v.union(v.literal("ok"), v.literal("trialUsed"), v.literal("today"), v.literal("paid")),
+  handler: async (ctx, { userId, chatId }) => {
+    const chat = await ctx.db.get("chats", chatId);
+    if (!chat || chat.userId !== userId) return "paid";
+    if (chat.practiceAt) return "ok";
+    const now = Date.now();
+    const user = await ctx.db.get("users", userId);
+    if (!isOwnerEmail(user?.email)) {
+      const row = await ctx.db.query("access").withIndex("by_userId", (q) => q.eq("userId", userId)).unique();
+      if ((row?.paidUntil ?? 0) > now) {
+        if (!(await rateLimiter.limit(ctx, "practice", { key: userId })).ok) return "today";
+      } else if (trialOver(row, now)) return "paid";
+      else if (!(await rateLimiter.limit(ctx, "freePractice", { key: userId })).ok) return "trialUsed";
+    }
+    await ctx.db.patch("chats", chatId, { practiceAt: now });
+    return "ok";
   },
 });
 

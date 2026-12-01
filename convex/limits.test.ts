@@ -198,3 +198,44 @@ describe("E. The free plan after the trial", () => {
     expect(await t.query(internal.limits.onFreePlan, { userId: paid })).toBe(false);
   });
 });
+
+describe("Practice: mocks and roleplays are paid, a trial gets one (1 Dec 2026)", () => {
+  async function chatFor(t: Awaited<ReturnType<typeof setup>>["t"], userId: Awaited<ReturnType<typeof setup>>["owner"]) {
+    return t.run((ctx) => ctx.db.insert("chats", { userId, title: "Mock", messages: [], pending: false, updatedAt: 0 }));
+  }
+  const start = (t: Awaited<ReturnType<typeof setup>>["t"], userId: Awaited<ReturnType<typeof setup>>["owner"], chatId: Awaited<ReturnType<typeof chatFor>>) =>
+    t.mutation(internal.limits.startPractice, { userId, chatId });
+
+  test("a trial member gets one practice; the same chat keeps going", async () => {
+    const { t, tester } = await setup();
+    const first = await chatFor(t, tester);
+    expect(await start(t, tester, first)).toBe("ok");
+    expect(await start(t, tester, first)).toBe("ok");
+    expect(await start(t, tester, await chatFor(t, tester))).toBe("trialUsed");
+  });
+
+  test("a paid member gets 3 a day", async () => {
+    const { t, tester } = await setup();
+    await t.run(async (ctx) => {
+      const row = await ctx.db.query("access").withIndex("by_userId", (q) => q.eq("userId", tester)).unique();
+      await ctx.db.patch("access", row!._id, { paidUntil: Date.now() + 86_400_000 * 30 });
+    });
+    for (let i = 0; i < 3; i++) expect(await start(t, tester, await chatFor(t, tester))).toBe("ok");
+    expect(await start(t, tester, await chatFor(t, tester))).toBe("today");
+  });
+
+  test("after the trial, nothing paid: no practice", async () => {
+    const { t, tester } = await setup();
+    await t.run(async (ctx) => {
+      const row = await ctx.db.query("access").withIndex("by_userId", (q) => q.eq("userId", tester)).unique();
+      await ctx.db.patch("access", row!._id, { welcomedAt: Date.now() - 86_400_000 * 60 });
+    });
+    expect(await start(t, tester, await chatFor(t, tester))).toBe("paid");
+  });
+
+  test("the owner is never limited, and nobody can mark someone else's chat", async () => {
+    const { t, owner, tester } = await setup();
+    for (let i = 0; i < 5; i++) expect(await start(t, owner, await chatFor(t, owner))).toBe("ok");
+    expect(await start(t, tester, await chatFor(t, owner))).toBe("paid");
+  });
+});
