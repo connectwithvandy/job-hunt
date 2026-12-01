@@ -253,6 +253,30 @@ function FieldLabel({ text, tag }: { text: string; tag?: string }) {
 
 type Read = Found & { letIn: boolean };
 
+const READ_STEPS = ["Opening your file", "Finding your name and contact", "Reading your roles", "Counting your years in sales"];
+
+/** Moving checklist while the CV is read, so the wait feels like progress. Each line ticks off every ~3 seconds; the last waits. */
+function ReadingSteps() {
+  const [at, setAt] = useState(0);
+  useEffect(() => {
+    const t = setInterval(() => setAt((n) => Math.min(n + 1, READ_STEPS.length - 1)), 3000);
+    return () => clearInterval(t);
+  }, []);
+  return (
+    <>
+      <ul className="mt-6 space-y-2.5">
+        {READ_STEPS.slice(0, at + 1).map((step, i) => (
+          <li key={step} className="read-step flex items-center gap-2.5 text-sm">
+            {i < at ? <span className="w-4 text-center text-ink">✓</span> : <Spinner />}
+            <span className={i < at ? "text-ink-3" : "text-ink"}>{step}{i === at ? "…" : ""}</span>
+          </li>
+        ))}
+      </ul>
+      <p className="mt-6 text-sm text-ink-3">About 15 seconds. Keep this page open.</p>
+    </>
+  );
+}
+
 function StepUpload({
   reading,
   onReading,
@@ -304,9 +328,9 @@ function StepUpload({
       <div>
         <Heading title={result ? "Read your CV" : "Reading your CV…"} sub={file?.name} />
         <div className="mt-6 h-1.5 overflow-hidden rounded-full bg-line">
-          <div className={`h-full rounded-full bg-accent transition-all duration-[40s] ease-out ${result ? "w-full duration-300" : "w-[85%]"}`} />
+          {result ? <div className="h-full w-full rounded-full bg-accent" /> : <div className="read-sweep h-full w-1/3 rounded-full bg-accent" />}
         </div>
-        {!result && <p className="mt-4 text-sm text-ink-3">About a minute. Keep this page open.</p>}
+        {!result && <ReadingSteps />}
         {result && (
           <>
             <p className="mt-6 text-ink-2">Found: {facts?.length ? `${facts.join(", ")}.` : "your work history."}</p>

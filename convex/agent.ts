@@ -14,7 +14,7 @@ import { isOwnerEmail, requireUserId } from "./lib/auth";
 import { recentPosts, searchJobs, searchPosts } from "./lib/apify";
 import { unverifiedNumbers } from "./lib/facts";
 import { practising } from "./lib/interviewCoach";
-import { checkTitles, buildLetter, buildPack, callScript, chatSystemPrompt, lessonsFromNoes, storiesFromCv, draftReferralNotes, extractJob, findAndWriteTo, findDomains, findFundedCompanies, findVcPortfolio, interviewPrep, parseResume, personaliseOutreach, researchCompany, scoreJob, scoreProspects, suggestDreamCompanies, suggestTitles, draftFormAnswers, estimatePay, readHiringPosts, suggestCompanyLines as askCompanyLines, tailorQuestions as askTailorQuestions, writeEmailReply, writeFollowUp, type No, type PastOutcome, type Voice } from "./lib/brain";
+import { checkTitles, buildLetter, buildPack, callScript, chatSystemPrompt, lessonsFromNoes, storiesFromCv, draftReferralNotes, extractJob, findAndWriteTo, findDomains, findFundedCompanies, findVcPortfolio, interviewPrep, parseResume, quickReadCv, personaliseOutreach, researchCompany, scoreJob, scoreProspects, suggestDreamCompanies, suggestTitles, draftFormAnswers, estimatePay, readHiringPosts, suggestCompanyLines as askCompanyLines, tailorQuestions as askTailorQuestions, writeEmailReply, writeFollowUp, type No, type PastOutcome, type Voice } from "./lib/brain";
 import type { ContactWithChat } from "./lib/chats";
 import { AGGREGATORS, companyKey, junkCompany, storeRetailJob } from "./lib/company";
 import { tidyMessage } from "./lib/messageText";
@@ -171,28 +171,53 @@ export const readSignupCv = action({
         throw new ConvexError("Couldn't read text from that file. If it's a scanned image, export it from Canva or Word as a text PDF.");
       }
       await afford(ctx, userId, "readCv");
-      const resume = await parseResume(text);
+      // Quick read first (name, contact, roles) so the screen moves on in seconds; the full read fills the rest after.
+      const quick = await quickReadCv(text);
       await spend(ctx, userId, "readCv");
+      const slug = (s: string, i: number) => `${s.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "role"}-${i}`;
+      const resume = {
+        name: quick.name,
+        headline: "",
+        summary: "",
+        contact: { ...quick.contact, links: [] },
+        experience: quick.experience.map((e, i) => ({ id: slug(e.company, i), ...e, location: "", blurb: "", bullets: [] })),
+        education: [],
+        certifications: [],
+        skills: { technical: [], soft: [] },
+        extras: [],
+      };
       const resumeId: Id<"resumes"> = await ctx.runMutation(internal.users.storeParsedResume, { userId, resume });
+      await ctx.scheduler.runAfter(0, internal.agent.fullSignupRead, { userId, resumeId, text });
       const letIn: boolean = await ctx.runMutation(internal.access.decideFromCv, {
         userId,
-        roles: resume.experience.map((e) => e.role),
-        name: resume.name,
-        linkedin: resume.contact.linkedin,
+        roles: quick.experience.map((e) => e.role),
+        name: quick.name,
+        linkedin: quick.contact.linkedin,
       });
       return {
         resumeId,
         letIn,
-        name: resume.name,
-        email: resume.contact.email,
-        phone: resume.contact.phone,
-        location: resume.contact.location,
-        linkedin: resume.contact.linkedin,
-        roles: resume.experience.map((e) => ({ role: e.role, company: e.company, start: e.start, end: e.end })),
+        name: quick.name,
+        email: quick.contact.email,
+        phone: quick.contact.phone,
+        location: quick.contact.location,
+        linkedin: quick.contact.linkedin,
+        roles: quick.experience.map((e) => ({ role: e.role, company: e.company, start: e.start, end: e.end })),
       };
     } finally {
       await ctx.storage.delete(storageId);
     }
+  },
+});
+
+/** Sign-up's full CV read (every bullet, education, skills), after the quick read let the member move on. */
+export const fullSignupRead = internalAction({
+  args: { userId: v.id("users"), resumeId: v.id("resumes"), text: v.string() },
+  returns: v.null(),
+  handler: async (ctx, { userId, resumeId, text }) => {
+    const resume = await parseResume(text);
+    await ctx.runMutation(internal.users.fillSignupResume, { userId, resumeId, resume });
+    return null;
   },
 });
 

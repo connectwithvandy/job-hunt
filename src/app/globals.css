@@ -440,3 +440,9 @@ a:focus-visible, button:focus-visible, summary:focus-visible, select:focus-visib
   .nudge, .group:hover .nudge { transition: none; transform: none; }
   .tilt, .tilt:hover { transform: none; transition: none; }
 }
+
+/* Sign-up CV read: a bar that sweeps while waiting, and steps that slide in. */
+.read-sweep { animation: read-sweep 1.4s ease-in-out infinite; }
+@keyframes read-sweep { from { transform: translateX(-100%); } to { transform: translateX(300%); } }
+.read-step { animation: pop-in 300ms ease-out; }
+@media (prefers-reduced-motion: reduce) { .read-sweep { animation: none; width: 100%; opacity: 0.5; } .read-step { animation: none; } }

@@ -444,6 +444,22 @@ export const storeParsedResume = internalMutation({
   },
 });
 
+/**
+ * Sign-up's background full read lands here. It keeps the name and contact now on the CV, because the member
+ * may have corrected them on the details screen while the full read ran.
+ */
+export const fillSignupResume = internalMutation({
+  args: { userId: v.id("users"), resumeId: v.id("resumes"), resume: resumeV },
+  returns: v.null(),
+  handler: async (ctx, { userId, resumeId, resume }) => {
+    const old = await ctx.db.get("resumes", resumeId);
+    if (!old || old.userId !== userId) return null;
+    const contact = { ...resume.contact, ...old.resume.contact, links: resume.contact.links ?? old.resume.contact.links };
+    await ctx.db.patch("resumes", resumeId, { resume: { ...resume, name: old.resume.name || resume.name, contact } });
+    return null;
+  },
+});
+
 // ---------- Autopilot ----------
 
 export const setAutopilot = mutation({
