@@ -1,9 +1,36 @@
 "use node";
 
+import { AsyncLocalStorage } from "node:async_hooks";
 import Anthropic from "@anthropic-ai/sdk";
+import { makeFunctionReference } from "convex/server";
 import { ConvexError } from "convex/values";
 import { z } from "zod";
-import { env } from "../_generated/server";
+import { env, type ActionCtx } from "../_generated/server";
+
+/** The running action's ctx, set by lib/aiAction.ts, so each AI call can be logged for the cost lines. */
+export const aiStore = new AsyncLocalStorage<{ ctx: ActionCtx }>();
+
+type Usage = { input: number; cached: number; stored: number; output: number; searches: number };
+
+function addUsage(sum: Usage, u: Anthropic.Beta.BetaUsage) {
+  sum.input += u.input_tokens;
+  sum.cached += u.cache_read_input_tokens ?? 0;
+  sum.stored += u.cache_creation_input_tokens ?? 0;
+  sum.output += u.output_tokens;
+  sum.searches += u.server_tool_use?.web_search_requests ?? 0;
+}
+
+/** Saves one call's tokens to the AI call log. A failed save never breaks the feature. */
+async function logUse(feature: string, model: string, u: Usage) {
+  console.log(`AI ${feature} ${model}: ${u.input} in, ${u.cached} cached, ${u.stored} stored, ${u.output} out, ${u.searches} searches`);
+  const ctx = aiStore.getStore()?.ctx;
+  if (!ctx) return;
+  try {
+    await ctx.runMutation(makeFunctionReference<"mutation">("aiUse:log"), { feature, model, ...u });
+  } catch (err) {
+    console.error("AI log failed:", String(err).slice(0, 200));
+  }
+}
 
 /**
  * Which model a task gets, cheapest that does it well. "cheap" (Haiku) copies and tidies text and can't search the web;
@@ -41,7 +68,7 @@ const SEARCH_NOTE = "Never mention searching, tools, or a search failing in your
  * Ask Claude for JSON matching `schema`. With `webSearch`, Claude may search the web that many times first.
  * `shared` is text that repeats across calls (like the CV); it goes first and is cached, so repeats cost a tenth.
  */
-export async function askJSON<T extends z.ZodType>(opts: { system: string; prompt: string; schema: T; webSearch?: number; tier?: Tier; shared?: string; effort?: "low" | "medium" }): Promise<z.infer<T>> {
+export async function askJSON<T extends z.ZodType>(opts: { system: string; prompt: string; schema: T; webSearch?: number; tier?: Tier; shared?: string; effort?: "low" | "medium"; feature?: string }): Promise<z.infer<T>> {
   if (!env.ANTHROPIC_API_KEY) {
     throw new ConvexError("The AI tools aren't available right now. Please try again later.");
   }
@@ -60,6 +87,7 @@ export async function askJSON<T extends z.ZodType>(opts: { system: string; promp
     },
   ];
   let response: Anthropic.Beta.BetaMessage;
+  const used: Usage = { input: 0, cached: 0, stored: 0, output: 0, searches: 0 };
   // A long web search can pause mid-turn; send the paused turn back and the server resumes it.
   for (let turn = 0; ; turn++) {
     response = await client.beta.messages.create({
@@ -75,12 +103,12 @@ export async function askJSON<T extends z.ZodType>(opts: { system: string; promp
     }).catch((err: unknown) => {
       throw aiOutage(err) ?? err;
     });
+    addUsage(used, response.usage);
     if (response.stop_reason !== "pause_turn" || turn >= 3) break;
     messages.push({ role: "assistant", content: response.content });
   }
-  // One line per call in the Convex logs, to see what each task costs.
-  const u = response.usage;
-  console.log(`AI ${model}: ${u.input_tokens} in, ${u.cache_read_input_tokens ?? 0} cached, ${u.cache_creation_input_tokens ?? 0} stored, ${u.output_tokens} out`);
+  // One line per call in the Convex logs and one row in the AI call log, to see what each feature costs.
+  await logUse(opts.feature ?? "other", model, used);
   if (response.stop_reason === "refusal") throw new ConvexError("The AI declined this request. Try rewording the job text.");
   if (response.stop_reason === "max_tokens") throw new ConvexError("The answer was cut off. Try again.");
   if (response.stop_reason === "pause_turn") throw new ConvexError("The web search took too long. Try again.");
@@ -108,7 +136,23 @@ export async function streamChat(opts: {
   if (!env.ANTHROPIC_API_KEY) throw new ConvexError("The AI tools aren't available right now. Please try again later.");
   const client = new Anthropic({ apiKey: env.ANTHROPIC_API_KEY });
   const messages: Anthropic.Beta.BetaMessageParam[] = opts.messages.map((m) => ({ role: m.role, content: m.text }));
-  let text = "";
+  const text = "";
+  const used: Usage = { input: 0, cached: 0, stored: 0, output: 0, searches: 0 };
+  try {
+    return await chatTurns(client, messages, opts, used, text);
+  } finally {
+    // Logged once per reply, all its turns added up, even if a turn failed part way.
+    if (used.input || used.output) await logUse("chat", "claude-sonnet-5-5", used);
+  }
+}
+
+async function chatTurns(
+  client: Anthropic,
+  messages: Anthropic.Beta.BetaMessageParam[],
+  opts: Parameters<typeof streamChat>[0],
+  used: Usage,
+  text: string,
+): Promise<string> {
   for (let turn = 0; turn < 10; turn++) {
     const stream = client.beta.messages.stream({
       // Sonnet chats well at half Opus's price.
@@ -141,8 +185,7 @@ export async function streamChat(opts: {
       throw aiOutage(err) ?? err;
     }
     const final = await stream.finalMessage();
-    const u = final.usage;
-    console.log(`AI chat: ${u.input_tokens} in, ${u.cache_read_input_tokens ?? 0} cached, ${u.cache_creation_input_tokens ?? 0} stored, ${u.output_tokens} out`);
+    addUsage(used, final.usage);
     if (final.stop_reason === "refusal") return text || "I can't help with that one. Try asking it another way.";
     if (final.stop_reason === "tool_use" && opts.runTool) {
       const calls = final.content.filter((b): b is Anthropic.Beta.BetaToolUseBlock => b.type === "tool_use");

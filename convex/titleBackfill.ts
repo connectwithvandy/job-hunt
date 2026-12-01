@@ -12,7 +12,7 @@
 
 import { v } from "convex/values";
 import { internal } from "./_generated/api";
-import { internalAction } from "./_generated/server";
+import { internalAction } from "./lib/aiAction";
 import type { Id } from "./_generated/dataModel";
 import { checkTitles } from "./lib/brain";
 import { settleLimited } from "./lib/pool";

@@ -10,6 +10,7 @@
 
 import type * as access from "../access.js";
 import type * as agent from "../agent.js";
+import type * as aiUse from "../aiUse.js";
 import type * as alerts from "../alerts.js";
 import type * as applyAnswers from "../applyAnswers.js";
 import type * as applyForm from "../applyForm.js";
@@ -47,6 +48,8 @@ import type * as inboxReader from "../inboxReader.js";
 import type * as jobCleanup from "../jobCleanup.js";
 import type * as jobs from "../jobs.js";
 import type * as lib_ai from "../lib/ai.js";
+import type * as lib_aiAction from "../lib/aiAction.js";
+import type * as lib_aiPrice from "../lib/aiPrice.js";
 import type * as lib_apify from "../lib/apify.js";
 import type * as lib_auth from "../lib/auth.js";
 import type * as lib_boardFinder from "../lib/boardFinder.js";
@@ -85,6 +88,7 @@ import type * as lib_interviewCoach from "../lib/interviewCoach.js";
 import type * as lib_jobPrefs from "../lib/jobPrefs.js";
 import type * as lib_meeting from "../lib/meeting.js";
 import type * as lib_messageText from "../lib/messageText.js";
+import type * as lib_nightStats from "../lib/nightStats.js";
 import type * as lib_outcomes from "../lib/outcomes.js";
 import type * as lib_payEstimate from "../lib/payEstimate.js";
 import type * as lib_pdfText from "../lib/pdfText.js";
@@ -148,6 +152,7 @@ import type {
 declare const fullApi: ApiFromModules<{
   access: typeof access;
   agent: typeof agent;
+  aiUse: typeof aiUse;
   alerts: typeof alerts;
   applyAnswers: typeof applyAnswers;
   applyForm: typeof applyForm;
@@ -185,6 +190,8 @@ declare const fullApi: ApiFromModules<{
   jobCleanup: typeof jobCleanup;
   jobs: typeof jobs;
   "lib/ai": typeof lib_ai;
+  "lib/aiAction": typeof lib_aiAction;
+  "lib/aiPrice": typeof lib_aiPrice;
   "lib/apify": typeof lib_apify;
   "lib/auth": typeof lib_auth;
   "lib/boardFinder": typeof lib_boardFinder;
@@ -223,6 +230,7 @@ declare const fullApi: ApiFromModules<{
   "lib/jobPrefs": typeof lib_jobPrefs;
   "lib/meeting": typeof lib_meeting;
   "lib/messageText": typeof lib_messageText;
+  "lib/nightStats": typeof lib_nightStats;
   "lib/outcomes": typeof lib_outcomes;
   "lib/payEstimate": typeof lib_payEstimate;
   "lib/pdfText": typeof lib_pdfText;

@@ -7,7 +7,7 @@ import { ConvexError, v } from "convex/values";
 import { z } from "zod";
 import { internal } from "./_generated/api";
 import type { Doc } from "./_generated/dataModel";
-import { action } from "./_generated/server";
+import { action } from "./lib/aiAction";
 import { askJSON } from "./lib/ai";
 import { requireUserId } from "./lib/auth";
 import { boardFromUrl } from "./lib/boardFromUrl";
@@ -62,7 +62,7 @@ export const readForm = action({
     ].join("\n");
     // The cheapest model: this runs once per job the member applies to, and every answer is checked by them before
     // it's sent. Numbers it can't back up are blanked below.
-    const result = await askJSON({
+    const result = await askJSON({ feature: "readForm",
       system: SYSTEM,
       tier: "cheap",
       shared: `CV:\n${JSON.stringify(cv)}`,
@@ -112,7 +112,7 @@ export const answerQuestion = action({
     const cv = pack && !pack.letterOnly ? pack.resume : me.resume;
     if (!cv) throw new ConvexError("Upload your CV first.");
     const r = job.research;
-    const result = await askJSON({
+    const result = await askJSON({ feature: "answerQuestion",
       system: PASTED,
       tier: "standard",
       shared: `CV:\n${JSON.stringify(cv)}`,
@@ -159,7 +159,7 @@ export const answerInterview = action({
     const cv = pack && !pack.letterOnly ? pack.resume : me.resume;
     if (!cv) throw new ConvexError("Upload your CV first.");
     const r = job.research;
-    const result = await askJSON({
+    const result = await askJSON({ feature: "answerInterview",
       system: INTERVIEW,
       tier: "standard",
       shared: `CV:\n${JSON.stringify(cv)}`,

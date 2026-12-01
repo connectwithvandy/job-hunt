@@ -7,7 +7,7 @@
 import { ConvexError, v } from "convex/values";
 import { z } from "zod";
 import { internal } from "./_generated/api";
-import { action } from "./_generated/server";
+import { action } from "./lib/aiAction";
 import { requireUserId } from "./lib/auth";
 import { askJSON } from "./lib/ai";
 import { rewriteProblem } from "./lib/rewriteGuard";
@@ -36,7 +36,7 @@ export const rewriteLine = action({
     await ctx.runQuery(internal.jobs.forAction, { userId, jobId });
     // Check the allowance first; spend only when the AI answered, so a failure costs nothing.
     await ctx.runMutation(internal.limits.consume, { userId, kind: "notes", count: 1, checkOnly: true });
-    const out = await askJSON({
+    const out = await askJSON({ feature: "rewriteLine",
       system: SYSTEM,
       prompt: `${ASK[mode]}\n\nThe line:\n${line}`,
       schema: z.object({ text: z.string() }),

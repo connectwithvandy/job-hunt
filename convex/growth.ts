@@ -1,5 +1,5 @@
-// Free growth on autopilot. Each morning the owner gets one email (sendMorning): who's waiting, a ready LinkedIn post,
-// the strongest open-to-work people with a comment to leave on their post, and any errors. Each Monday,
+// Free growth on autopilot. Each morning the owner gets one small email (sendMorning): anything broken, the LinkedIn
+// post saved as a draft (one line), who's waiting, errors, and the strongest open-to-work people to comment on. Each Monday,
 // a post about sales roles that keep getting reposted; and anyone let in who hasn't finished setup gets one nudge.
 // The posts never name where the jobs come from.
 import { v } from "convex/values";
@@ -9,6 +9,8 @@ import { isOwnerEmail } from "./lib/auth";
 import { trialOver } from "./lib/trial";
 import { AUTOPILOT_SCORES } from "./lib/defaults";
 import { healthSection } from "./lib/health";
+import { nightLines } from "./lib/nightStats";
+import { aiCostLines, costByFeature } from "./lib/aiPrice";
 import { CAREER_BOARDS } from "./lib/careerBoards";
 import { companyKey, notPublic, roleKey } from "./lib/company";
 import { searchJobs, searchPosts } from "./lib/apify";
@@ -190,9 +192,9 @@ async function linkedInPostJobs(ctx: ActionCtx, now: number): Promise<PostJob[]>
     .map((j) => ({ company: j.company, title: j.title, where: place(j.location, j.workSetting), url: j.applyUrl ?? j.url, description: j.description }));
 }
 
-/** Today's LinkedIn post: new SDR, AE and sales manager jobs, each with a line on the work and its own link. `post` is the public text alone,
- * `section` wraps it for the owner's email. Null when too few to post. */
-async function jobsPostSection(ctx: ActionCtx): Promise<{ post: string; section: string } | null> {
+/** Today's LinkedIn post: new SDR, AE and sales manager jobs, each with a line on the work and its own link. `post` is the public text,
+ * `yesterday` one line on how yesterday's post did. Null when too few to post. */
+async function jobsPostSection(ctx: ActionCtx): Promise<{ post: string; jobs: number; yesterday: string | null } | null> {
   const now = Date.now();
   const [fromDb, searched]: [{ boards: PostJob[]; pooled: PostJob[] }, PostJob[]] = await Promise.all([ctx.runQuery(internal.growth.newSalesJobs, { now }), linkedInPostJobs(ctx, now)]);
   const boards = fromDb.boards;
@@ -246,24 +248,9 @@ What gets replies: a CV that speaks to the role, and a short personal note to th
 ${TAGS}`;
   // Yesterday's post, counted: visits to its job pages, Apply clicks and sign-ups from it.
   const y: { jobs: number; visits: number; applyClicks: number; reachedJob: number; signUps: number } | null = await ctx.runQuery(internal.postedJobs.results, { day: dayCode(now - DAY), since: now - DAY });
-  const yesterday = y ? `Yesterday's post: ${y.visits} job page visits, ${y.applyClicks} Apply clicks, ${y.reachedJob} got through setup to the job, ${y.signUps} sign-ups from it.\n` : "";
-  // The same jobs for WhatsApp sales groups, posted by hand: WhatsApp's *bold*, no hashtags, and links tagged
-  // utm_source=whatsapp so sign-ups from the groups show apart from LinkedIn (26 Nov 2026).
-  const whatsapp = `*New sales jobs in India, posted in the last 24 hours* 👇
-
-${jobs.map((j) => [`*${j.title}* · ${j.company} (${j.where})`, j.line, `${appUrl()}/p/${j.code}?utm_source=whatsapp`].filter(Boolean).join("\n")).join("\n\n")}
-
-What gets replies: a CV that speaks to the role, and a short personal note to the right person. Each link helps you do both.`;
-  const section = `${yesterday}LINKEDIN POST (copy everything between the lines; post before 10 am and reply to comments in the first hour)
-------------
-${post}
-------------
-
-WHATSAPP GROUPS VERSION (same jobs; paste into the sales groups you're in, by hand)
-------------
-${whatsapp}
-------------`;
-  return { post, section };
+  const yesterday = y ? `Yesterday's post: ${y.visits} job page visits, ${y.applyClicks} Apply clicks, ${y.signUps} sign-ups` : null;
+  // The post itself goes to LinkedIn as a draft, so the email only says it's there (owner, 1 Dec 2026: "really small").
+  return { post, jobs: jobs.length, yesterday };
 }
 const JOBS_PER_POST = 5;
 
@@ -272,7 +259,10 @@ const JOBS_PER_POST = 5;
 export const previewPost = internalAction({
   args: {},
   returns: v.string(),
-  handler: async (ctx) => (await jobsPostSection(ctx))?.section ?? "Too few new jobs for a post today.",
+  handler: async (ctx) => {
+    const p = await jobsPostSection(ctx);
+    return p ? `${p.yesterday ?? "(no numbers for yesterday's post)"}\n\n${p.post}` : "Too few new jobs for a post today.";
+  },
 });
 
 /**
@@ -654,8 +644,8 @@ export const waiting = internalQuery({
 });
 
 /**
- * The owner's one morning email (9:15 IST): who's waiting to be let in, today's LinkedIn post, the strongest
- * open-to-work people, and any errors since yesterday. Each part is left out when empty; nothing at all, no email.
+ * The owner's small morning email (9:15 IST): anything broken, a to-do list (LinkedIn draft saved, who's waiting,
+ * errors), one line on the morning run, and the strongest open-to-work people. Full numbers go in the night email.
  * `dryRun` returns the email instead of sending it, and doesn't mark anything as sent.
  */
 export const sendMorning = internalAction({
@@ -667,7 +657,7 @@ export const sendMorning = internalAction({
     const now = Date.now();
     // One section failing mustn't stop the whole email: it's how the owner hears about failures.
     let postError = "";
-    const [waitingList, post, seekers, errors, facts, services, costs] = await Promise.all([
+    const [waitingList, post, seekers, errors, facts, services] = await Promise.all([
       ctx.runQuery(internal.growth.waiting, {}),
       jobsPostSection(ctx).catch((err) => {
         postError = String(err);
@@ -677,32 +667,38 @@ export const sendMorning = internalAction({
       ctx.runQuery(internal.errors.unsent, {}),
       ctx.runQuery(internal.stats.healthFacts, { now }),
       ctx.runAction(internal.serviceCheck.section, {}).catch((err) => ({ text: `SERVICES\nWARNING: the service check itself failed: ${cut(String(err), 200)}`, alarm: true })),
-      ctx.runAction(internal.costs.section, {}).catch((err) => ({ text: `COSTS\n(couldn't read costs: ${cut(String(err), 200)})` })),
     ]);
     const picked = typeof seekers === "string" ? [] : seekers.picked;
     const health = healthSection(facts, now, AUTOPILOT_SCORES);
-    const parts: string[] = [health.text, services.text, costs.text];
-    if (waitingList.length) {
-      parts.push(`WAITING TO BE LET IN (${waitingList.length}): ${appUrl()}/admin
-${waitingList.map((w) => `- ${w.name || "(no name yet)"}, ${w.role || "role not given"} · ${w.email}${w.linkedin ? ` · ${w.linkedin}` : ""}`).join("\n")}`);
-    }
+    // Small on purpose (owner, 1 Dec 2026): what broke, what to do today, nothing else. Numbers and costs go in the night email.
+    const todo: string[] = [];
     if (post) {
-      // Dry runs never post. A Buffer failure only changes the note: the email still carries the post to paste.
-      // A LinkedIn draft first (she adds JobPipe as collaborator, then posts); Buffer only when the draft can't be saved.
+      // Dry runs never post. A LinkedIn draft first (she adds JobPipe as collaborator, then posts); Buffer only when the draft can't be saved.
       const draft = dryRun ? null : await saveLinkedInDraft(post.post);
-      const fallback = env.COMPOSIO_USER_API_KEY ? "The LinkedIn draft couldn't be saved, so Buffer posts it instead. " : "";
+      const fallback = env.COMPOSIO_USER_API_KEY ? "Draft couldn't be saved, so Buffer posts it. " : "";
       const note = dryRun
-        ? "(Dry run: not saved or posted.)"
-        : (draft ?? fallback + (await scheduleOnBuffer(post.post, now).catch((err) => `Not posted automatically: ${cut(String(err), 200)}. Paste it yourself.`)));
-      parts.push(`${post.section}\n${note}`);
-    }
+        ? `LinkedIn post ready (${post.jobs} jobs). (Dry run: not saved.)`
+        : draft
+        ? `LinkedIn draft saved (${post.jobs} jobs): post it before 10 am.`
+        : fallback + (await scheduleOnBuffer(post.post, now).catch((err) => `LinkedIn post not saved or posted: ${cut(String(err), 160)}. Run growth:previewPost to get the text.`));
+      todo.push(note);
+      if (post.yesterday) todo.push(post.yesterday);
+    } else if (postError) todo.push(`LinkedIn post failed: ${cut(postError, 160)}`);
+    else todo.push("No LinkedIn post today: too few new jobs.");
     // Mondays only: the Hiring Index as its own draft, so it can earn links back to the index page.
     const indexText = await indexPostText(ctx, now).catch((err) => `failed: ${String(err)}`);
-    if (indexText?.startsWith("failed: ")) parts.push(`(Hiring Index post ${cut(indexText, 200)})`);
+    if (indexText?.startsWith("failed: ")) todo.push(`Hiring Index post ${cut(indexText, 160)}`);
     else if (indexText) {
-      const saved = dryRun ? "(Dry run: not saved.)" : ((await saveLinkedInDraft(indexText)) ?? "The draft couldn't be saved. Paste it yourself.");
-      parts.push(`HIRING INDEX POST (Monday, a second draft; post it on a different day from the jobs post if you like)\n\n${indexText}\n\n${saved}`);
+      const saved = dryRun ? "(Dry run: not saved.)" : await saveLinkedInDraft(indexText);
+      todo.push(saved ? "Hiring Index draft saved too: post it on another day." : "Hiring Index draft couldn't be saved. Run growth:previewIndexPost to get the text.");
     }
+    if (waitingList.length) todo.push(`${waitingList.length} waiting to be let in: ${waitingList.slice(0, 5).map((w) => `${w.name || w.email} (${w.role || "no role"})`).join(", ")}${waitingList.length > 5 ? ", ..." : ""}. ${appUrl()}/admin`);
+    if (errors.length) todo.push(`${errors.length} error${errors.length === 1 ? "" : "s"} since yesterday, newest: ${cut(errors[0].message.split("\n")[0], 120)} (${errors[0].page}). ${appUrl()}/admin`);
+    if (typeof seekers === "string") todo.push(`Open-to-work search: ${cut(seekers, 160)}`);
+    const parts: string[] = [];
+    if (health.alarm || services.alarm) parts.push(`NEEDS A LOOK\n${[health.alarm && health.short.split("\n").filter((l) => l.startsWith("WARNING")).join("\n"), services.alarm && services.text].filter(Boolean).join("\n")}`);
+    parts.push(`TODAY\n${todo.map((t) => `- ${t}`).join("\n")}`);
+    parts.push(health.short.split("\n").filter((l) => !l.startsWith("WARNING")).join("\n"));
     if (picked.length) {
       // A personal comment per person, written from their post; the plain one if that fails.
       const written: { comments: (string | null)[]; error?: string } = await ctx.runAction(internal.growthNotes.write, {
@@ -710,19 +706,51 @@ ${waitingList.map((w) => `- ${w.name || "(no name yet)"}, ${w.role || "role not 
       });
       parts.push(seekersSection(picked, written.comments, written.error));
     }
-    if (errors.length) {
-      parts.push(`ERRORS SINCE YESTERDAY (${errors.length}): ${appUrl()}/admin
-${errors.slice(0, 5).map((r) => `- ${new Date(r._creationTime).toISOString().slice(0, 16).replace("T", " ")} UTC · ${r.email || "signed out"} · ${r.page}\n  ${cut(r.message.split("\n")[0], 200)}`).join("\n")}`);
-    }
-    if (typeof seekers === "string") parts.push(`(Open-to-work search: ${seekers})`);
-    if (postError) parts.push(`(LinkedIn post failed: ${cut(postError, 200)})`);
-    const bits = [(health.alarm || services.alarm) && "NEEDS A LOOK", health.headline, waitingList.length && `${waitingList.length} waiting`, post && "LinkedIn post", indexText && !indexText.startsWith("failed: ") && "Index post", picked.length && `${picked.length} to comment on`, errors.length && `${errors.length} error${errors.length === 1 ? "" : "s"}`].filter(Boolean);
+    const bits = [(health.alarm || services.alarm) && "NEEDS A LOOK", health.headline, waitingList.length && `${waitingList.length} waiting`, picked.length && `${picked.length} to comment on`, errors.length && `${errors.length} error${errors.length === 1 ? "" : "s"}`].filter(Boolean);
     const subject = `JobPipe this morning: ${bits.join(", ")}`;
-    const text = `${parts.join("\n\n\n")}\n`;
+    const text = `${parts.join("\n\n")}\n`;
     if (dryRun) return `${subject}\n\n${text}`;
     await sendEmail({ to: owner, subject, text });
     if (picked.length) await ctx.runMutation(internal.growth.markSeekersSent, { keys: picked.map(keyOf) });
     if (errors.length) await ctx.runMutation(internal.errors.markSent, { ids: errors.map((r) => r._id) });
+    return `Sent: ${subject}`;
+  },
+});
+
+/**
+ * The owner's night email, 10 pm IST (owner, 1 Dec 2026): the day in numbers, the full health block, services, and what it
+ * cost, with AI cost split by feature. The morning email stays small; everything else lives here.
+ */
+export const sendNight = internalAction({
+  args: { dryRun: v.optional(v.boolean()) },
+  returns: v.string(),
+  handler: async (ctx, { dryRun }): Promise<string> => {
+    const owner = ownerEmail();
+    // A dry run shows the text even where email isn't set up (the dev backend).
+    if (!dryRun && (!emailOn() || !owner)) return "Email or owner missing.";
+    const now = Date.now();
+    const failed = (name: string) => (err: unknown) => `${name}\nWARNING: couldn't read this: ${cut(String(err), 200)}`;
+    const [facts, healthFacts, services, costs, aiRows] = await Promise.all([
+      ctx.runQuery(internal.stats.nightFacts, { now }),
+      ctx.runQuery(internal.stats.healthFacts, { now }),
+      ctx.runAction(internal.serviceCheck.section, {}).then((s) => s.text).catch(failed("SERVICES")),
+      ctx.runAction(internal.costs.section, {}).then((c) => c.text).catch(failed("COSTS")),
+      ctx.runQuery(internal.aiUse.since, { since: now - 86_400_000 }),
+    ]);
+    const health = healthSection(healthFacts, now, AUTOPILOT_SCORES);
+    const aiTotal = costByFeature(aiRows).reduce((n, f) => n + f.usd, 0);
+    const parts = [
+      nightLines(facts),
+      `AI TODAY\n${aiCostLines(aiRows, Number(env.USD_INR ?? 88))}`,
+      health.text,
+      services,
+      costs,
+    ];
+    const subject = `JobPipe tonight: ${facts.signedUp} new, ${facts.activeToday} active, ${facts.paidToday.count} paid, AI $${aiTotal.toFixed(2)}${health.alarm ? ", NEEDS A LOOK" : ""}`;
+    const text = `${parts.join("\n\n")}\n`;
+    if (dryRun || !owner) return `${subject}\n\n${text}`;
+    await sendEmail({ to: owner, subject, text });
+    await ctx.runMutation(internal.stats.saveNightTotals, facts.totals);
     return `Sent: ${subject}`;
   },
 });

@@ -55,5 +55,7 @@ export function healthSection(f: HealthFacts, now: number, scoreCap: number) {
     `- Fresh job alerts sent: ${f.freshSent}`,
     `- Daily jobs email (last 26 hours): ${f.dailySent} of ${f.dailyOf} people due it daily (on JobPipe in 3 days, paying or partner)`,
   ].join("\n");
-  return { text, alarm: warnings.length > 0, headline: `${runs.length} of ${f.people} ran` };
+  // The small morning version: warnings, then one line (owner, 1 Dec 2026). The full block goes in the night email.
+  const short = [...warnings, `Morning run: ${runs.length} of ${f.people} people, ${sum((r) => r.added)} jobs added, ${sum((r) => r.strong)} strong matches${failures.length ? `. Failed: ${failures.join(", ")}` : ""}`].join("\n");
+  return { text, short, alarm: warnings.length > 0, headline: `${runs.length} of ${f.people} ran` };
 }

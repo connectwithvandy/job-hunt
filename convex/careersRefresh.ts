@@ -2,7 +2,8 @@
 
 import { internal } from "./_generated/api";
 import { v } from "convex/values";
-import { type ActionCtx, env, internalAction } from "./_generated/server";
+import { type ActionCtx, env } from "./_generated/server";
+import { internalAction } from "./lib/aiAction";
 import { searchGoogleJobs, searchJobs, searchPosts, type Post } from "./lib/apify";
 import { readPostsFor } from "./lib/brain";
 import { CAREER_BOARDS, type CareerBoard } from "./lib/careerBoards";

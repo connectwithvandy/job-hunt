@@ -1,11 +1,12 @@
 import { getAuthUserId } from "@convex-dev/auth/server";
 import { ConvexError, v } from "convex/values";
 import { internal } from "./_generated/api";
-import type { Id } from "./_generated/dataModel";
+import type { Doc, Id } from "./_generated/dataModel";
 import { action, env, internalAction, internalQuery } from "./_generated/server";
 import { isInternalAccount } from "./lib/internalAccounts";
 import { isOwnerEmail } from "./lib/auth";
 import type { HealthFacts } from "./lib/health";
+import type { NightFacts } from "./lib/nightStats";
 import { lockAt, trialOver } from "./lib/trial";
 import { aiLimit, FRESH_ALERTS_A_DAY, rateLimiter } from "./limits";
 import { internalMutation, jobCounts } from "./lib/functions";
@@ -159,5 +160,72 @@ export const recountAll = internalAction({
       await ctx.scheduler.runAfter(i * 200, internal.stats.recountPerson, { userId, cursor: null, sum: { jobs: 0, scored: 0, tailored: 0, applied: 0 } });
     }
     return `Recounting ${people.length} people.`;
+  },
+});
+
+// ---------- Night email numbers ----------
+
+const DAY_MS = 86_400_000;
+
+/** The night email's numbers: joins, use, actions, practice, payments. Leaves out the owner and her test accounts. */
+export const nightFacts = internalQuery({
+  args: { now: v.number() },
+  handler: async (ctx, { now }): Promise<NightFacts> => {
+    const owners = (env.OWNER_EMAILS ?? "").split(",").map((x) => x.trim());
+    const isMember = (p: Doc<"access">) => !p.internal && !isInternalAccount(p.email, owners);
+    const approved = (await ctx.db.query("access").withIndex("by_approved", (q) => q.eq("approved", true)).take(2000)).filter(isMember);
+    const waiting = (await ctx.db.query("access").withIndex("by_approved", (q) => q.eq("approved", false)).take(2000)).filter(isMember);
+    const internalUsers = new Set<string>();
+    for (const p of await ctx.db.query("access").take(4000)) if (!isMember(p)) internalUsers.add(p.userId);
+    const totals = { jobs: 0, scored: 0, tailored: 0, applied: 0 };
+    let setUp = 0;
+    let activeToday = 0;
+    let activeWeek = 0;
+    for (const p of approved) {
+      const profile = await ctx.db.query("profiles").withIndex("by_userId", (q) => q.eq("userId", p.userId)).unique();
+      if (profile?.onboarded) setUp++;
+      const seen = profile?.lastSeenAt ?? 0;
+      if (now - seen < DAY_MS) activeToday++;
+      if (now - seen < 7 * DAY_MS) activeWeek++;
+      const t = await ctx.db.query("usageTotals").withIndex("by_userId", (q) => q.eq("userId", p.userId)).unique();
+      totals.jobs += t?.jobs ?? 0;
+      totals.scored += t?.scored ?? 0;
+      totals.tailored += t?.tailored ?? 0;
+      totals.applied += t?.applied ?? 0;
+    }
+    const last = await ctx.db.query("nightTotals").order("desc").first();
+    const practice = (await ctx.db.query("chats").withIndex("by_practiceAt", (q) => q.gte("practiceAt", now - DAY_MS)).take(1000)).filter((c) => !internalUsers.has(c.userId)).length;
+    const paid = [
+      ...(await ctx.db.query("payments").withIndex("by_status_and_founding", (q) => q.eq("status", "paid").eq("founding", true)).take(1000)),
+      ...(await ctx.db.query("payments").withIndex("by_status_and_founding", (q) => q.eq("status", "paid").eq("founding", false)).take(1000)),
+    ].filter((p) => !internalUsers.has(p.userId));
+    const today = paid.filter((p) => now - (p.paidAt ?? 0) < DAY_MS);
+    const sum = (list: Doc<"payments">[]) => ({ count: list.length, paise: list.reduce((n, p) => n + p.amount, 0) });
+    return {
+      signedUp: [...approved, ...waiting].filter((p) => now - p._creationTime < DAY_MS).length,
+      letInToday: approved.filter((p) => now - (p.decidedAt ?? 0) < DAY_MS).length,
+      letIn: approved.length,
+      setUp,
+      activeToday,
+      activeWeek,
+      totals,
+      before: last ? { jobs: last.jobs, scored: last.scored, tailored: last.tailored, applied: last.applied } : null,
+      practice,
+      paidToday: sum(today),
+      paidAll: sum(paid),
+      payingNow: approved.filter((p) => (p.paidUntil ?? 0) > now && !p.partner).length,
+      partnerNow: approved.filter((p) => (p.partner?.until ?? 0) > now).length,
+    };
+  },
+});
+
+/** Saves tonight's totals, so tomorrow night's email can show the change. Keeps 60 nights. */
+export const saveNightTotals = internalMutation({
+  args: { jobs: v.number(), scored: v.number(), tailored: v.number(), applied: v.number() },
+  returns: v.null(),
+  handler: async (ctx, totals) => {
+    await ctx.db.insert("nightTotals", totals);
+    for (const old of (await ctx.db.query("nightTotals").order("desc").take(70)).slice(60)) await ctx.db.delete("nightTotals", old._id);
+    return null;
   },
 });

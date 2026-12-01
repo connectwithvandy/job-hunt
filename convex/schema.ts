@@ -78,6 +78,19 @@ export default defineSchema({
     applied: v.number(),
     countedAt: v.number(),
   }).index("by_userId", ["userId"]),
+  /** One row per AI call: which feature, which model, how many tokens. Feeds the AI cost lines in the owner's emails (aiUse.ts). Kept 60 days. */
+  aiUse: defineTable({
+    at: v.number(),
+    feature: v.string(),
+    model: v.string(),
+    input: v.number(),
+    cached: v.number(),
+    stored: v.number(),
+    output: v.number(),
+    searches: v.number(),
+  }).index("by_at", ["at"]),
+  /** Everyone's usage totals, saved once a night, so the night email can show what changed that day (stats.nightFacts). */
+  nightTotals: defineTable({ jobs: v.number(), scored: v.number(), tailored: v.number(), applied: v.number() }),
   /** Crashes and unexpected errors people hit in the app, emailed to the owner once an hour (errors.ts). */
   appErrors: defineTable({
     userId: v.optional(v.id("users")),

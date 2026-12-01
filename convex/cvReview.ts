@@ -2,7 +2,7 @@
 
 import { ConvexError, v } from "convex/values";
 import { internal } from "./_generated/api";
-import { action } from "./_generated/server";
+import { action } from "./lib/aiAction";
 import { fileText } from "./agent";
 import { askJSON } from "./lib/ai";
 import { REVIEW_ROLES, REVIEW_SYSTEM, ReviewSchema, type Review } from "./lib/cvReview";
@@ -25,7 +25,7 @@ export const review = action({
     if (text.length < 300) throw new ConvexError("Couldn't read much text from that file. If it's a scanned image, export it from Word or Canva as a PDF.");
 
     await ctx.runMutation(internal.cvReviews.reserve, { email });
-    const raw = await askJSON({
+    const raw = await askJSON({ feature: "cvReview",
       system: REVIEW_SYSTEM,
       prompt: `Target role: ${role}\n\nThe CV:\n<cv>\n${text.slice(0, 20000)}\n</cv>`,
       schema: ReviewSchema,
