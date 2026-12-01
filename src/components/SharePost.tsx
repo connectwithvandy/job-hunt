@@ -16,7 +16,7 @@ export function SharePost() {
   const [link, setLink] = useState("");
   const [busy, setBusy] = useState(false);
   const [note, setNote] = useState<{ ok: boolean; text: string } | null>(null);
-  if (!me || !me.canEdit || me.isOwner) return null;
+  if (!me || !me.canEdit) return null;
   if (me.sharePostAt && !note?.ok) return null;
 
   const openLinkedIn = async () => {
