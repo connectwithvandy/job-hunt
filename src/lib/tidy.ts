@@ -109,7 +109,7 @@ export const showCompany = (company: string) =>
         .replace(/^([^,]+),(?:[^,]*,)+[^,]*$/, "$1")
         .trim();
 
-import { forClient } from "../../convex/lib/company";
+import { decodeNumberCodes, forClient } from "../../convex/lib/company";
 export { forClient, hiringFor } from "../../convex/lib/company";
 
 /** The company a card shows: "Buildesk via Cravingcode" when a recruiter posted it for another company. */
@@ -120,7 +120,9 @@ export const employerLine = (j: { company: string; hiringFor?: string }) =>
  * Some boards send a posting as one block with its line breaks lost ("…operations.Our team", "KEY RESPONSIBILITIES"
  * run inline). Put breaks back so it reads as sections and lists (28 Nov review: "one 60-line block").
  */
-export function reflow(text: string) {
+export function reflow(raw: string) {
+  // Jobs saved before 1 Dec still carry "&#xa0;" and the like.
+  const text = decodeNumberCodes(raw);
   if ((text.match(/\n/g) ?? []).length >= 3) return text;
   let t = text
     // "operations.Our" → a sentence break.

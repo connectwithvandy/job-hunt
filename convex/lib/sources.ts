@@ -3,6 +3,7 @@
 // Job boards searched beside Dreamwork. Each one switches on when its key is set
 // on the deployment (npx convex env set NAME value). Himalayas and Hacker News need no key.
 
+import { decodeNumberCodes } from "./company";
 import { remoteForIndia, remoteWords } from "./places";
 import { titleMatches } from "./salesRoles";
 
@@ -25,7 +26,7 @@ export type Found = {
 };
 
 export function htmlToText(html: string) {
-  return html
+  return decodeNumberCodes(html)
     .replace(/<(script|style|noscript|svg)[\s\S]*?<\/\1>/gi, " ")
     .replace(/<br\s*\/?>|<\/(p|li|div|h\d)>/gi, "\n")
     .replace(/<[^>]+>/g, " ")

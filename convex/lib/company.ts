@@ -53,6 +53,15 @@ export function roleKey(company: string, title: string) {
   return `${companyKey(company)}|${title.toLowerCase().replace(/[^a-z0-9]/g, "")}`;
 }
 
+/** Number codes some boards leave in text ("&#xa0;" is a space, "&#8217;" an apostrophe) turned back into characters (1 Dec walk: LinkedIn SDR description full of "&#xa0;"). */
+export function decodeNumberCodes(text: string) {
+  return text.replace(/&#(x[0-9a-f]+|\d+);/gi, (m, code: string) => {
+    const n = code[0].toLowerCase() === "x" ? parseInt(code.slice(1), 16) : Number(code);
+    if (!Number.isFinite(n) || n <= 0 || n > 0x10ffff) return m;
+    return n === 0xa0 ? " " : String.fromCodePoint(n);
+  });
+}
+
 // Names some boards put in place of a hidden employer, or a page heading read as the company.
 const NO_NAME =
   /^(important company of the sector|leading|leading company|leading (mnc|organi[sz]ation|client|firm)|nameless|confidential|undisclosed|company confidential|stealth|stealth startup|recognized|reputed (company|mnc|organi[sz]ation)|talent acquisition team|hiring team|recruitment team|our client|a client|client of .*|t\d{2,4})$/i;
