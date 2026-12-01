@@ -33,12 +33,55 @@ async function csvFrom(file: File, name: string): Promise<string> {
 }
 
 /**
+ * Safari on a Mac unzips downloads by itself, so people end up with a folder, not the zip (1 Dec: the owner
+ * picked the folder and nothing happened). These find the CSV we need inside a chosen or dropped folder.
+ */
+const csvNameFor = (kind: "connections" | "chats") => (kind === "connections" ? "connections.csv" : "messages.csv");
+
+function csvInList(files: FileList | File[] | null | undefined, kind: "connections" | "chats"): File | null {
+  const want = csvNameFor(kind);
+  return Array.from(files ?? []).find((f) => f.name.toLowerCase() === want) ?? null;
+}
+
+async function csvInDroppedFolder(entry: FileSystemEntry, kind: "connections" | "chats"): Promise<File | null> {
+  if (entry.isFile) {
+    if (entry.name.toLowerCase() !== csvNameFor(kind)) return null;
+    return new Promise((res) => (entry as FileSystemFileEntry).file(res, () => res(null)));
+  }
+  if (!entry.isDirectory) return null;
+  const reader = (entry as FileSystemDirectoryEntry).createReader();
+  const children: FileSystemEntry[] = [];
+  // readEntries hands back at most ~100 at a time, so keep asking until it returns none.
+  for (;;) {
+    const batch = await new Promise<FileSystemEntry[]>((res) => reader.readEntries(res, () => res([])));
+    if (!batch.length) break;
+    children.push(...batch);
+  }
+  for (const child of children) {
+    const found = await csvInDroppedFolder(child, kind);
+    if (found) return found;
+  }
+  return null;
+}
+
+/**
  * The big "Choose the LinkedIn file" box: click or drop. The real file input stays (hidden visually, still
  * reachable by keyboard and screen readers), and the file is checked here before anything uploads.
  */
 function LinkedInFilePicker({ kind, file, onFile, disabled }: { kind: "connections" | "chats"; file: File | null; onFile: (f: File | null) => void; disabled?: boolean }) {
   const [over, setOver] = useState(false);
+  const [folderMsg, setFolderMsg] = useState("");
   const id = `linkedin-file-${kind}`;
+  const csvLabel = kind === "connections" ? "Connections.csv" : "messages.csv";
+  const fromFolder = (found: File | null) => {
+    if (found) {
+      setFolderMsg("");
+      onFile(found);
+    } else {
+      onFile(null);
+      setFolderMsg(`That folder has no ${csvLabel} in it. On LinkedIn's page, make sure ${kind === "connections" ? "Connections" : "Messages"} is ticked, then request the file again.`);
+    }
+  };
   const check = file ? checkLinkedInFile(file, kind) : null;
   return (
     <div className="w-full">
@@ -52,7 +95,14 @@ function LinkedInFilePicker({ kind, file, onFile, disabled }: { kind: "connectio
         onDrop={(e) => {
           e.preventDefault();
           setOver(false);
-          if (!disabled) onFile(e.dataTransfer.files?.[0] ?? null);
+          if (disabled) return;
+          const entry = e.dataTransfer.items?.[0]?.webkitGetAsEntry?.();
+          if (entry?.isDirectory) {
+            void csvInDroppedFolder(entry, kind).then(fromFolder);
+            return;
+          }
+          setFolderMsg("");
+          onFile(e.dataTransfer.files?.[0] ?? null);
         }}
         className={`flex cursor-pointer flex-col items-center gap-2 rounded-xl border-2 border-dashed px-4 py-6 text-center text-sm transition-colors ${
           over ? "border-accent bg-accent/10" : check?.ok ? "border-good bg-soft" : "border-line bg-soft hover:border-ink-3"
@@ -73,8 +123,31 @@ function LinkedInFilePicker({ kind, file, onFile, disabled }: { kind: "connectio
         accept=".zip,.csv,text/csv,application/zip"
         className="sr-only"
         disabled={disabled}
-        onChange={(e) => onFile(e.currentTarget.files?.[0] ?? null)}
+        onChange={(e) => {
+          setFolderMsg("");
+          onFile(e.currentTarget.files?.[0] ?? null);
+        }}
       />
+      <p className="mt-2 text-xs text-ink-3">
+        Got a folder instead of a zip? Your Mac unzipped it.{" "}
+        <label htmlFor={`${id}-folder`} className={`underline ${disabled ? "" : "cursor-pointer"}`}>
+          Choose the folder
+        </label>{" "}
+        or drop it on the box.
+      </p>
+      <input
+        id={`${id}-folder`}
+        type="file"
+        className="sr-only"
+        disabled={disabled}
+        {...({ webkitdirectory: "", directory: "" } as Record<string, string>)}
+        onChange={(e) => fromFolder(csvInList(e.currentTarget.files, kind))}
+      />
+      {folderMsg && (
+        <p className="mt-2 text-sm text-bad" role="status">
+          {folderMsg}
+        </p>
+      )}
       {check && !check.ok && (
         <p className="mt-2 text-sm text-bad" role="status">
           {check.message}
