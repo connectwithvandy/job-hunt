@@ -10,7 +10,6 @@ import type { NightFacts } from "./lib/nightStats";
 import { lockAt, trialOver } from "./lib/trial";
 import { aiLimit, FRESH_ALERTS_A_DAY, rateLimiter } from "./limits";
 import { internalMutation, jobCounts } from "./lib/functions";
-import { inMorningRun, morningProfiles } from "./users";
 
 /** What one person let in has done, for the owner's admin page. */
 type Usage = { accessId: Id<"access">; lastSeenAt?: number; setUp: boolean; jobs: number; scored: number; tailored: number; applied: number };
@@ -21,10 +20,14 @@ const STEPS = ["Let in", "Set up", "Searched", "Scored a job", "Tailored a CV", 
 export const healthFacts = internalQuery({
   args: { now: v.number() },
   handler: async (ctx, { now }): Promise<HealthFacts> => {
-    // Only people the morning search is meant to reach today: away members are skipped on purpose.
-    const profiles = [];
-    for (const p of await morningProfiles(ctx)) {
-      if (await inMorningRun(ctx, p, now)) profiles.push(p);
+    // The people this morning's search started with (saved by agent.dailyRun), not a fresh count: people who join or
+    // come back during the day weren't in it, and counting them made it look like the run missed them (1 Dec: "28 of 142").
+    const last = await ctx.db.query("morningRuns").order("desc").first();
+    const ids = last && now - last.at < 20 * 3_600_000 ? last.userIds : [];
+    const runs = [];
+    for (const id of ids) {
+      const run = (await ctx.db.query("profiles").withIndex("by_userId", (q) => q.eq("userId", id)).unique())?.lastAutopilot;
+      if (run && last && run.at >= last.at) runs.push(run);
     }
     const rows = (await ctx.db.query("access").withIndex("by_approved", (q) => q.eq("approved", true)).take(1000)).filter((r) => !isOwnerEmail(r.email));
     const config = aiLimit();
@@ -40,17 +43,20 @@ export const healthFacts = internalQuery({
       if (r.alertsOff) continue;
       const track = await ctx.db.query("tracks").withIndex("by_userId_and_key", (q) => q.eq("userId", r.userId)).first();
       if (!track) continue;
+      const profile = await ctx.db.query("profiles").withIndex("by_userId", (q) => q.eq("userId", r.userId)).unique();
+      // No search yet (joined after this morning's run) means no jobs to email: tomorrow's run picks them up (1 Dec: 26 people).
+      if (!profile?.lastAutopilot) continue;
       const covered = (r.paidUntil ?? 0) > now || (r.partner?.until ?? 0) > now;
       if (!covered) {
-        const seen = (await ctx.db.query("profiles").withIndex("by_userId", (q) => q.eq("userId", r.userId)).unique())?.lastSeenAt;
+        const seen = profile.lastSeenAt;
         if (!seen || now - seen > 3 * 86_400_000) continue;
       }
       dailyOf++;
       if (r.alertsAt && now - r.alertsAt < 26 * 3_600_000) dailySent++;
     }
     return {
-      people: profiles.length,
-      runs: profiles.flatMap((p) => (p.lastAutopilot ? [p.lastAutopilot] : [])),
+      people: ids.length,
+      runs,
       letIn: rows.length,
       paying: rows.length - unpaid.length,
       trialOver: rows.filter((r) => trialOver(r, now)).length,

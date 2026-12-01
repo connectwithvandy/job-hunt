@@ -523,6 +523,15 @@ export const freshAudience = internalQuery({
   },
 });
 
+/** Saves who this morning's search started with, for the health count (stats.healthFacts). */
+export const saveMorningRun = internalMutation({
+  args: { userIds: v.array(v.id("users")) },
+  handler: async (ctx, { userIds }) => {
+    await ctx.db.insert("morningRuns", { at: Date.now(), userIds });
+    return null;
+  },
+});
+
 export const recordAutopilot = internalMutation({
   args: { userId: v.id("users"), added: v.number(), scored: v.number(), strong: v.number(), funded: v.optional(v.number()), failed: v.optional(v.array(v.string())) },
   handler: async (ctx, { userId, ...run }) => {

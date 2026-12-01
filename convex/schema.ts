@@ -90,6 +90,8 @@ export default defineSchema({
     searches: v.number(),
   }).index("by_at", ["at"]),
   /** Everyone's usage totals, saved once a night, so the night email can show what changed that day (stats.nightFacts). */
+  /** Who each morning search started with, so the health count matches the run, not people who joined later that day (1 Dec). */
+  morningRuns: defineTable({ at: v.number(), userIds: v.array(v.id("users")) }),
   nightTotals: defineTable({ jobs: v.number(), scored: v.number(), tailored: v.number(), applied: v.number() }),
   /** Crashes and unexpected errors people hit in the app, emailed to the owner once an hour (errors.ts). */
   appErrors: defineTable({

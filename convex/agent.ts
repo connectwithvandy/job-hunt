@@ -617,7 +617,9 @@ async function searchTrack(ctx: ActionCtx, userId: Id<"users">, track: Doc<"trac
       return (err instanceof ConvexError ? String(err.data) : String((err as Error)?.message ?? err)).replace(/[()\n]/g, " ").slice(0, 80);
     };
     const failed = [...(missed === 0 ? [] : missed * 2 > settled.length ? [`Dreamwork (${why(settled.find((r) => r.status === "rejected"))})`] : ["Dreamwork, some titles"]), ...otherFailed];
-    if (!track.company && env.JSEARCH_API_KEY && google < Math.min(googleTitles, track.titles.length)) failed.push("Google Jobs (this month's free searches are used up)");
+    // Google Jobs skipped because the free monthly searches are shared out and used up is on purpose, not a failure
+    // (1 Dec: 190 searches over about 234 members left everyone 0, so every run said "failed").
+    if (!track.company && env.JSEARCH_API_KEY && google < Math.min(googleTitles, track.titles.length)) console.log(`Search ${track.key}: Google Jobs skipped, free searches used up`);
     return { added, failed };
 }
 
@@ -934,9 +936,13 @@ export const dailyRun = internalAction({
   handler: async (ctx, { light }) => {
     if (env.SCHEDULED_OFF === "1") return null;
     const userIds: Id<"users">[] = await ctx.runQuery(internal.users.autopilotUsers, {});
-    // One run per person, 45 seconds apart, so one slow person can't stop the rest and Dreamwork isn't asked
-    // by many people at once (failures came after 08:16 on busy mornings). 60 people end by about 8:45 IST.
-    for (const [i, userId] of userIds.entries()) await ctx.scheduler.runAfter(i * 45_000, internal.agent.autopilotFor, { userId, light });
+    if (!light) await ctx.runMutation(internal.users.saveMorningRun, { userIds });
+    // One run per person, spaced out, so one slow person can't stop the rest and Dreamwork isn't asked by many
+    // people at once (failures came after 08:16 on busy mornings). At most 45 seconds apart, closer when there are
+    // more people, so the last one starts within an hour, before the 9:15 owner email (1 Dec: 142 people at 45
+    // seconds took 1 hour 46 minutes). Never closer than 15 seconds.
+    const gap = Math.max(15_000, Math.min(45_000, Math.floor(3_600_000 / Math.max(1, userIds.length))));
+    for (const [i, userId] of userIds.entries()) await ctx.scheduler.runAfter(i * gap, internal.agent.autopilotFor, { userId, light });
     return null;
   },
 });

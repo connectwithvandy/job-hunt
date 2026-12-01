@@ -312,11 +312,8 @@ export const report = internalQuery({
     for (const r of rows) {
       const profile = await ctx.db.query("profiles").withIndex("by_userId", (q) => q.eq("userId", r.userId)).unique();
       const tracks = (await ctx.db.query("tracks").withIndex("by_userId_and_key", (q) => q.eq("userId", r.userId)).take(50)).filter((t) => t.status === "active");
-      let newJobs = 0;
-      for await (const j of ctx.db.query("jobs").withIndex("by_userId", (q) => q.eq("userId", r.userId)).order("desc")) {
-        if (j._creationTime < now - DAY || newJobs >= 500) break;
-        newJobs++;
-      }
+      // Counts up to 50: enough to tell none from many. Up to 500 a person read 13.8 MB of the 16 MB limit (1 Dec).
+      const newJobs = (await ctx.db.query("jobs").withIndex("by_userId", (q) => q.eq("userId", r.userId).gt("_creationTime", now - DAY)).take(50)).length;
       const run = profile?.lastAutopilot;
       const gotDaily = !!r.alertsAt && now - r.alertsAt < DAY;
       const gotFresh = r.freshDay === new Date(now + 19_800_000).toISOString().slice(0, 10) && (r.freshCount ?? 0) > 0;

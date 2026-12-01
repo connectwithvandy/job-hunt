@@ -3,7 +3,7 @@
 export type RunFacts = { at: number; added: number; scored: number; strong: number; failed?: string[] };
 
 export type HealthFacts = {
-  /** People with morning search on. */
+  /** People this morning's search started with (saved at the start of the run). */
   people: number;
   runs: RunFacts[];
   letIn: number;
@@ -27,7 +27,7 @@ const AI_WARN = 0.8;
 export function healthSection(f: HealthFacts, now: number, scoreCap: number) {
   const runs = f.runs.filter((r) => now - r.at < FRESH);
   const sum = (pick: (r: RunFacts) => number) => runs.reduce((n, r) => n + pick(r), 0);
-  // "Google Jobs (this month's free searches are used up)" counts as Google Jobs.
+  // "Dreamwork (fetch failed)" counts as Dreamwork. (Google Jobs used up is no longer a failure, 1 Dec.)
   const failed = new Map<string, number>();
   for (const r of runs) for (const name of r.failed ?? []) failed.set(name.split(" (")[0], (failed.get(name.split(" (")[0]) ?? 0) + 1);
   const failures = [...failed].sort((a, b) => b[1] - a[1]).map(([name, n]) => `${name} (${n})`);
