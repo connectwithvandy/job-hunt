@@ -20,8 +20,32 @@ export function referralRank(position: string) {
   return rank;
 }
 
-export function linkedInPeopleSearch(company: string, title: string) {
-  return `https://www.linkedin.com/search/results/people/?keywords=${encodeURIComponent(`${title} ${company}`)}`;
+/**
+ * The company name as LinkedIn profiles write it: "Salt in India" → "Salt", "Acme India Pvt Ltd" → "Acme".
+ * Board wording and legal suffixes make LinkedIn's company filter miss the people who work there.
+ */
+export function linkedInCompanyName(company: string) {
+  const name = company
+    .replace(/\s*\(for a client\)$/i, "")
+    .replace(/\s+(in|-|–)\s+(india|bengaluru|bangalore|mumbai|delhi|ncr|gurgaon|gurugram|noida|pune|hyderabad|chennai|uae|dubai)\b.*$/i, "")
+    .replace(/[,.]?\s+(india\s+)?(pvt\.?|private)?\s*(ltd\.?|limited|llp|inc\.?|llc|gmbh)\.?$/i, "")
+    .replace(/\s+india$/i, "")
+    .trim();
+  return name || company.trim();
+}
+
+/**
+ * LinkedIn people search using its Company and Title filters, not free keywords. Keywords matched any profile that
+ * mentioned the words, so "Talent Acquisition LinkedIn" found recruiters at other firms who use "LinkedIn Recruiter"
+ * (1 Dec, owner test). The Company filter still matches by name, so a short name like "Salt" can pull in a
+ * "Salt Edge" too; that is the best a plain link can do without LinkedIn's internal company number.
+ */
+export function linkedInPeopleSearch(company: string, title?: string, network?: "F" | "S") {
+  const q = new URLSearchParams({ company: linkedInCompanyName(company) });
+  if (title) q.set("title", title);
+  if (network) q.set("network", JSON.stringify([network]));
+  q.set("origin", "FACETED_SEARCH");
+  return `https://www.linkedin.com/search/results/people/?${q.toString()}`;
 }
 
 /** Same company and title, ignoring case and punctuation: one role seen on several boards or searches. */

@@ -102,7 +102,7 @@ export default function JobPage() {
         <p className="-mt-2 mb-3 text-sm text-ink-2">Find them on LinkedIn and save them here. For a call, look for a number under Contact info on their LinkedIn profile, or ask someone you both know, and add it to their card. Then message or call them in one click.</p>
         <div className="mb-4 flex flex-wrap gap-2">
           {[...(job.pack?.hiringManagerTitles ?? []), "Talent Acquisition"].map((t) => (
-            <a key={t} className="btn btn-ghost btn-sm" href={linkedInPeopleSearch(job.company, t)} target="_blank" rel="noreferrer">
+            <a key={t} className="btn btn-ghost btn-sm" href={linkedInPeopleSearch(hiringFor(job.description, job.company) ?? showCompany(job.company), t)} target="_blank" rel="noreferrer">
               Find {t} ↗
             </a>
           ))}
@@ -163,7 +163,7 @@ export default function JobPage() {
             {notAsked.length > 0 && <PeoplePicker jobId={job._id} people={notAsked} best={Math.min(2, notAsked.length)} />}
           </>
         )}
-        <LinkedInSearchLinks company={job.company} />
+        <LinkedInSearchLinks company={hiringFor(job.description, job.company) ?? showCompany(job.company)} />
         {job.outreach.length > 0 && (
           <div className="mt-5 space-y-3">
             {job.outreach.map((o) => (
@@ -610,8 +610,7 @@ type Stage = "score" | "tailor" | "apply" | "reach" | "interview" | "done";
  * this always works, costs nothing, and LinkedIn shows the people itself.
  */
 function LinkedInSearchLinks({ company }: { company: string }) {
-  const search = (network: "F" | "S") =>
-    `https://www.linkedin.com/search/results/people/?keywords=${encodeURIComponent(company)}&network=${encodeURIComponent(JSON.stringify([network]))}&origin=FACETED_SEARCH`;
+  const search = (network: "F" | "S") => linkedInPeopleSearch(company, undefined, network);
   return (
     <p className="mt-3 flex flex-wrap gap-2 text-sm">
       <a className="btn btn-ghost btn-sm" href={search("F")} target="_blank" rel="noreferrer">
