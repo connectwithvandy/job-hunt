@@ -623,7 +623,8 @@ export const claimShareDays = mutation({
     if (!link) throw new ConvexError("That doesn't look like a LinkedIn post link. On your post, press ⋯ then \"Copy link to post\".");
     const used = await ctx.db.query("access").withIndex("by_sharePostUrl", (q) => q.eq("sharePostUrl", link)).first();
     if (used) throw new ConvexError("That post has already been used.");
-    const paidUntil = Math.max(Date.now(), row.paidUntil ?? 0) + SHARE_DAYS * 86_400_000;
+    // Added after the trial too, so someone mid-trial gains 5 real days.
+    const paidUntil = Math.max(Date.now(), row.paidUntil ?? 0, lockAt(row) ?? 0) + SHARE_DAYS * 86_400_000;
     await ctx.db.patch("access", row._id, { paidUntil, sharePostUrl: link, sharePostAt: Date.now() });
     return paidUntil;
   },

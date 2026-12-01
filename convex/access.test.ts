@@ -118,3 +118,16 @@ test("the moving-into-sales note is saved for the owner", async () => {
   await as.mutation(api.access.setNote, { note: "  switching to Solutions Engineering " });
   expect((await row())?.note).toBe("switching to Solutions Engineering");
 });
+
+test("free days for a post start after the trial, so someone mid-trial gains them", async () => {
+  const { t, as, row } = await joiner();
+  const DAY = 86_400_000;
+  await t.run(async (ctx) => {
+    const r = await ctx.db.query("access").first();
+    await ctx.db.patch("access", r!._id, { approved: true, decidedAt: Date.now() - 3 * DAY });
+  });
+  const until = await as.mutation(api.access.claimShareDays, { url: "https://www.linkedin.com/feed/update/urn:li:activity:1000000000000000001/" });
+  const trialEndsIn = (await row())!.decidedAt! + 10 * DAY;
+  expect(until).toBeGreaterThanOrEqual(trialEndsIn + 5 * DAY - 1000);
+  expect((await row())?.paidUntil).toBe(until);
+});
