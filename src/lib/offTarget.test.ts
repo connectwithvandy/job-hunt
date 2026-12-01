@@ -60,3 +60,12 @@ it("30 Nov review: sales pay-team jobs fold too", () => {
   // Selling pay software is still sales.
   expect(offTarget("Account Executive, Compensation Software", "Pave")).toBe(false);
 });
+
+it("1 Dec review: hotel sales and 'Manager-Accounts' bookkeeping fold", () => {
+  expect(offTarget("Sales Manager (Delhi)", "AccorHotel")).toBe(true);
+  expect(offTarget("Sales Manager", "Marriott Hotels")).toBe(true);
+  expect(offTarget("Enterprise Account Executive", "Hotelogix")).toBe(false);
+  expect(backOffice("Dy Manager-Accounts")).toBe(true);
+  expect(backOffice("Assistant Manager - Key Accounts")).toBe(false);
+  expect(backOffice("Sales Manager - Accounts")).toBe(false);
+});

@@ -271,7 +271,7 @@ function isLeader(words: string[]) {
 
 // Finance and back-office jobs that borrow sales words: in India an "Accounts Executive" keeps the books.
 const BACK_OFFICE =
-  /\b(accounts? (payable|receivable)|accountant|accounting|bookkeep\w*|revenue accounting|f&a|fp&a|taxation|payroll|audit(or)?|(?<!key )(?<!strategic )accounts (executive|assistant|officer|manager))\b|\bexecutive\W+accounts\b|\bfinance executive\b|\baccounts? (and|&) finance\b|\bfinance (and|&) accounts?\b|\btally\b(?! solutions)/i;
+  /\b(accounts? (payable|receivable)|accountant|accounting|bookkeep\w*|revenue accounting|f&a|fp&a|taxation|payroll|audit(or)?|(?<!key )(?<!strategic )accounts (executive|assistant|officer|manager))\b|\b(executive|manager)\W+accounts\b|\bfinance executive\b|\baccounts? (and|&) finance\b|\bfinance (and|&) accounts?\b|\btally\b(?! solutions)/i;
 
 const SHOP_TITLE = /\b(jewell?e?ry|showroom|retail store|store (sales|executive|manager)|food (and|&) beverage|f&b|banquets?|counter sales|beauty advisor)\b/i;
 
@@ -302,6 +302,8 @@ const BOOKS = /\b(accounts? (payable|receivables?)|accountant|accounting|bookkee
  * 30 Nov: pay-team jobs ("UiPath Sales Compensation Manager") were guessed as likely sales matches.
  */
 export const offTarget = (title: string, company = "") =>
+  // 1 Dec review: "Sales Manager (Delhi)" at AccorHotel went to 15 people; no leading \b so "AccorHotel" matches.
+  /(hotels?|resorts?)\b/i.test(company) ||
   /\b(hospitals?|clinics?|healthcare services|educational|education consultants|school|jewel+e?rs?|apparel|fashion|boutique|gyms?|fitness|wellness|salons?|spas?|yoga|beauty)\b/i.test(company) ||
   /\b(assistant|food\s*(?:&|and)\s*beverage|f\s*&\s*b|catering|banquet|jewel+e?ry|jewellery|showroom|retail store|store sales|counter sales|decor|furniture|hotel|restaurant|real estate site|telecaller|tele-?calling|retail sales|retail|marketing executive|research executive|intelligence & research|hospital|pharma(?:ceutical)? sales|medical representative|admissions?|counsellor|counselor|metals?|steel|cement|chemicals|gym|fitness|membership (sales|advisor|consultant)|personal trainer|salon|spa|gt|general trade|modern trade|recruit(?:ing|er)|walk-?in|walking drive|personal insurance|hr business partner|human resources|order to cash|finance technology|demand planner|s&op|accounts,? administration|sales compensation|(?:compensation|payroll) (?:manager|analyst|specialist|lead|partner|executive))\b/i.test(title);
 
