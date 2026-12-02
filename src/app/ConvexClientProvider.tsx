@@ -6,7 +6,9 @@ import { useEffect } from "react";
 import { api } from "../../convex/_generated/api";
 import { reportError, setErrorSender } from "@/lib/errors";
 
-const convex = new ConvexReactClient(process.env.NEXT_PUBLIC_CONVEX_URL!);
+// No "Leave site?" box: Convex shows one while any save is still in flight (2 Dec 2026: it popped on live /companies
+// with nothing typed, from the page-load saves). Every form here saves on its own button, so the box only scared people.
+const convex = new ConvexReactClient(process.env.NEXT_PUBLIC_CONVEX_URL!, { unsavedChangesWarning: false });
 
 /** Sends crashes and unexpected errors to the owner, who gets them by email within the hour. */
 function ErrorReporter() {
