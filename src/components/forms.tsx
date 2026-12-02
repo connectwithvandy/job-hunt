@@ -15,7 +15,8 @@ import { type ActionState, attempt, Feedback, Spinner } from "./ui";
 const fileClass =
   "block w-full max-w-full text-sm text-ink-2 file:mr-3 file:rounded-full file:border-0 file:bg-soft file:px-4 file:py-2 file:text-sm file:font-medium file:text-ink hover:file:bg-line";
 
-export function UploadResume({ replace, onAdded }: { replace?: { _id: Id<"resumes">; label: string }; onAdded?: (id: Id<"resumes">) => void }) {
+/** first: the person has no CV yet, so the form says "Add your CV", not "another" (2 Dec 2026 fresh-eyes walk). */
+export function UploadResume({ replace, onAdded, first }: { replace?: { _id: Id<"resumes">; label: string }; onAdded?: (id: Id<"resumes">) => void; first?: boolean }) {
   const generateUploadUrl = useMutation(api.users.generateUploadUrl);
   const setPhoto = useMutation(api.users.setPhoto);
   const readCv = useAction(api.agent.readCv);
@@ -48,10 +49,10 @@ export function UploadResume({ replace, onAdded }: { replace?: { _id: Id<"resume
         setBusy("");
       }}
     >
-      <h2 className="display mb-1 text-2xl">{replace ? `Replace "${replace.label}"` : "Add another CV"}</h2>
+      <h2 className="display mb-1 text-2xl">{replace ? `Replace "${replace.label}"` : first ? "Add your CV" : "Add another CV"}</h2>
       <p className="mb-5 text-sm text-ink-2">
         PDF or Word. JobPipe reads it in, keeping every role, bullet and number.
-        {replace ? " This replaces the CV below." : " Keep one per angle, like an SDR Leader CV and a GTM CV, and pick which role uses which."}
+        {replace ? " This replaces the CV below." : first ? "" : " Keep one per angle, like an SDR Leader CV and a GTM CV, and pick which role uses which."}
       </p>
       {!replace && (
         <label className="mb-4 block">

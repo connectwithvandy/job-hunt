@@ -54,7 +54,7 @@ export default function Cvs() {
 
       {picked === "new" || !current ? (
         <div className="no-print max-w-3xl">
-          <UploadResume onAdded={setPicked} />
+          <UploadResume onAdded={setPicked} first={!me.resumes.length} />
         </div>
       ) : (
         <>
