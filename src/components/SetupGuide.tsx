@@ -57,7 +57,10 @@ function StepHelp({ step, jobs, bestJob, foundNote }: { step: GuideStep; jobs: n
 }
 
 /** hold: another pop-up is showing (where to work), so the guide's pop-up waits for the next visit. */
-export function SetupGuide({ progress, bestJob, foundNote, hold }: { progress: GuideProgress; bestJob?: string; foundNote: string; hold?: boolean }) {
+/** who: the account's email. The browser remembers "seen" and "hidden" per account, so a second account on the same
+ * laptop still gets its guide (2 Dec 2026: the owner signed up a new account and saw no guide at all). */
+export function SetupGuide({ progress, bestJob, foundNote, hold, who }: { progress: GuideProgress; bestJob?: string; foundNote: string; hold?: boolean; who: string }) {
+  const key = (name: string) => `${name}:${who}`;
   const [hidden, setHidden] = useState(false);
   const [expanded, setExpanded] = useState(false);
   const [popup, setPopup] = useState(false);
@@ -70,23 +73,23 @@ export function SetupGuide({ progress, bestJob, foundNote, hold }: { progress: G
   useEffect(() => {
     // Read after the first paint: the server has no browser storage.
     const t = setTimeout(() => {
-      setHidden(remembered("guide-hidden"));
+      setHidden(remembered(`guide-hidden:${who}`));
     }, 0);
     return () => clearTimeout(t);
-  }, []);
+  }, [who]);
 
   // The pop-up shows once per step, a moment after the page opens.
   useEffect(() => {
     // Once another pop-up has shown this visit, the guide's waits for the next visit: never two in a row.
     if (hold) heldThisVisit.current = true;
-    if (heldThisVisit.current || !nextKey || remembered(`guide-seen-${nextKey}`)) return;
+    if (heldThisVisit.current || !nextKey || remembered(`guide-seen-${nextKey}:${who}`)) return;
     const t = setTimeout(() => setPopup(true), 1500);
     return () => clearTimeout(t);
-  }, [nextKey, hold]);
+  }, [nextKey, hold, who]);
 
   if (!next) return null;
   const closePopup = () => {
-    remember(`guide-seen-${next.key}`);
+    remember(key(`guide-seen-${next.key}`));
     setPopup(false);
   };
   const open = picked ?? next.key;
@@ -110,7 +113,7 @@ export function SetupGuide({ progress, bestJob, foundNote, hold }: { progress: G
             <button type="button" className="btn-text" onClick={() => setExpanded(true)}>
               All steps
             </button>
-            <button type="button" className="btn-text" onClick={() => (remember("guide-hidden"), setHidden(true))}>
+            <button type="button" className="btn-text" onClick={() => (remember(key("guide-hidden")), setHidden(true))}>
               Hide
             </button>
           </span>
@@ -123,7 +126,7 @@ export function SetupGuide({ progress, bestJob, foundNote, hold }: { progress: G
         <section id="setup-guide" className="card mb-8 scroll-mt-6 p-6">
           <div className="flex items-baseline justify-between gap-3">
             <h2 className="text-lg font-semibold">Get JobPipe working for you</h2>
-            <button type="button" className="text-xs text-ink-3 hover:text-ink" onClick={() => (remember("guide-hidden"), setHidden(true))}>
+            <button type="button" className="text-xs text-ink-3 hover:text-ink" onClick={() => (remember(key("guide-hidden")), setHidden(true))}>
               Hide
             </button>
           </div>
@@ -175,7 +178,7 @@ export function SetupGuide({ progress, bestJob, foundNote, hold }: { progress: G
         </section>
       )}
       {hidden && (
-        <button type="button" className="mb-6 text-sm text-ink-3 underline hover:text-ink" onClick={() => (remember("guide-hidden", false), setHidden(false))}>
+        <button type="button" className="mb-6 text-sm text-ink-3 underline hover:text-ink" onClick={() => (remember(key("guide-hidden"), false), setHidden(false))}>
           Show setup guide ({doneCount} of {steps.length} done)
         </button>
       )}

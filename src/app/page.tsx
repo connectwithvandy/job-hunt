@@ -403,6 +403,7 @@ export default function Today() {
       {locksAt && <TrialEndingPopup locksAt={locksAt} strong={strongAll.length} tailored={jobs.filter((j) => j.hasPack || j.pack).length} />}
       {!me.placesAsked && <PlacesPopup location={me.location} workModes={me.workModes} />}
       <SetupGuide
+        who={me.email}
         hold={!me.placesAsked}
         progress={{
           hasCv: !!me.resume,
