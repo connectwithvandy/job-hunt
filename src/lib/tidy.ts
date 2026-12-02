@@ -99,8 +99,8 @@ export const showCompany = (company: string) =>
     : // An agency posting for an unnamed client (1 Dec): say so, so nobody thinks the agency is the employer.
       forClient(company)
       ? `${company.trim()} (for a client)`
-      : company
-        .trim()
+      : // A careers-site id as the name: "CheckPointSoftwareTechnologies2" → "Check Point" (2 Dec).
+        tenantName(company.trim())
         // Words a board cut short or prefixed: "Cravingcode Technologie" → "Technologies", "Us Scimplify" → "Scimplify".
         .replace(/\bTechnologie$/, "Technologies")
         .replace(/\bSolution$/, "Solutions")
@@ -109,7 +109,7 @@ export const showCompany = (company: string) =>
         .replace(/^([^,]+),(?:[^,]*,)+[^,]*$/, "$1")
         .trim();
 
-import { decodeNumberCodes, forClient } from "../../convex/lib/company";
+import { decodeNumberCodes, forClient, tenantName } from "../../convex/lib/company";
 export { forClient, hiringFor } from "../../convex/lib/company";
 
 /** The company a card shows: "Buildesk via Cravingcode" when a recruiter posted it for another company. */

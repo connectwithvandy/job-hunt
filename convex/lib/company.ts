@@ -70,7 +70,7 @@ const NO_NAME =
  * A careers-site tenant id used as the name: "CheckPointSoftwareTechnologies2" becomes "Check Point". Only names with
  * no spaces that end in digits, so a real name written in one word ("HubSpot") is left alone (2 Dec 2026).
  */
-function tenantName(name: string) {
+export function tenantName(name: string) {
   const m = /^([A-Za-z]+?)\d+$/.exec(name);
   if (!m || !/[a-z][A-Z]/.test(m[1])) return name;
   const words = m[1].replace(/((?:Software|Technologies|Technology|Solutions|Services|India|Inc|Ltd|Limited))+$/, "") || m[1];

@@ -25,3 +25,10 @@ test("a role in two Indian cities names both, Bengaluru first", () => {
   expect(tidyPlace("Biba Indira Nagar, Bengaluru")).toBe("Bengaluru");
   expect(tidyPlace("Pune, Mumbai, Delhi, Bengaluru")).toBe("Bengaluru, Pune +2");
 });
+
+test("showCompany turns a careers-site id into the company name", async () => {
+  const { showCompany } = await import("./tidy");
+  expect(showCompany("CheckPointSoftwareTechnologies2")).toBe("Check Point");
+  expect(showCompany("HubSpot")).toBe("HubSpot");
+  expect(showCompany("Salesforce1")).toBe("Salesforce1");
+});
