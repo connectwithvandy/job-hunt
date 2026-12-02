@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { offTarget } from "./jobFilters";
-import { backOffice } from "../../convex/lib/salesRoles";
+import { backOffice, titleMatches } from "../../convex/lib/salesRoles";
 
 it("29 Nov: gym and salon sales fold into looser matches", () => {
   expect(offTarget("Business Development Manager", "Kris Gethin Gyms")).toBe(true);
@@ -68,4 +68,13 @@ it("1 Dec review: hotel sales and 'Manager-Accounts' bookkeeping fold", () => {
   expect(backOffice("Dy Manager-Accounts")).toBe(true);
   expect(backOffice("Assistant Manager - Key Accounts")).toBe(false);
   expect(backOffice("Sales Manager - Accounts")).toBe(false);
+});
+
+it("2 Dec review: software engineer jobs on a GTM team don't reach GTM Engineer searches", () => {
+  expect(titleMatches("GTM Engineer", "Software Engineer - Fullstack (GTM)")).toBe(false);
+  expect(titleMatches("GTM Engineer", "Staff Software Engineer - Fullstack (GTM)")).toBe(false);
+  expect(titleMatches("GTM Engineer", "Senior GTM Engineer")).toBe(true);
+  expect(titleMatches("GTM Systems Engineer", "GTM Systems Engineer")).toBe(true);
+  // Selling software is still sales.
+  expect(titleMatches("Sales Manager", "Sales Manager - Software")).toBe(true);
 });
