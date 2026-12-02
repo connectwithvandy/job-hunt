@@ -668,15 +668,27 @@ export const claimFirstScoring = internalMutation({
   },
 });
 
+/**
+ * Older than 45 days: posted then, or (no date given) saved then. The automatic runs don't pay to score these; Score on
+ * Jobs still scores them (owner, 2 Dec 2026). A posting with no date counts from when JobPipe found it.
+ */
+export const SCORE_MAX_AGE_DAYS = 45;
+export function tooOldToScore(j: { postedAt?: string; _creationTime: number }, now: number) {
+  const posted = j.postedAt ? Date.parse(j.postedAt) : NaN;
+  const since = Number.isFinite(posted) ? posted : j._creationTime;
+  return now - since > SCORE_MAX_AGE_DAYS * 86_400_000;
+}
+
 /** Newest jobs not scored yet, for the morning run. */
 export const unscoredIds = internalQuery({
   args: { userId: v.id("users"), limit: v.number() },
   handler: async (ctx, { userId, limit }) => {
+    const now = Date.now();
     const recent = await ctx.db.query("jobs").withIndex("by_userId", (q) => q.eq("userId", userId)).order("desc").take(300);
     // The best quick fits first, so the day's AI scores go where they matter. Jobs that aren't B2B sales (offTarget) or
     // have no real employer are skipped: the morning run doesn't pay to score them. Score on Jobs still scores them.
     return recent
-      .filter((j) => j.status === "new" && !j.scores?.length && j.liveCheck?.state !== "closed" && !offTarget(j.title, j.company) && !junkCompany(j.company))
+      .filter((j) => j.status === "new" && !j.scores?.length && j.liveCheck?.state !== "closed" && !offTarget(j.title, j.company) && !junkCompany(j.company) && !tooOldToScore(j, now))
       .sort((a, b) => (b.quickFit ?? 0) - (a.quickFit ?? 0))
       .slice(0, limit)
       .map((j) => j._id);
@@ -704,9 +716,10 @@ export const unscoredSince = internalQuery({
   args: { userId: v.id("users"), since: v.number(), limit: v.number() },
   handler: async (ctx, { userId, since, limit }) => {
     const out = [];
+    const now = Date.now();
     for await (const j of ctx.db.query("jobs").withIndex("by_userId", (q) => q.eq("userId", userId)).order("desc")) {
       if (j._creationTime < since) break;
-      if (j.status === "new" && !j.scores?.length && !offTarget(j.title, j.company) && !junkCompany(j.company)) out.push(j);
+      if (j.status === "new" && !j.scores?.length && !offTarget(j.title, j.company) && !junkCompany(j.company) && !tooOldToScore(j, now)) out.push(j);
     }
     return out.sort((a, b) => (b.quickFit ?? 0) - (a.quickFit ?? 0)).slice(0, limit).map((j) => j._id);
   },

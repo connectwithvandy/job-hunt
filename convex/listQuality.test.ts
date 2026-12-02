@@ -125,3 +125,14 @@ test("not-B2B-sales rows from the 2 Dec review are off target; real ones aren't"
     expect(offTarget(t, c), `${t} @ ${c}`).toBe(true);
   for (const [t, c] of [["Business Development Executive", "Frost & Sullivan"], ["Account Executive", "Check Point"], ["SDR", "Pepperstone"]]) expect(offTarget(t, c), `${t} @ ${c}`).toBe(false);
 });
+
+test("automatic scoring skips jobs older than 45 days", async () => {
+  const { tooOldToScore } = await import("./jobs");
+  const now = Date.parse("2026-12-02T00:00:00Z");
+  const day = 86_400_000;
+  expect(tooOldToScore({ postedAt: "2026-10-01", _creationTime: now }, now)).toBe(true);
+  expect(tooOldToScore({ postedAt: "2026-11-20", _creationTime: now - 60 * day }, now)).toBe(false);
+  // No date: counts from when it was saved.
+  expect(tooOldToScore({ _creationTime: now - 50 * day }, now)).toBe(true);
+  expect(tooOldToScore({ postedAt: "soon", _creationTime: now - 3 * day }, now)).toBe(false);
+});
