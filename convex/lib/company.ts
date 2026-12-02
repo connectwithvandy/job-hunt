@@ -66,6 +66,17 @@ export function decodeNumberCodes(text: string) {
 const NO_NAME =
   /^(important company of the sector|leading|leading company|leading (mnc|organi[sz]ation|client|firm)|nameless|confidential|undisclosed|company confidential|stealth|stealth startup|recognized|reputed (company|mnc|organi[sz]ation)|talent acquisition team|hiring team|recruitment team|our client|a client|client of .*|t\d{2,4})$/i;
 
+/**
+ * A careers-site tenant id used as the name: "CheckPointSoftwareTechnologies2" becomes "Check Point". Only names with
+ * no spaces that end in digits, so a real name written in one word ("HubSpot") is left alone (2 Dec 2026).
+ */
+function tenantName(name: string) {
+  const m = /^([A-Za-z]+?)\d+$/.exec(name);
+  if (!m || !/[a-z][A-Z]/.test(m[1])) return name;
+  const words = m[1].replace(/((?:Software|Technologies|Technology|Solutions|Services|India|Inc|Ltd|Limited))+$/, "") || m[1];
+  return words.replace(/([a-z])([A-Z])/g, "$1 $2");
+}
+
 /** A company name as a person would write it: escaped symbols put back, and hidden employers left blank. */
 export function cleanCompany(name: string) {
   const fixed = name
@@ -79,7 +90,7 @@ export function cleanCompany(name: string) {
     .replace(/^(.+?) \1$/i, "$1");
   // A careers-site id with the legal suffix glued on: "Razorpaysoftwareprivatelimited" becomes "Razorpay".
   const glued = /^([a-z]{3,}?)(?:software|technologies|technology|solutions|services|india)?(?:privatelimited|pvtltd)$/i.exec(fixed);
-  const named = glued ? glued[1][0].toUpperCase() + glued[1].slice(1).toLowerCase() : fixed;
+  const named = glued ? glued[1][0].toUpperCase() + glued[1].slice(1).toLowerCase() : tenantName(fixed);
   // A country code, or a tagline with several commas ("Rewards, Payouts, Perks, Loyalty & Engagement"), isn't a company.
   if (/^(us|usa|uk|in|india|global|remote)$/i.test(named) || (named.match(/,/g) ?? []).length >= 2) return "";
   return NO_NAME.test(named) ? "" : named;
@@ -95,6 +106,29 @@ const ALIASES: Record<string, string> = { hpe: "hewlettpackardenterprise", gskca
 // Indian places and work settings a title can end with: "Enterprise AE | New Logo | Mumbai" and "… | Bangalore" are one
 // role posted per city (27 Nov review: Jamf three times). Other countries stay apart: a UK role isn't an Australian one.
 const TITLE_PLACE = /^(bengaluru|bangalore|mumbai|delhi|new delhi|ncr|delhi ncr|gurgaon|gurugram|noida|pune|chennai|hyderabad|kolkata|ahmedabad|kochi|jaipur|chandigarh|lucknow|indore|surat|nagpur|bhopal|coimbatore|kanpur|patna|vadodara|visakhapatnam|vizag|thane|navi mumbai|ludhiana|india|pan india|remote|hybrid|on-?site|east|west|north|south)$/;
+
+/**
+ * One row per role a company posts again and again with small changes after a dash: Frost & Sullivan listed
+ * "Business Development Executive – Industrial", "– Healthcare", "– Mobility" and three more (2 Dec 2026 review).
+ * Only when a company has 3 or more rows with the same title before the dash, so two real roles like
+ * "AE - Enterprise" and "AE - Mid-Market" both stay. The newest row of each group is kept; order is unchanged.
+ */
+export function mergeRepeats<T>(rows: T[], read: (r: T) => { company: string; title: string; time: number }) {
+  const keyOf = (r: T) => {
+    const { company, title } = read(r);
+    const base = title.split(/\s*[–—|(]\s*|\s+-\s+/)[0].toLowerCase().replace(/[^a-z0-9]/g, "");
+    return `${companyKey(company.replace(/\(.*?\)/g, " "))}|${base}`;
+  };
+  const groups = new Map<string, T[]>();
+  for (const r of rows) groups.set(keyOf(r), [...(groups.get(keyOf(r)) ?? []), r]);
+  const drop = new Set<T>();
+  for (const g of groups.values()) {
+    if (g.length < 3) continue;
+    const newest = g.reduce((a, b) => (read(b).time > read(a).time ? b : a));
+    for (const r of g) if (r !== newest) drop.add(r);
+  }
+  return rows.filter((r) => !drop.has(r));
+}
 
 export function sameRoleKey(company: string, title: string) {
   const c = companyKey(company.replace(/\(.*?\)/g, " "));

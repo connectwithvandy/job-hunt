@@ -38,7 +38,7 @@ export const indiaPage = internalQuery({
     const page = await ctx.db.query("careerJobs").withIndex("by_india", (q) => q.eq("india", true)).paginate({ numItems: 1500, cursor });
     return {
       rows: page.page
-        .filter((r) => !/^(linkedin|gjobs):/.test(r.externalId))
+        .filter((r) => !/^(linkedin|gjobs|lipost):/.test(r.externalId))
         .map((r) => ({ externalId: r.externalId, company: r.company, title: r.title, location: r.location, workSetting: r.workSetting, postedAt: r.postedAt, url: r.url })),
       cursor: page.isDone ? null : page.continueCursor,
     };

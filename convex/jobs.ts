@@ -7,7 +7,7 @@ import type { Doc, Id } from "./_generated/dataModel";
 import { getAuthUserId } from "@convex-dev/auth/server";
 import { requireUserId } from "./lib/auth";
 import { withChats } from "./lib/chats";
-import { AGGREGATORS, cleanCompany, companyKey, hiringFor, referralRank, roleKey } from "./lib/company";
+import { AGGREGATORS, cleanCompany, companyKey, hiringFor, junkCompany, referralRank, roleKey } from "./lib/company";
 import { unverifiedNumbers } from "./lib/facts";
 import { fitTwoPages as fitLength } from "./lib/cvLength";
 import { noteBoard } from "./careers";
@@ -15,7 +15,7 @@ import { outcomeOf } from "./lib/outcomes";
 import { SKIP_BELOW } from "./lib/posting";
 import { cvSenior, cvWords, isLender, quickFit, quickFitParts, strongCompany } from "./lib/quickFit";
 import { readWorkModes } from "./lib/defaults";
-import { backOffice, shopFloor } from "./lib/salesRoles";
+import { backOffice, offTarget, shopFloor } from "./lib/salesRoles";
 import { briefV, followUpV, hiringContactV, jobFields, liveCheckV, resumeV, jobStatusV, outreachStatusV, outreachV, packV, prepV, callScriptV, researchV, scoreV } from "./lib/validators";
 import { dropCss } from "./lib/inbox";
 
@@ -673,9 +673,10 @@ export const unscoredIds = internalQuery({
   args: { userId: v.id("users"), limit: v.number() },
   handler: async (ctx, { userId, limit }) => {
     const recent = await ctx.db.query("jobs").withIndex("by_userId", (q) => q.eq("userId", userId)).order("desc").take(300);
-    // The best quick fits first, so the day's AI scores go where they matter.
+    // The best quick fits first, so the day's AI scores go where they matter. Jobs that aren't B2B sales (offTarget) or
+    // have no real employer are skipped: the morning run doesn't pay to score them. Score on Jobs still scores them.
     return recent
-      .filter((j) => j.status === "new" && !j.scores?.length && j.liveCheck?.state !== "closed")
+      .filter((j) => j.status === "new" && !j.scores?.length && j.liveCheck?.state !== "closed" && !offTarget(j.title, j.company) && !junkCompany(j.company))
       .sort((a, b) => (b.quickFit ?? 0) - (a.quickFit ?? 0))
       .slice(0, limit)
       .map((j) => j._id);
@@ -705,7 +706,7 @@ export const unscoredSince = internalQuery({
     const out = [];
     for await (const j of ctx.db.query("jobs").withIndex("by_userId", (q) => q.eq("userId", userId)).order("desc")) {
       if (j._creationTime < since) break;
-      if (j.status === "new" && !j.scores?.length) out.push(j);
+      if (j.status === "new" && !j.scores?.length && !offTarget(j.title, j.company) && !junkCompany(j.company)) out.push(j);
     }
     return out.sort((a, b) => (b.quickFit ?? 0) - (a.quickFit ?? 0)).slice(0, limit).map((j) => j._id);
   },

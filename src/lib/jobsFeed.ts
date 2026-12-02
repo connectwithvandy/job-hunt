@@ -1,4 +1,5 @@
 import { CITIES, FAMILIES, type Family } from "../../convex/lib/publicRole";
+import { mergeRepeats, sameRoleKey } from "../../convex/lib/company";
 import { LEGAL } from "./legal";
 import { placeIn, rolesInCity, type PublicRole } from "./publicRoles";
 
@@ -53,14 +54,18 @@ export async function findJobs(args: { role?: string; city?: string; company?: s
   const family = familyOf(roleText);
   const lists = await Promise.all((city ? [city] : CITIES).map((c) => rolesInCity(c.slug)));
   const seen = new Set<string>();
-  const roles = lists
+  // One row per role: the same role listed in several cities, or under a new id, counts once (2 Dec 2026).
+  const sameRole = new Set<string>();
+  const found = lists
     .flat()
     .filter((r) => !seen.has(r.code) && !!seen.add(r.code))
     .filter((r) => !family || r.family === family)
     // A role written in words the families don't cover ("pre-sales") matches on the title instead.
     .filter((r) => family || !roleText.trim() || titleHas(r.title, roleText))
     .filter((r) => !company || r.company.toLowerCase().includes(company))
-    .sort((a, b) => (Date.parse(b.postedAt ?? "") || 0) - (Date.parse(a.postedAt ?? "") || 0));
+    .sort((a, b) => (Date.parse(b.postedAt ?? "") || 0) - (Date.parse(a.postedAt ?? "") || 0))
+    .filter((r) => !sameRole.has(sameRoleKey(r.company, r.title)) && !!sameRole.add(sameRoleKey(r.company, r.title)));
+  const roles = mergeRepeats(found, (r) => ({ company: r.company, title: r.title, time: Date.parse(r.postedAt ?? "") || 0 }));
   return {
     total: roles.length,
     jobs: roles.slice(0, MAX).map((r) => shape(r, city)),

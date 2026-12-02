@@ -1,10 +1,10 @@
 import { expect, test } from "vitest";
 import { regionsOf } from "../src/lib/regions";
 import { payText } from "../src/lib/money";
-import { cleanCompany, sameRoleKey } from "./lib/company";
+import { cleanCompany, mergeRepeats, sameRoleKey } from "./lib/company";
 import { openDoors } from "./lib/posting";
 import { quickFit } from "./lib/quickFit";
-import { backOffice, shopFloor } from "./lib/salesRoles";
+import { backOffice, offTarget, shopFloor } from "./lib/salesRoles";
 
 const nearBlr = (location: string, title = "Account Executive", workSetting?: string) => regionsOf({ location, title, workSetting }).includes("blr");
 
@@ -93,4 +93,35 @@ test("recruiting agencies and reposting boards are left out; real companies aren
     expect(AGGREGATORS.test(c), c).toBe(true);
   for (const c of ["Tata Consultancy Services", "Stripe", "HubSpot", "Freshworks", "Saint Fox Consultancy", "Paytm Payments Services", "Talentica", "Recruit Holdings Co"])
     expect(AGGREGATORS.test(c), c).toBe(false);
+});
+
+test("careers-site ids read as company names; one-word real names stay (2 Dec)", () => {
+  expect(cleanCompany("CheckPointSoftwareTechnologies2")).toBe("Check Point");
+  expect(cleanCompany("HubSpot")).toBe("HubSpot");
+  expect(cleanCompany("Freshworks")).toBe("Freshworks");
+  expect(cleanCompany("2coms")).toBe("2coms");
+  expect(cleanCompany("Salesforce1")).toBe("Salesforce1");
+});
+
+test("a role posted many times with new endings keeps one row; two real roles both stay (2 Dec)", () => {
+  const row = (title: string, time: number, company = "Frost & Sullivan") => ({ company, title, time });
+  const frost = ["Industrial", "Healthcare", "Mobility", "Energy", "ICT", "Chemicals"].map((s, i) => row(`Business Development Executive – ${s}`, i));
+  const ae = [row("Account Executive - Enterprise", 1, "Stripe"), row("Account Executive - Mid-Market", 2, "Stripe")];
+  const out = mergeRepeats([...frost, ...ae], (r) => r);
+  expect(out.filter((r) => r.company === "Frost & Sullivan").map((r) => r.title)).toEqual(["Business Development Executive – Chemicals"]);
+  expect(out.filter((r) => r.company === "Stripe")).toHaveLength(2);
+});
+
+test("not-B2B-sales rows from the 2 Dec review are off target; real ones aren't", () => {
+  for (const [t, c] of [
+    ["Business Development Executive", "Mellow Designs"],
+    ["Sales Executive", "Overqualified Housewives"],
+    ["Business Development Manager", "Pepper Communications Group"],
+    ["Business Development Executive", "Vrinda International"],
+    ["Key Account Executive - Marketplace", "Ergode"],
+    ["Inside Sales Executive - Only Female Candidates Required", "Acme"],
+    ["Freelance Business Development Associate", "Acme"],
+  ])
+    expect(offTarget(t, c), `${t} @ ${c}`).toBe(true);
+  for (const [t, c] of [["Business Development Executive", "Frost & Sullivan"], ["Account Executive", "Check Point"], ["SDR", "Pepperstone"]]) expect(offTarget(t, c), `${t} @ ${c}`).toBe(false);
 });

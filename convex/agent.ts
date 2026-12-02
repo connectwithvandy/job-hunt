@@ -17,7 +17,7 @@ import { unverifiedNumbers } from "./lib/facts";
 import { practising } from "./lib/interviewCoach";
 import { checkTitles, buildLetter, buildPack, callScript, chatSystemPrompt, lessonsFromNoes, storiesFromCv, draftReferralNotes, extractJob, findAndWriteTo, findDomains, findFundedCompanies, findVcPortfolio, interviewPrep, parseResume, quickReadCv, personaliseOutreach, researchCompany, scoreJob, scoreProspects, suggestDreamCompanies, suggestTitles, draftFormAnswers, estimatePay, readHiringPosts, suggestCompanyLines as askCompanyLines, tailorQuestions as askTailorQuestions, writeEmailReply, writeFollowUp, type No, type PastOutcome, type Voice } from "./lib/brain";
 import type { ContactWithChat } from "./lib/chats";
-import { AGGREGATORS, companyKey, junkCompany, storeRetailJob } from "./lib/company";
+import { AGGREGATORS, companyKey, junkCompany, mergeRepeats, storeRetailJob } from "./lib/company";
 import { tidyMessage } from "./lib/messageText";
 import { AUTOPILOT_SCORES, FRESH_FIT, FRESH_SCORES, MAX_STORIES, fitsModes, type WorkMode } from "./lib/defaults";
 import { emailOn, freshEmail, sendEmail } from "./lib/email";
@@ -602,7 +602,10 @@ async function searchTrack(ctx: ActionCtx, userId: Id<"users">, track: Doc<"trac
     // roles (29 Nov), far more than anyone reads, and each one costs storage and a daily look. A company the person
     // named keeps every role.
     // A company the person named keeps every role; elsewhere the AI title check drops titles that aren't sales jobs.
-    const checked = track.company ? linked : await aiTitleFilter(ctx, linked);
+    // Frost & Sullivan-style repeats (one title, six "– Industrial"/"– Healthcare" endings) become one row before the
+    // AI title check, so they don't fill the person's list or cost a check each.
+    const merged = track.company ? linked : mergeRepeats(linked, (j) => ({ company: j.company, title: j.title, time: postedTime(j) }));
+    const checked = track.company ? linked : await aiTitleFilter(ctx, merged);
     const newestFirst = track.company ? checked : [...checked].sort((a, b) => postedTime(b) - postedTime(a));
     const { added } = await saveJobs(ctx, userId, newestFirst, track.company ? undefined : NEW_PER_SEARCH);
     // One line per search with what each board gave and what each filter kept, so a role that finds almost
