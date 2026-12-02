@@ -12,6 +12,9 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    // Agent worktrees (copies of the repo) and the homepage animation script, generated from the prototype.
+    ".claude/**",
+    "src/components/journey/run.ts",
   ]),
 ]);
 
