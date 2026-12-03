@@ -425,3 +425,38 @@ export const jobsHistoryPage = internalQuery({
     };
   },
 });
+
+/**
+ * For the owner: did this morning's search include their own account, and when did it last finish for them.
+ * alerts:report leaves the owner out, so the owner's "last ran 2d ago" on Today couldn't be checked there (3 Dec).
+ * npx convex run --prod alerts:ownerRun
+ */
+export const ownerRun = internalQuery({
+  args: {},
+  handler: async (ctx) => {
+    const ist = (at?: number) => (at ? new Date(at + 19_800_000).toISOString().slice(0, 16).replace("T", " ") : "never");
+    const lastMorning = await ctx.db.query("morningRuns").order("desc").first();
+    const owners = (process.env.OWNER_EMAILS ?? "").split(",").map((s) => s.trim()).filter(Boolean);
+    const out = [];
+    for (const email of owners) {
+      const user = await ctx.db.query("users").withIndex("email", (q) => q.eq("email", email)).first();
+      if (!user) {
+        out.push({ email, found: false });
+        continue;
+      }
+      const profile = await ctx.db.query("profiles").withIndex("by_userId", (q) => q.eq("userId", user._id)).unique();
+      const access = await ctx.db.query("access").withIndex("by_userId", (q) => q.eq("userId", user._id)).unique();
+      out.push({
+        email,
+        found: true,
+        morningSearchOn: !!profile?.autopilot,
+        letIn: !!access?.approved,
+        inLastMorningRun: !!lastMorning?.userIds.includes(user._id),
+        lastMorningRun: ist(lastMorning?.at),
+        lastFinished: ist(profile?.lastAutopilot?.at),
+        lastSeen: ist(profile?.lastSeenAt),
+      });
+    }
+    return out;
+  },
+});
