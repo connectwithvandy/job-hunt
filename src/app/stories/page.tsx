@@ -8,11 +8,13 @@ import { MAX_STORIES } from "../../../convex/lib/defaults";
 import { PageHead } from "@/components/bits";
 import { Loading } from "@/components/Loading";
 import { ActionButton, attempt, Feedback, Spinner, useLeftToday, type ActionState } from "@/components/ui";
+import { usePageTitle } from "@/lib/usePageTitle";
 
 type Story = Doc<"stories">;
 const BLANK = { title: "", situation: "", action: "", result: "", reflection: "", answers: [] as string[] };
 
 export default function Stories() {
+  usePageTitle("Proof of work");
   const stories = useQuery(api.stories.list);
   const prepLeft = useLeftToday("prepLeft");
   const build = useAction(api.agent.buildStoryBank);

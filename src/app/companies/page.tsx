@@ -12,6 +12,7 @@ import { PageHead, ScorePill } from "@/components/bits";
 import { HiringContacts } from "@/components/job-client";
 import { Loading } from "@/components/Loading";
 import { ActionButton, LeftToday } from "@/components/ui";
+import { usePageTitle } from "@/lib/usePageTitle";
 
 type Status = Doc<"prospects">["status"];
 const STATUSES: { value: Status; label: string }[] = [
@@ -23,6 +24,7 @@ const STATUSES: { value: Status; label: string }[] = [
 const PEOPLE = ["Founder", "CEO", "Head of Sales", "VP Sales", "CRO", "Head of Growth"];
 
 export default function CompaniesPage() {
+  usePageTitle("Dream companies");
   return (
     <Suspense fallback={<Loading />}>
       <Companies />

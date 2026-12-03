@@ -12,8 +12,10 @@ import { CvLayoutPick, ResumeDoc } from "@/components/ResumeDoc";
 import { FitWidth } from "@/components/FitWidth";
 import { downloadDocx } from "@/lib/docx";
 import { attempt, DownloadMenu, type ActionState, Feedback } from "@/components/ui";
+import { usePageTitle } from "@/lib/usePageTitle";
 
 export default function Cvs() {
+  usePageTitle("CVs");
   const me = useQuery(api.users.me);
   const all = useQuery(api.users.resumes);
   const [picked, setPicked] = useState<Id<"resumes"> | "new" | null>(null);

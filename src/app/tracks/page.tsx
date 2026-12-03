@@ -7,8 +7,10 @@ import { CUSTOM_COLORS } from "../../../convex/lib/defaults";
 import { PageHead } from "@/components/bits";
 import { LocationForm, TrackForm } from "@/components/forms";
 import { Loading } from "@/components/Loading";
+import { usePageTitle } from "@/lib/usePageTitle";
 
 export default function Tracks() {
+  usePageTitle("Roles");
   const me = useQuery(api.users.me);
   const [suffix] = useState(() => Math.random().toString(36).slice(2, 8));
   if (!me) return <Loading />;

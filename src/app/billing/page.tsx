@@ -11,6 +11,7 @@ import { Feedback, Spinner, type ActionState } from "@/components/ui";
 import { errorMessage } from "@/lib/errors";
 import { PlanCards } from "@/components/PlanCards";
 import { SharePost } from "@/components/SharePost";
+import { usePageTitle } from "@/lib/usePageTitle";
 
 type RazorpayReply = { razorpay_order_id: string; razorpay_payment_id: string; razorpay_signature: string };
 type RazorpayCheckout = { open: () => void; on: (event: string, fn: (e: { error?: { description?: string } }) => void) => void };
@@ -41,6 +42,7 @@ const isTodaysPrice = (plan: string, amount: number) => {
 const date = (at: number) => new Date(at).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" });
 
 export default function Billing() {
+  usePageTitle("Plan & billing");
   const status = useQuery(api.payments.status);
   const isOwner = useQuery(api.users.me)?.isOwner ?? false;
   const account = useQuery(api.access.mine);
