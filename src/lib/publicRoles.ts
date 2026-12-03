@@ -20,7 +20,7 @@ export type PublicRole = {
   family: string;
   href: string;
 };
-export type PublicRoleShort = { href: string; postedAt?: string; city: string; companySlug: string; company: string };
+export type PublicRoleShort = { href: string; postedAt?: string; city: string; companySlug: string; company: string; title?: string; location?: string };
 
 /** recheck: at most 10 minutes old. The sitemap uses it, so it never lists a role whose page already says "not found" (43 on 30 Nov). */
 export const allPublicRoles = (recheck = false) => cachedQuery<PublicRoleShort[]>("publicRoles:all", {}, recheck).catch(() => [] as PublicRoleShort[]);
@@ -33,6 +33,23 @@ export const rolesInCity = (city: string) =>
   cachedQuery<PublicRole[]>("publicRoles:inCity", { city })
     .then((roles) => onceEach(roles).filter((r) => city === "remote" || !titleElsewhere(r.title, CITIES.find((c) => c.slug === city)?.name ?? city)))
     .catch(() => [] as PublicRole[]);
+/**
+ * How many roles each company page shows, after the same filters and one-copy-each as the page.
+ * The sitemap counted raw rows, so a hotel chain whose 2 roles are hidden was listed but its page was 404 (3 Dec: 4 of these).
+ * Title-based filters only run when the title is there (older backend sends none).
+ */
+export function shownPerCompany(roles: PublicRoleShort[]) {
+  const seen = new Map<string, Set<string>>();
+  for (const r of roles) {
+    if (junkCompany(r.company)) continue;
+    if (r.title !== undefined && (storeRetailJob({ company: r.company, title: r.title, location: r.location }) || offTarget(r.title, r.company))) continue;
+    const keys = seen.get(r.companySlug) ?? new Set<string>();
+    keys.add(r.title !== undefined ? sameRoleKey(showCompany(r.company), r.title) : r.href);
+    seen.set(r.companySlug, keys);
+  }
+  return new Map([...seen].map(([slug, keys]) => [slug, keys.size]));
+}
+
 export const rolesAtCompany = (companySlug: string) => cachedQuery<PublicRole[]>("publicRoles:atCompany", { companySlug }).then(onceEach).catch(() => [] as PublicRole[]);
 
 /**

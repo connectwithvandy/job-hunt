@@ -180,10 +180,11 @@ export const byCode = query({
 /** Every public role in short, for the sitemap and the city and company lists. */
 export const all = query({
   args: {},
-  returns: v.array(v.object({ href: v.string(), postedAt: v.optional(v.string()), city: v.string(), companySlug: v.string(), company: v.string() })),
+  // Title and place too, so the sitemap counts a company's roles the way its page does (hotel/shop/off-target roles left out).
+  returns: v.array(v.object({ href: v.string(), postedAt: v.optional(v.string()), city: v.string(), companySlug: v.string(), company: v.string(), title: v.string(), location: v.string() })),
   handler: async (ctx) => {
     const rows = await ctx.db.query("publicRoles").take(8000);
-    return rows.map((r) => ({ href: r.href, ...(r.postedAt && { postedAt: r.postedAt }), city: r.city, companySlug: r.companySlug, company: r.company }));
+    return rows.map((r) => ({ href: r.href, ...(r.postedAt && { postedAt: r.postedAt }), city: r.city, companySlug: r.companySlug, company: r.company, title: r.title, location: r.location }));
   },
 });
 

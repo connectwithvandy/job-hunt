@@ -1,7 +1,7 @@
 import type { MetadataRoute } from "next";
 import { allGuideRoles, roleHref } from "@/lib/guideRoles";
 import { GUIDES_UPDATED, ROLE_PAGES } from "@/lib/rolePages";
-import { allPublicRoles } from "@/lib/publicRoles";
+import { allPublicRoles, shownPerCompany } from "@/lib/publicRoles";
 import { CITIES } from "../../convex/lib/publicRole";
 
 // Roles close during the day, so the sitemap is rebuilt every hour: every 6 hours still left 24 of 225 links dead (13 Nov).
@@ -59,8 +59,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     }));
   }
   // City pages with roles, and company pages with 2 or more (one-role company pages are noindex).
-  const perCompany = new Map<string, number>();
-  for (const j of listed) perCompany.set(j.companySlug, (perCompany.get(j.companySlug) ?? 0) + 1);
+  const perCompany = shownPerCompany(listed);
   const cities = CITIES.filter((c) => listed.filter((j) => j.city === c.slug).length >= 3).map((c) => ({
     url: `https://jobpipe.in/sales-jobs/in/${c.slug}`,
     changeFrequency: "daily" as const,
