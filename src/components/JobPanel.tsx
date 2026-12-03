@@ -63,7 +63,8 @@ export function JobPanel({ jobId, onClose }: { jobId: Id<"jobs">; onClose: () =>
         </div>
 
         <div className="space-y-2">
-          <Link href={`/jobs/${job._id}`} className="btn btn-primary w-full justify-center py-3 text-base">
+          {/* Lands on the CV step, so "Write my CV" is one press away, not two (daily check 3 Dec). */}
+          <Link href={`/jobs/${job._id}#cv`} className="btn btn-primary w-full justify-center py-3 text-base">
             {job.pack ? "Open my CV and apply" : "Write my CV and apply"}
           </Link>
           <div className="grid grid-cols-2 gap-2">
