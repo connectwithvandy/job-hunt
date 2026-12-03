@@ -32,3 +32,16 @@ test("morning search: away 14+ days is skipped unless paid or on a partner deal"
   expect(out).toContain(ids.partner);
   vi.useRealTimers();
 });
+
+// 3 Dec: the owner has no access row (never "let in"), so the morning search skipped them from 2 Dec.
+test("morning search includes the owner, who is never let in", async () => {
+  vi.stubEnv("OWNER_EMAILS", "owner@example.com");
+  const t = convexTest(schema, modules);
+  const owner = await t.run(async (ctx) => {
+    const u = await ctx.db.insert("users", { email: "owner@example.com" });
+    await ctx.db.insert("profiles", { userId: u, location: "India", onboarded: true, autopilot: true, contactsCount: 0, lastSeenAt: Date.now() } as never);
+    return u;
+  });
+  expect(await t.query(internal.users.autopilotUsers, {})).toContain(owner);
+  vi.unstubAllEnvs();
+});

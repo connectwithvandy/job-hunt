@@ -495,6 +495,14 @@ export async function morningProfiles(ctx: QueryCtx) {
     const p = await ctx.db.query("profiles").withIndex("by_userId", (q) => q.eq("userId", r.userId)).unique();
     if (p?.autopilot) out.push(p);
   }
+  // The owner signs in without being let in, so no access row: the 1 Dec change above left them out of every
+  // morning search from 2 Dec (found 3 Dec: Today said "last ran 2d ago").
+  for (const email of (process.env.OWNER_EMAILS ?? "").split(",").map((s) => s.trim()).filter(Boolean)) {
+    const u = await ctx.db.query("users").withIndex("email", (q) => q.eq("email", email)).first();
+    if (!u || out.some((p) => p.userId === u._id)) continue;
+    const p = await ctx.db.query("profiles").withIndex("by_userId", (q) => q.eq("userId", u._id)).unique();
+    if (p?.autopilot) out.push(p);
+  }
   return out;
 }
 
