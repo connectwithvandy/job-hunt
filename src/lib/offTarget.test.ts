@@ -78,3 +78,14 @@ it("2 Dec review: software engineer jobs on a GTM team don't reach GTM Engineer 
   // Selling software is still sales.
   expect(titleMatches("Sales Manager", "Sales Manager - Software")).toBe(true);
 });
+
+it("3 Dec review: lab field sales, home-sale BDE, PR account execs, community managers and analysts fold", () => {
+  expect(offTarget("Business Development Manager/Area Business Manager - Kota", "Dr. B. Lal Lab")).toBe(true);
+  expect(offTarget("Urgent Hiring – Business Development Executive (Real Estate) at Mazgaon Mumbai", "EducoHire")).toBe(true);
+  expect(offTarget("PR Account Executive", "Storytellers 101 Communications")).toBe(true);
+  expect(offTarget("Community Manager – Community, Partnerships & Engagement", "Masai")).toBe(true);
+  expect(offTarget("LEAD BUSINESS ANALYST - Business Development", "Happiest Minds")).toBe(true);
+  // Still kept: selling property listings to agents, and plain account executives.
+  expect(offTarget("Business Development Manager - Property", "Bayut")).toBe(false);
+  expect(offTarget("Account Executive", "Plus91Bikes")).toBe(false);
+});
