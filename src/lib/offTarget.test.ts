@@ -95,3 +95,12 @@ it("4 Dec review: Amazon 'Software Development Manager' is an engineering job", 
   // Selling software development services is still sales.
   expect(titleMatches("Business Development Manager", "Business Development Manager - Software Development Services")).toBe(true);
 });
+
+it("4 Dec review: daycare, decor and cancer-care BD jobs aren't B2B sales", () => {
+  expect(offTarget("Business Development Manager", "Feathertouch Daycare")).toBe(true);
+  expect(offTarget("Business Development Manager", "Crown Decor")).toBe(true);
+  expect(offTarget("Business Development Manager : Everhope Oncology", "2070Health")).toBe(true);
+  // Plain BD roles stay.
+  expect(offTarget("Business Development Manager", "2070Health")).toBe(false);
+  expect(offTarget("Business Development Manager", "Lighthouse")).toBe(false);
+});

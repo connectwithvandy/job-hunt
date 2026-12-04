@@ -84,6 +84,8 @@ export function cleanCompany(name: string) {
     .replace(/&amp;/gi, "&")
     .replace(/&#39;|&apos;/gi, "'")
     .replace(/&quot;/gi, '"')
+    // A web-escaped name: "Espire%20Education%20Pvt.%20Ltd" (4 Dec review).
+    .replace(/%20/g, " ")
     .replace(/\s+/g, " ")
     .trim()
     // Some boards repeat the name: "GoKwik GoKwik".

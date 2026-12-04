@@ -310,6 +310,9 @@ export const offTarget = (title: string, company = "") =>
   // 3 Dec review: a diagnostic lab's field BDM roles (38 people) and a home-sale BDE ("... (Real Estate)", 65 people).
   /^(dr\.? b\.? lal)/i.test(company) ||
   /\(real estate\)/i.test(title) ||
+  // 4 Dec review: a daycare's and a decor firm's BDM roles, and cancer-care patient sales ("BDM : Everhope Oncology").
+  /\b(daycare|pre-?school|decor)\b/i.test(company) ||
+  /\boncology\b/i.test(title) ||
   // 3 Dec review: PR-agency account executives, community managers and business analysts aren't sales jobs.
   /\b(pr account executive|community manager|business analyst)\b/i.test(title) ||
   /\b(hospitals?|clinics?|healthcare services|educational|education consultants|school|jewel+e?rs?|apparel|fashion|boutique|gyms?|fitness|wellness|salons?|spas?|yoga|beauty)\b/i.test(company) ||

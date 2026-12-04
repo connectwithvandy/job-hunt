@@ -36,3 +36,7 @@ it("30 Nov review: button text in the company slot is junk", () => {
   expect(junk30("Apply for the Customer Success Manager job")).toBe(true);
   expect(junk30("Applied Materials")).toBe(false);
 });
+
+it("4 Dec review: a web-escaped company name reads normally", () => {
+  expect(cleanCompany("Espire%20Education%20Pvt.%20Ltd")).toBe("Espire Education Pvt. Ltd");
+});
