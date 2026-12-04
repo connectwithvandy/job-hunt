@@ -89,3 +89,9 @@ it("3 Dec review: lab field sales, home-sale BDE, PR account execs, community ma
   expect(offTarget("Business Development Manager - Property", "Bayut")).toBe(false);
   expect(offTarget("Account Executive", "Plus91Bikes")).toBe(false);
 });
+
+it("4 Dec review: Amazon 'Software Development Manager' is an engineering job", () => {
+  expect(titleMatches("Business Development Manager", "Software Development Manager, Amazon Business - Business Account Management")).toBe(false);
+  // Selling software development services is still sales.
+  expect(titleMatches("Business Development Manager", "Business Development Manager - Software Development Services")).toBe(true);
+});

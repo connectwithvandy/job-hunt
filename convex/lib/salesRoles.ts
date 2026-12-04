@@ -229,7 +229,7 @@ export function trackForTitle(tracks: { key: string; titles: string[] }[], title
 
 /** Jobs in another function, technical roles included. "Senior Engineer - Business Operations" holds "business operations" but isn't a GTM role. */
 const OTHER_FUNCTION =
-  /\b(engineer|engineering|developer|software engineer|software developer|full ?stack|fullstack|frontend|front end|backend|back end|delivery|programmer|devops|sre|scientist|designer|architect|product manager|product owner|program manager|tech|technical|technology manager|presales|pre sales|pre-sales|solutions consultant|data analyst|qa|tester|recruiter|talent acquisition|accountant|nurse|physician|pharmacist|teacher|lawyer|paralegal|counsel)\b/;
+  /\b(engineer|engineering|developer|software engineer|software developer|software development (manager|engineer)|full ?stack|fullstack|frontend|front end|backend|back end|delivery|programmer|devops|sre|scientist|designer|architect|product manager|product owner|program manager|tech|technical|technology manager|presales|pre sales|pre-sales|solutions consultant|data analyst|qa|tester|recruiter|talent acquisition|accountant|nurse|physician|pharmacist|teacher|lawyer|paralegal|counsel)\b/;
 
 /** Whether a title belongs to another function than the one searched for; "Sales Engineer" still matches a "Sales Engineer" search. */
 export function otherFunction(searched: string, title: string) {
