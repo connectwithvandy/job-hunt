@@ -60,6 +60,7 @@ import type * as lib_boardSync from "../lib/boardSync.js";
 import type * as lib_brain from "../lib/brain.js";
 import type * as lib_careerBoards from "../lib/careerBoards.js";
 import type * as lib_careers from "../lib/careers.js";
+import type * as lib_chatHistory from "../lib/chatHistory.js";
 import type * as lib_chats from "../lib/chats.js";
 import type * as lib_company from "../lib/company.js";
 import type * as lib_costs from "../lib/costs.js";
@@ -204,6 +205,7 @@ declare const fullApi: ApiFromModules<{
   "lib/brain": typeof lib_brain;
   "lib/careerBoards": typeof lib_careerBoards;
   "lib/careers": typeof lib_careers;
+  "lib/chatHistory": typeof lib_chatHistory;
   "lib/chats": typeof lib_chats;
   "lib/company": typeof lib_company;
   "lib/costs": typeof lib_costs;

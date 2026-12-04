@@ -93,6 +93,15 @@ export const forAction = internalQuery({
   },
 });
 
+/** Stores the summary of a chat's older messages (see lib/chatHistory.ts). */
+export const saveSummary = internalMutation({
+  args: { chatId: v.id("chats"), summary: v.string(), upTo: v.number() },
+  handler: async (ctx, { chatId, summary, upTo }) => {
+    if (await ctx.db.get("chats", chatId)) await ctx.db.patch("chats", chatId, { summary, summaryUpTo: upTo });
+    return null;
+  },
+});
+
 /** Writes the reply so far to the draft; `done` moves it into the chat and ends the turn. */
 export const writeReply = internalMutation({
   args: { chatId: v.id("chats"), text: v.string(), done: v.boolean() },

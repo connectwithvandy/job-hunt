@@ -489,6 +489,9 @@ export default defineSchema({
     updatedAt: v.number(),
     /** When this chat became a mock interview or call roleplay (1 Dec 2026): the coach guide stays on, and it counts as one practice. */
     practiceAt: v.optional(v.number()),
+    /** Short summary of the chat's older messages, sent to the AI instead of them (4 Dec 2026); covers the first `summaryUpTo` messages. */
+    summary: v.optional(v.string()),
+    summaryUpTo: v.optional(v.number()),
   })
     .index("by_userId_and_updatedAt", ["userId", "updatedAt"])
     .index("by_practiceAt", ["practiceAt"]),
