@@ -35,7 +35,9 @@ test("check-in goes two days before the free week ends, once, and skips payers a
   const due = await t.query(internal.trial.due, { now: NOW });
   expect(due.map((d) => d.email)).toEqual(["due@example.com"]);
   expect(due[0].endsAt).toBe(NOW + 2 * DAY);
-  expect(due[0].stats.found).toBe(0);
+  const d = await t.query(internal.trial.details, { userId: due[0].userId });
+  expect(d.stats.found).toBe(0);
+  expect(d.tailored).toBe(false);
 });
 
 const base = { name: "priya sharma", endsAt: NOW + 2 * DAY, month: 499, pass: 999 };
