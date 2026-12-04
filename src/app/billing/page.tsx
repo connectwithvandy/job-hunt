@@ -108,8 +108,10 @@ export default function Billing() {
   // "You haven't paid yet" and marked the free plan as theirs, with no word about the trial).
   // Covered now (paid or through a partner): the page leads with the plan, not the price cards.
   const paidNow = !isOwner && (!!covered || !!(status.partner && status.partner.until > now));
-  const trialUntil =
-    !isOwner && !covered && !(status.partner && status.partner.until > now) && account?.trialEndsAt && account.trialEndsAt > now ? account.trialEndsAt : null;
+  // The AI tools stop at the lock (day 10), not at the end of the free week: between the two the page said "You haven't
+  // paid yet" while the top bar counted down (4 Dec walk). Use whichever is later.
+  const trialEndAt = Math.max(account?.trialEndsAt ?? 0, account?.trialLocksAt ?? 0);
+  const trialUntil = !isOwner && !covered && !(status.partner && status.partner.until > now) && !account?.trialOver && trialEndAt > now ? trialEndAt : null;
 
   return (
     <div className="mx-auto max-w-3xl">
@@ -125,7 +127,7 @@ export default function Billing() {
             : covered
               ? `Paid until ${date(status.paidUntil!)}, ${Math.ceil((status.paidUntil! - now) / 86_400_000)} days left. Every feature is included. More time costs ₹${status.prices.month.rupees.toLocaleString("en-IN")} a month or ₹${status.prices.pass.rupees.toLocaleString("en-IN")} for 3 months${status.founding ? ", your founding price" : ""}.`
               : trialUntil
-                ? `Free trial: every feature until ${date(trialUntil)}. Nothing to pay, no card needed.`
+                ? `Free trial: every feature until ${date(trialUntil)}, ${Math.max(1, Math.ceil((trialUntil - now) / 86_400_000))} ${Math.ceil((trialUntil - now) / 86_400_000) > 1 ? "days" : "day"} left. Nothing to pay, no card needed.`
               : status.paidUntil
                 ? `Your paid time ended on ${date(status.paidUntil)}.`
                 : "You haven't paid yet."}
@@ -147,7 +149,9 @@ export default function Billing() {
         )}
       </section>
 
-      <SharePost />
+      {/* 4 Dec: for people who haven't paid, the plans come first and the free-days post sits below them; it used to push
+          the pay buttons off-screen (3 Dec money walk). */}
+      {paidNow && <SharePost />}
 
       {paidNow ? (
         <>
@@ -338,6 +342,10 @@ export default function Billing() {
       )}
       <div className="mt-4">
         <Feedback state={state} />
+      </div>
+
+      <div className="mt-8">
+        <SharePost />
       </div>
 
       {status.paid.length > 0 && (

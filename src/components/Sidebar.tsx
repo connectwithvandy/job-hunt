@@ -8,7 +8,7 @@ import { useEffect, useRef, useState } from "react";
 import { api } from "../../convex/_generated/api";
 import { PLANS } from "../../convex/lib/plans";
 import { ThemeToggle } from "./ThemeToggle";
-import { COUNTDOWN_FROM, timeLeft } from "@/components/TrialEnding";
+import { COUNTDOWN_FROM, timeLeft, useNow } from "@/components/TrialEnding";
 
 /** Five places, each with the pages that belong together shown as tabs at the top. */
 const PROFILE = {
@@ -267,6 +267,7 @@ export function TopBar({ isOwner }: { isOwner: boolean }) {
           })}
         </nav>
         <div className="ml-auto flex items-center gap-2">
+          <TrialBadge />
           <ThemeToggle className="hidden md:grid" />
           <AvatarMenu isOwner={isOwner} />
         </div>
@@ -325,6 +326,34 @@ const daysLeft = (ms: number) => {
   return d <= 1 ? "last day" : `${d} days left`;
 };
 
+type TrialMe = { isOwner: boolean; paidUntil: number | null; trialOver: boolean; trialEndsAt: number | null; trialLocksAt: number | null };
+/** "Free trial · 4 days left" / "Free trial · ends in 14 h" while the trial runs, else null. Shared by the menu and the top-bar badge. */
+function trialLeft(me: TrialMe, now: number) {
+  if (me.isOwner || (me.paidUntil && me.paidUntil > now) || me.trialOver) return null;
+  if (me.trialLocksAt && me.trialLocksAt > now && me.trialLocksAt - now <= COUNTDOWN_FROM) return `Free trial · ends in ${timeLeft(me.trialLocksAt - now)}`;
+  if (me.trialEndsAt && me.trialEndsAt > now) return `Free trial · ${daysLeft(me.trialEndsAt - now)}`;
+  return null;
+}
+
+/** 4 Dec: trial members weren't paying and the only place the days showed was inside the avatar menu. A small pill in the
+ *  top bar, every page, links to the plans; the dot pulses in the last two days only. */
+function TrialBadge() {
+  const me = useQuery(api.access.mine);
+  const now = useNow();
+  const label = me && trialLeft(me, now);
+  if (!label) return null;
+  const urgent = !!me.trialLocksAt && me.trialLocksAt - now <= COUNTDOWN_FROM;
+  return (
+    <Link
+      href="/billing"
+      className="flex min-h-9 items-center gap-1.5 whitespace-nowrap rounded-full border border-line px-3 text-xs text-ink-2 hover:text-ink"
+    >
+      <span className={`h-2 w-2 rounded-full bg-[#C6FF3D] ${urgent ? "animate-pulse" : ""}`} aria-hidden />
+      {label.replace("Free trial · ", "Trial: ")}
+    </Link>
+  );
+}
+
 /** Your avatar opens a small menu: plan, Profile, Help, theme (phone), Admin (owner), Sign out. A bottom sheet on a phone. */
 function AvatarMenu({ isOwner }: { isOwner: boolean }) {
   const me = useQuery(api.access.mine);
@@ -349,11 +378,7 @@ function AvatarMenu({ isOwner }: { isOwner: boolean }) {
       ? `Paid until ${new Date(me.paidUntil).toLocaleDateString("en-IN", { day: "numeric", month: "short" })}`
       : me.trialOver
         ? "Free plan"
-        : me.trialLocksAt && me.trialLocksAt > now && me.trialLocksAt - now <= COUNTDOWN_FROM
-          ? `Free trial · ends in ${timeLeft(me.trialLocksAt - now)}`
-          : me.trialEndsAt && me.trialEndsAt > now
-            ? `Free trial · ${daysLeft(me.trialEndsAt - now)}`
-          : "Free beta";
+        : (trialLeft(me, now) ?? "Free beta");
   const item = "flex min-h-11 w-full items-center rounded-lg px-3 text-left text-sm text-ink hover:bg-soft md:min-h-9";
   return (
     <div className="relative">
