@@ -423,7 +423,16 @@ export default function Today() {
       <div className="max-sm:hidden">{strip}</div>
 
       <DoFirst replies={replies} interviewed={interviewed} best={pick} note={pickNote} firstCv={!jobs.some((j) => j.hasPack || j.pack)} />
-      {toScore.length > 0 && <ScoreFirst jobs={toScore} owner={me.isOwner} scored={jobs.filter((j) => bestScore(j)).sort((a, b) => bestScore(b)!.score - bestScore(a)!.score)} />}
+      {toScore.length > 0 && (
+        <ScoreFirst
+          jobs={toScore}
+          owner={me.isOwner}
+          // Open, nearby jobs under 60 only: counting applied or closed ones said "none fits strongly, closest is Keka (88)" (4 Dec).
+          scored={jobs
+            .filter((j) => j.status === "new" && live(j) && !j.brief?.blocker && nearby(j) && (bestScore(j)?.score ?? SKIP_BELOW) < SKIP_BELOW)
+            .sort((a, b) => bestScore(b)!.score - bestScore(a)!.score)}
+        />
+      )}
       <div className="sm:hidden">{strip}</div>
       {/* Due follow-ups come right after the first thing to do on a phone; on a computer they sit in the right column. */}
       {followUpItems.length > 0 && (
