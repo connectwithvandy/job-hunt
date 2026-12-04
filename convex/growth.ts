@@ -276,8 +276,7 @@ type Latest = { week: string; builtAt: number; data: string; previous: string | 
 async function indexPostText(ctx: ActionCtx, now: number): Promise<string | null> {
   const latest: Latest = await ctx.runQuery(api.hiringIndex.latest, {});
   if (!latest || now - latest.builtAt > 12 * 3_600_000) return null;
-  const prev = latest.previous ? (JSON.parse(latest.previous) as HiringIndex) : null;
-  return indexPost(JSON.parse(latest.data) as HiringIndex, prev, `${appUrl()}/sales-jobs/india-sales-hiring-index`);
+  return indexPost(JSON.parse(latest.data) as HiringIndex, `${appUrl()}/sales-jobs/india-sales-hiring-index`);
 }
 
 /** The newest index as a post, whatever the day; saves nothing. npx convex run --prod growth:previewIndexPost */
@@ -287,7 +286,7 @@ export const previewIndexPost = internalAction({
   handler: async (ctx): Promise<string> => {
     const latest: Latest = await ctx.runQuery(api.hiringIndex.latest, {});
     if (!latest) return "No index built yet.";
-    return indexPost(JSON.parse(latest.data) as HiringIndex, latest.previous ? (JSON.parse(latest.previous) as HiringIndex) : null, `${appUrl()}/sales-jobs/india-sales-hiring-index`);
+    return indexPost(JSON.parse(latest.data) as HiringIndex, `${appUrl()}/sales-jobs/india-sales-hiring-index`);
   },
 });
 
