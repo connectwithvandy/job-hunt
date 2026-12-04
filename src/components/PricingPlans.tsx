@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { PLANS } from "../../convex/lib/plans";
+import { MemberQuotes } from "@/components/MemberQuotes";
 import { PlanCards } from "@/components/PlanCards";
 
 const off = (now: number, was: number) => ({ rupees: was, percentOff: Math.round((1 - now / was) * 100) });
@@ -31,6 +32,7 @@ export function PricingPlans() {
           </Link>
         )}
       />
+      <MemberQuotes />
       <p className="mt-4 text-[13px] text-ink-3">Have a partner or promo code? Add it on Plan &amp; billing after you sign in.</p>
     </div>
   );

@@ -1,5 +1,6 @@
 "use client";
 
+import { MemberQuotes } from "@/components/MemberQuotes";
 import { useAuthActions } from "@convex-dev/auth/react";
 import { useQuery } from "convex/react";
 import { api } from "../../convex/_generated/api";
@@ -476,6 +477,10 @@ export function SignIn({ note }: { note?: string } = {}) {
 
 
 
+
+      <section className="border-t border-line py-20">
+        <MemberQuotes />
+      </section>
 
       {/* Answers stay in the page when closed, so search engines and AI tools still read them. */}
       <section id="faq" className="grid gap-10 border-t border-line py-20 lg:grid-cols-[1fr_1.6fr]">

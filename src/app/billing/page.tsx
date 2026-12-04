@@ -9,6 +9,7 @@ import { PageHead } from "@/components/bits";
 import { Loading } from "@/components/Loading";
 import { Feedback, Spinner, type ActionState } from "@/components/ui";
 import { errorMessage } from "@/lib/errors";
+import { MemberQuotes } from "@/components/MemberQuotes";
 import { PlanCards } from "@/components/PlanCards";
 import { SharePost } from "@/components/SharePost";
 import { usePageTitle } from "@/lib/usePageTitle";
@@ -340,6 +341,7 @@ export default function Billing() {
         )}
         </>
       )}
+      {!paidNow && <MemberQuotes />}
       <div className="mt-4">
         <Feedback state={state} />
       </div>
