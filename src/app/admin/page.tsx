@@ -77,7 +77,7 @@ export default function AdminCentre() {
             )}
           </div>
           <div className="text-xs text-ink-3">
-            {[a.role, `Signed up ${new Date(a._creationTime).toLocaleDateString()}`, !approve && (a.welcomedAt ? "Welcome email sent" : list.emailOn ? "Welcome email not sent yet" : ""), !approve && (a.paidUntil ? `Paid until ${new Date(a.paidUntil).toLocaleDateString()}` : "Not paid")]
+            {[approve && !a.role ? "Left at setup, no role given" : a.role, `Signed up ${new Date(a._creationTime).toLocaleDateString()}`, approve && a.source && `from ${a.source}`, !approve && (a.welcomedAt ? "Welcome email sent" : list.emailOn ? "Welcome email not sent yet" : ""), !approve && (a.paidUntil ? `Paid until ${new Date(a.paidUntil).toLocaleDateString()}` : "Not paid")]
               .filter(Boolean)
               .join(" · ")}
             {a.linkedin && (
@@ -93,12 +93,32 @@ export default function AdminCentre() {
           {!approve && usage && <UsageLine now={usage.now} u={usage.usage.find((u) => u.accessId === a._id)} />}
         </div>
       </label>
-      <div className="flex flex-wrap items-center gap-2">{buttons(a, approve)}</div>
+      {approve ? (
+        // Waiting rows: "Let in" stays out front; the rarer actions sit behind the "⋯", like the Let in table (4 Dec).
+        <div className="flex items-center gap-1">
+          {!a.rejected && (
+            <ActionButton size="sm" variant="primary" run={async () => {
+                await setApproved({ accessId: a._id, approved: true });
+                if (a.email && !list.emailOn) window.location.href = welcomeEmail([a.email]);
+              }}>
+              Let in
+            </ActionButton>
+          )}
+          <details className="relative">
+            <summary className="cursor-pointer list-none rounded px-2 py-1 text-ink-3 hover:bg-line hover:text-ink" aria-label={`More for ${a.email}`}>
+              ⋯
+            </summary>
+            <div className="card absolute right-0 z-10 mt-1 flex w-48 flex-col items-stretch gap-1 p-2">{buttons(a, approve, true)}</div>
+          </details>
+        </div>
+      ) : (
+        <div className="flex flex-wrap items-center gap-2">{buttons(a, approve)}</div>
+      )}
     </li>
   );
 
   // The actions on one person. On the Let in table they sit behind the "⋯" on each row.
-  const buttons = (a: Doc<"access">, approve: boolean) => (
+  const buttons = (a: Doc<"access">, approve: boolean, inMenu = false) => (
     <>
       <ActionButton size="sm" variant="ghost" run={async () => {
           if (!window.confirm(`Give ${a.email} a new password? Their old one stops working and they're signed out.`)) return;
@@ -130,14 +150,16 @@ export default function AdminCentre() {
           Reject
         </ActionButton>
       )}
-      <ActionButton size="sm" variant={approve ? "primary" : "ghost"} run={async () => {
-          if (!approve && !window.confirm(`Remove ${a.email}'s access? Their saved jobs stay, but they can't use JobPipe.`)) return;
-          await setApproved({ accessId: a._id, approved: approve });
-          // With email on, JobPipe sends the welcome itself. Without it, open your email app with the note ready.
-          if (approve && a.email && !list.emailOn) window.location.href = welcomeEmail([a.email]);
-        }}>
-        {approve ? "Let in" : "Remove access"}
-      </ActionButton>
+      {!(inMenu && !a.rejected) && (
+        <ActionButton size="sm" variant={approve ? "primary" : "ghost"} run={async () => {
+            if (!approve && !window.confirm(`Remove ${a.email}'s access? Their saved jobs stay, but they can't use JobPipe.`)) return;
+            await setApproved({ accessId: a._id, approved: approve });
+            // With email on, JobPipe sends the welcome itself. Without it, open your email app with the note ready.
+            if (approve && a.email && !list.emailOn) window.location.href = welcomeEmail([a.email]);
+          }}>
+          {approve ? "Let in" : "Remove access"}
+        </ActionButton>
+      )}
     </>
   );
 
@@ -209,10 +231,10 @@ export default function AdminCentre() {
       </div>
       {list.waiting.length ? <ul className="mb-10">{list.waiting.map((a) => row(a, true))}</ul> : <p className="mb-10 text-sm text-ink-3">Nobody waiting.</p>}
       {list.rejected.length > 0 && (
-        <>
-          <h2 className="mb-2 text-sm font-medium text-ink-2">Turned down ({list.rejected.length})</h2>
-          <ul className="mb-10">{list.rejected.map((a) => row(a, true))}</ul>
-        </>
+        <details className="mb-10">
+          <summary className="mb-2 cursor-pointer text-sm font-medium text-ink-2">Turned down ({list.rejected.length})</summary>
+          <ul>{list.rejected.map((a) => row(a, true))}</ul>
+        </details>
       )}
       <div className="mb-2 flex items-center gap-3">
         <h2 className="text-sm font-medium text-ink-2">Let in ({list.approved.length})</h2>
@@ -232,9 +254,10 @@ export default function AdminCentre() {
       )}
       {tab === "feedback" && (
         <>
-      <h2 className="mb-2 text-sm font-medium text-ink-2">Free CV reviews ({reviews?.length ?? 0})</h2>
+      <details className="mb-10">
+      <summary className="mb-2 cursor-pointer text-sm font-medium text-ink-2">Free CV reviews ({reviews?.length ?? 0})</summary>
       {reviews?.length ? (
-        <ul className="mb-10">
+        <ul>
           {reviews.map((r) => (
             <li key={r._id} className="border-b border-line py-2 text-sm">
               {r.email} · {r.role} · <b>{r.score}</b>/100 · <span className="text-ink-3">{new Date(r._creationTime).toLocaleString()}</span>
@@ -242,8 +265,9 @@ export default function AdminCentre() {
           ))}
         </ul>
       ) : (
-        <p className="mb-10 text-sm text-ink-3">Nobody yet. They come from jobpipe.in/cv-review.</p>
+        <p className="text-sm text-ink-3">Nobody yet. They come from jobpipe.in/cv-review.</p>
       )}
+      </details>
       <h2 className="mt-10 mb-2 text-sm font-medium text-ink-2">
         Help messages and feedback ({feedback?.filter((f) => !f.solvedAt).length ?? 0} open of {feedback?.length ?? 0})
       </h2>
@@ -305,6 +329,8 @@ function SurveyAnswers({ rows }: { rows: Doc<"surveyAnswers">[] | undefined }) {
         <li>Interviews: {tally("interviews")}</li>
       </ul>
       {answered.length ? (
+        <details>
+        <summary className="cursor-pointer text-sm text-ink-3">Show each answer</summary>
         <ul>
           {answered.map((r) => (
             <li key={r._id} className="flex items-center gap-3 border-b border-line py-2 text-sm" title={r.note ?? undefined}>
@@ -317,6 +343,7 @@ function SurveyAnswers({ rows }: { rows: Doc<"surveyAnswers">[] | undefined }) {
             </li>
           ))}
         </ul>
+        </details>
       ) : (
         <p className="text-sm text-ink-3">Nothing yet. The first questions go out on people&apos;s second day.</p>
       )}
@@ -584,6 +611,8 @@ type SortKey = "name" | "signed" | "paid" | "seen" | "jobs" | "scored" | "tailor
  */
 function PeopleTable({ rows, usage, inviter, actions }: { rows: Doc<"access">[]; usage: { usage: Usage[]; now: number } | null; inviter: (id: Id<"users">) => string; actions: (a: Doc<"access">) => React.ReactNode }) {
   const [q, setQ] = useState("");
+  // 260+ people read like a log, so the table opens on the first 25 (4 Dec); search and sort still cover everyone.
+  const [all, setAll] = useState(false);
   const [sort, setSort] = useState<{ key: SortKey; up: boolean }>({ key: "signed", up: false });
   const now = usage?.now ?? 0;
   const usageOf = (a: Doc<"access">) => usage?.usage.find((u) => u.accessId === a._id);
@@ -632,7 +661,7 @@ function PeopleTable({ rows, usage, inviter, actions }: { rows: Doc<"access">[];
             </tr>
           </thead>
           <tbody>
-            {shown.map((a) => {
+            {(all || words.length ? shown : shown.slice(0, 25)).map((a) => {
               const u = usageOf(a);
               const days = u?.lastSeenAt ? Math.floor((now - u.lastSeenAt) / day) : null;
               const quiet = !!u && (days === null || days > 3);
@@ -687,6 +716,11 @@ function PeopleTable({ rows, usage, inviter, actions }: { rows: Doc<"access">[];
           </tbody>
         </table>
       </div>
+      {!all && !words.length && shown.length > 25 && (
+        <button type="button" className="btn btn-ghost btn-sm mt-2" onClick={() => setAll(true)}>
+          Show all {shown.length}
+        </button>
+      )}
       <p className="mt-2 text-xs text-ink-3">
         {shown.length} of {rows.length} · red means quiet 3+ days or never opened · &quot;–&quot; means setup not finished
       </p>
