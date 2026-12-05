@@ -761,7 +761,7 @@ function NoStrongYet({ best, count }: { best: Doc<"jobs">; count: number }) {
   return (
     <div className="mt-1 max-w-[68ch] space-y-2 text-[15px] text-ink-2">
       <p>
-        None of the {count} {count === 1 ? "job" : "jobs"} scored so far fits strongly. The closest is{" "}
+        None of the {count} scored {count === 1 ? "job" : "jobs"} you haven&apos;t started yet fits strongly. The closest is{" "}
         <Link href={`/jobs/${best._id}`} className="font-semibold text-ink underline underline-offset-2">
           {showCompany(best.company)} ({score.score})
         </Link>
