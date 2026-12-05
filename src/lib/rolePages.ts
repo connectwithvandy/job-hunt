@@ -331,7 +331,7 @@ export const ROLE_PAGES: RolePage[] = [
     // The question people ask ChatGPT and Google ("best job sites for sales professionals in India"); answers named
     // only the big boards (28 Nov 2026). An honest comparison, JobPipe included, and where each one is strongest.
     title: "Best job sites for sales jobs in India (2026)",
-    seoTitle: "Best Job Sites for Sales Jobs in India (2026): SDR, AE & SaaS",
+    seoTitle: "Top Job Sites for Sales Jobs in India (2026): SDR, AE & Sales Executive",
     description: "The best places to find sales jobs in India in 2026: LinkedIn, Naukri, Indeed, foundit, company careers pages, referrals and JobPipe, and what each is best for.",
     intro:
       "For B2B and SaaS sales jobs in India (SDR, BDR, Account Executive and sales leader roles), use LinkedIn for reach, company careers pages for the newest roles, and referrals for the best odds of an interview. Naukri, Indeed and foundit list far more sales jobs, but many of them are field, retail or insurance sales rather than B2B software sales.",
@@ -380,6 +380,7 @@ export const ROLE_PAGES: RolePage[] = [
     ],
     faq: [
       ["Which is the best job site for sales jobs in India?", "For B2B and SaaS sales, LinkedIn Jobs plus company careers pages. For the widest range of sales jobs, including field and retail sales, Naukri. Most people find the best results using two or three together, plus referrals."],
+      ["What are the top job sites for sales executive jobs in India?", "LinkedIn Jobs, Naukri, Indeed and foundit carry the most sales executive roles. For B2B and SaaS sales executive roles, LinkedIn and company careers pages are strongest; for field, retail and insurance sales, Naukri has the most."],
       ["Is Naukri or LinkedIn better for sales jobs?", "LinkedIn has more SaaS and tech sales roles and more recruiters searching profiles. Naukri has more sales jobs overall, especially at Indian companies and in field, insurance and retail sales."],
       ["Where do SaaS companies post sales jobs first?", "Usually on their own careers page. Many roles then appear on LinkedIn and other job boards, often days later, so checking careers pages helps you apply early."],
       ["How do I find remote sales jobs in India?", "Filter for remote on LinkedIn, check careers pages of global SaaS companies that hire in India, and look for roles selling into the US, UK, Europe or APAC, which are often remote or on shifted hours."],
@@ -639,4 +640,4 @@ export const ROLE_PAGES: RolePage[] = [
 ];
 
 /** When the guide text last changed. Shown on each guide and given to search engines; move it on when you edit a guide. */
-export const GUIDES_UPDATED = "2026-12-01";
+export const GUIDES_UPDATED = "2026-12-05";
