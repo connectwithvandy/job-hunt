@@ -64,7 +64,7 @@ export function decodeNumberCodes(text: string) {
 
 // Names some boards put in place of a hidden employer, or a page heading read as the company.
 const NO_NAME =
-  /^(important company of the sector|leading|leading company|leading (mnc|organi[sz]ation|client|firm)|nameless|confidential|undisclosed|company confidential|stealth|stealth startup|recognized|reputed (company|mnc|organi[sz]ation)|talent acquisition team|hiring team|recruitment team|our client|a client|client of .*|t\d{2,4})$/i;
+  /^(important company of the sector|leading|leading company|leading (mnc|organi[sz]ation|client|firm)|nameless|confidential|undisclosed|company confidential|stealth|stealth startup|recognized|reputed (company|mnc|organi[sz]ation)|talent acquisition team|hiring team|recruitment team|our client|a client|client of .*|t\d{2,4}|company not (named|listed|disclosed)|(bengaluru|bangalore|mumbai|delhi|gurugram|gurgaon|noida|pune|chennai|hyderabad|kolkata) office)$/i;
 
 /**
  * A careers-site tenant id used as the name: "CheckPointSoftwareTechnologies2" becomes "Check Point". Only names with

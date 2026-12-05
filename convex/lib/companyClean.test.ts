@@ -9,6 +9,10 @@ describe("cleanCompany", () => {
   });
   it("blanks a country code or a tagline", () => {
     expect(cleanCompany("US")).toBe("");
+    // 5 Dec review: an office or a placeholder in the company slot.
+    expect(cleanCompany("Hyderabad Office")).toBe("");
+    expect(cleanCompany("Company not named")).toBe("");
+    expect(cleanCompany("Office Depot")).toBe("Office Depot");
     expect(cleanCompany("Rewardsentives, Payouts, Perks, Loyalty & Engagement")).toBe("");
   });
   it("keeps real names", () => {
