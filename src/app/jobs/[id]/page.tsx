@@ -534,6 +534,10 @@ export default function JobPage() {
               </span>
               <div className="min-w-0 flex-1 basis-[calc(100%-60px)] sm:basis-0">
                 <h2 className="h2">{top ? (top.score >= 75 ? "Strong fit" : top.score >= SKIP_BELOW ? "Good fit" : "Weaker fit") : "Not scored yet"}</h2>
+                {/* 7 Dec 2026: a member saw 6 scores (15 to 66) for one job and read it as "can't rely on scores". Name the role the main score is for. */}
+                {top && scores.length > 1 && trackByKey.get(top.trackKey) && (
+                  <p className="mt-0.5 text-[13px] text-ink-3">Best fit with your {trackByKey.get(top.trackKey)!.name} search</p>
+                )}
                 <p className="mt-1 max-w-[68ch] text-[15px] text-ink-2">{top ? top.reason : "Score it to see how it reads against your CV, and why. Uses 1 of today's scores."}</p>
                 {top?.gaps.length ? <p className="mt-2 max-w-[68ch] text-[13px] text-ink-3">Gaps: {top.gaps.join("; ")}</p> : null}
               </div>
@@ -547,8 +551,10 @@ export default function JobPage() {
               </span>
             </div>
             {scores.length > 1 && (
-              <ul className="mt-5 space-y-3 border-t border-line pt-5">
-                {scores.map((sc) => (
+              <details className="mt-5 border-t border-line pt-4">
+              <summary className="cursor-pointer text-[13px] text-ink-2">How it reads for your other {scores.length - 1 === 1 ? "role" : `${scores.length - 1} roles`}</summary>
+              <ul className="mt-4 space-y-3">
+                {scores.slice(1).map((sc) => (
                   <li key={sc.trackKey} className="flex gap-3">
                     <span className="tnum w-8 shrink-0 text-[15px] font-semibold">{sc.score}</span>
                     <div className="min-w-0">
@@ -559,6 +565,7 @@ export default function JobPage() {
                   </li>
                 ))}
               </ul>
+              </details>
             )}
             {top && mine !== undefined && <AfterScore jobId={job._id} score={top.score} hasCv={!!job.pack} paying={!!mine?.isOwner || (mine?.paidUntil ?? 0) > now} />}
             {job.brief && (
