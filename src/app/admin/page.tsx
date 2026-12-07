@@ -382,8 +382,8 @@ function Overview({ list: all, usage, ownerEmail, count }: { list: { waiting: Do
   const day = 86_400_000;
   const active = usage ? usage.usage.filter((u) => u.lastSeenAt && usage.now - u.lastSeenAt < 7 * day).length : null;
   const quiet = usage ? usage.usage.filter((u) => !u.lastSeenAt || usage.now - u.lastSeenAt > 3 * day).length : null;
-  // Partner people have paid time too, but nobody paid us in the app for it, so they're counted on their own.
-  const paid = usage ? list.approved.filter((a) => (a.paidUntil ?? 0) > usage.now && !a.partner).length : null;
+  // From the funnel: only people with a real payment. Free days and partner places set paidUntil too (7 Dec).
+  const paid = usage ? (usage.steps.find((s) => s.step === "Paid")?.people ?? 0) : null;
   const partnered = list.approved.filter((a) => a.partner).length;
   const seats = useQuery(api.access.partnerSeats) ?? 0;
   const tiles = [

@@ -2,7 +2,7 @@ import { getAuthUserId } from "@convex-dev/auth/server";
 import { ConvexError, v } from "convex/values";
 import { internal } from "./_generated/api";
 import type { Doc, Id } from "./_generated/dataModel";
-import { action, env, internalAction, internalQuery } from "./_generated/server";
+import { action, env, internalAction, internalQuery, type QueryCtx } from "./_generated/server";
 import { isInternalAccount } from "./lib/internalAccounts";
 import { isOwnerEmail } from "./lib/auth";
 import type { HealthFacts } from "./lib/health";
@@ -13,6 +13,16 @@ import { internalMutation, jobCounts } from "./lib/functions";
 
 /** What one person let in has done, for the owner's admin page. */
 type Usage = { accessId: Id<"access">; lastSeenAt?: number; setUp: boolean; jobs: number; scored: number; tailored: number; applied: number };
+
+/**
+ * Paying now from a real payment in the app. Free days (a LinkedIn post, a manual grant) also set paidUntil, so on
+ * 7 Dec the owner's test account, 5 days for a post, read as a 4th paying member. Partner people aren't counted either.
+ */
+async function paidInApp(ctx: QueryCtx, row: Doc<"access">, now: number) {
+  if ((row.paidUntil ?? 0) <= now || row.partner) return false;
+  const payments = await ctx.db.query("payments").withIndex("by_userId", (q) => q.eq("userId", row.userId)).take(50);
+  return payments.some((p) => p.status === "paid");
+}
 
 const STEPS = ["Let in", "Set up", "Searched", "Scored a job", "Tailored a CV", "Applied", "Paid"] as const;
 
@@ -35,6 +45,8 @@ export const healthFacts = internalQuery({
     const fresh = await rateLimiter.getValue(ctx, "freshAlert");
     // Partner-deal people have paid time but didn't pay in the app, so they don't count as paying.
     const unpaid = rows.filter((r) => (r.paidUntil ?? 0) <= now || r.partner);
+    let paying = 0;
+    for (const r of rows) if (await paidInApp(ctx, r, now)) paying++;
     // Only people meant to get it every day: paying, partner, or on JobPipe in the last 3 days. Quieter members get it
     // twice a week or weekly (alerts.candidates), so counting them made a working email look broken (30 Nov: "31 of 163").
     let dailyOf = 0;
@@ -58,7 +70,7 @@ export const healthFacts = internalQuery({
       people: ids.length,
       runs,
       letIn: rows.length,
-      paying: rows.length - unpaid.length,
+      paying,
       trialOver: rows.filter((r) => trialOver(r, now)).length,
       lockingSoon: unpaid.filter((r) => {
         const at = lockAt(r);
@@ -98,8 +110,8 @@ export const funnelData = internalQuery({
       if (scored) counts["Scored a job"]++;
       if (tailored) counts["Tailored a CV"]++;
       if (applied) counts["Applied"]++;
-      // Partner-deal people didn't pay in the app.
-      if ((p.paidUntil ?? 0) > now && !p.partner) counts["Paid"]++;
+      // Partner-deal people and free days don't count: only a real payment.
+      if (await paidInApp(ctx, p, now)) counts["Paid"]++;
       usage.push({ accessId: p._id, lastSeenAt: profile?.lastSeenAt, setUp: !!profile?.onboarded, jobs, scored, tailored, applied });
     }
     return { steps: STEPS.map((step) => ({ step, people: counts[step] })), usage, now };
@@ -206,6 +218,8 @@ export const nightFacts = internalQuery({
       ...(await ctx.db.query("payments").withIndex("by_status_and_founding", (q) => q.eq("status", "paid").eq("founding", false)).take(1000)),
     ].filter((p) => !internalUsers.has(p.userId));
     const today = paid.filter((p) => now - (p.paidAt ?? 0) < DAY_MS);
+    let payingNow = 0;
+    for (const p of approved) if (await paidInApp(ctx, p, now)) payingNow++;
     const sum = (list: Doc<"payments">[]) => ({ count: list.length, paise: list.reduce((n, p) => n + p.amount, 0) });
     return {
       signedUp: [...approved, ...waiting].filter((p) => now - p._creationTime < DAY_MS).length,
@@ -219,7 +233,7 @@ export const nightFacts = internalQuery({
       practice,
       paidToday: sum(today),
       paidAll: sum(paid),
-      payingNow: approved.filter((p) => (p.paidUntil ?? 0) > now && !p.partner).length,
+      payingNow,
       partnerNow: approved.filter((p) => (p.partner?.until ?? 0) > now).length,
     };
   },
