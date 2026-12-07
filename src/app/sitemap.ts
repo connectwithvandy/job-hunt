@@ -1,11 +1,30 @@
 import type { MetadataRoute } from "next";
 import { allGuideRoles, roleHref } from "@/lib/guideRoles";
 import { GUIDES_UPDATED, ROLE_PAGES } from "@/lib/rolePages";
-import { allPublicRoles, shownPerCompany } from "@/lib/publicRoles";
+import { allPublicRoles, shownPerCompany, type PublicRoleShort } from "@/lib/publicRoles";
 import { CITIES } from "../../convex/lib/publicRole";
 
-// Roles close during the day, so the sitemap is rebuilt every hour: every 6 hours still left 24 of 225 links dead (13 Nov).
-export const revalidate = 3600;
+// Roles close during the day. An hourly saved copy still listed 45 closed roles on 7 Dec: the copy and the data under it
+// each serve the old version once before refreshing, and crawlers ask rarely, so the list was a whole rebuild behind.
+// Built on every request instead: crawlers fetch it a few dozen times a day, one small read each.
+export const dynamic = "force-dynamic";
+
+/** The open roles as they are now, not through the 10-minute cache; the cached copy if the live read fails. */
+async function rolesNow(): Promise<PublicRoleShort[]> {
+  try {
+    const res = await fetch(`${process.env.NEXT_PUBLIC_CONVEX_URL}/api/query`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ path: "publicRoles:all", args: {}, format: "json" }),
+      cache: "no-store",
+    });
+    const body = (await res.json()) as { status: string; value: PublicRoleShort[] };
+    if (body.status === "success") return body.value;
+  } catch {
+    // Fall through to the cached copy.
+  }
+  return allPublicRoles(true);
+}
 
 async function stillUp(externalIds: string[]): Promise<Set<string> | null> {
   try {
@@ -39,7 +58,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   // Every open sales role in India and remote has a page since 25 Nov 2026 (convex/publicRoles.ts), rebuilt twice a day,
   // so the list is already fresh. The guides' roles are the fallback if that list can't be read.
   // Read at most 10 minutes old, like a role page's "not found" check: the 6-hour copy listed 43 removed roles on 30 Nov.
-  const listed = await allPublicRoles(true);
+  const listed = await rolesNow();
   let roles: MetadataRoute.Sitemap;
   if (listed.length) {
     roles = listed.map((j) => ({
