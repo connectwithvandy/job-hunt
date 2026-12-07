@@ -84,3 +84,32 @@ export const sample = internalAction({
     return out.sort((a, b) => b.writtenAt - a.writtenAt).slice(0, n ?? 10);
   },
 });
+
+/**
+ * Read-only: every job one member has scored, newest first, with the score, its reason and the start of the post,
+ * to check by hand whether the scores are right (7 Dec 2026: a member said he can't always rely on them).
+ * Contact details left out.
+ * npx convex run --prod atsExport:scoredFor '{"email":"someone@example.com"}' > ~/Documents/scored.json
+ */
+export const scoredFor = internalQuery({
+  args: { email: v.string() },
+  returns: v.any(),
+  handler: async (ctx, { email }) => {
+    const rows = await ctx.db.query("access").withIndex("by_approved", (q) => q.eq("approved", true)).take(1000);
+    const who = rows.find((r) => r.email.toLowerCase() === email.toLowerCase());
+    if (!who) return null;
+    const profile = await ctx.db.query("profiles").withIndex("by_userId", (q) => q.eq("userId", who.userId)).unique();
+    const own = profile?.defaultResumeId ? await ctx.db.get(profile.defaultResumeId) : null;
+    const out = [];
+    for (const status of [...STATUSES, "dismissed"] as const) {
+      const jobs = await ctx.db.query("jobs").withIndex("by_userId_and_status", (q) => q.eq("userId", who.userId).eq("status", status)).order("desc").take(status === "new" ? 1500 : 200);
+      for (const j of jobs) {
+        if (!j.scores?.length) continue;
+        const d = await ctx.db.query("jobDetails").withIndex("by_jobId", (q) => q.eq("jobId", j._id)).unique();
+        out.push({ at: j._creationTime, status, title: j.title, company: j.company, location: j.location, scores: j.scores, quickFit: j.quickFit ?? null, description: (d?.description ?? j.description ?? "").slice(0, 2500) });
+      }
+    }
+    out.sort((a, b) => b.at - a.at);
+    return { cv: own ? { ...own.resume, contact: undefined } : null, jobs: out.slice(0, 40) };
+  },
+});
