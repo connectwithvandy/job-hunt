@@ -126,6 +126,15 @@ test("not-B2B-sales rows from the 2 Dec review are off target; real ones aren't"
   for (const [t, c] of [["Business Development Executive", "Frost & Sullivan"], ["Account Executive", "Check Point"], ["SDR", "Pepperstone"]]) expect(offTarget(t, c), `${t} @ ${c}`).toBe(false);
 });
 
+test("7 Dec review: hotel chains and product analysts are off target; a numbered heading isn't a company name", async () => {
+  const { cleanCompany } = await import("./lib/company");
+  for (const [t, c] of [["Director of Sales", "IHG"], ["Director of National Sales – India & South Asia", "AccorCorpo"], ["Multi Property Director of Sales & Marketing", "Marriott"], ["LEAD PRODUCT ANALYST - Business Development", "Happiest Minds"]])
+    expect(offTarget(t, c), `${t} @ ${c}`).toBe(true);
+  for (const [t, c] of [["Account Executive", "HighRadius"], ["SDR", "Ihgaming Labs"]]) expect(offTarget(t, c), `${t} @ ${c}`).toBe(false);
+  expect(cleanCompany("1. About iDream Education")).toBe("iDream Education");
+  expect(cleanCompany("About Us Labs")).toBe("About Us Labs");
+});
+
 test("automatic scoring skips jobs older than 45 days", async () => {
   const { tooOldToScore } = await import("./jobs");
   const now = Date.parse("2026-12-02T00:00:00Z");

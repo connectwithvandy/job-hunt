@@ -304,6 +304,8 @@ const BOOKS = /\b(accounts? (payable|receivables?)|accountant|accounting|bookkee
 export const offTarget = (title: string, company = "") =>
   // 1 Dec review: "Sales Manager (Delhi)" at AccorHotel went to 15 people; no leading \b so "AccorHotel" matches.
   /(hotels?|resorts?)\b/i.test(company) ||
+  // 7 Dec review: hotel chains whose name doesn't say "hotel" (IHG, Marriott, AccorCorpo "Director of Sales").
+  /^(marriott|ihg|accor\w*|hyatt|hilton|radisson)\b/i.test(company) ||
   // 2 Dec review: design studios, home-maker job groups, PR agencies, export houses and marketplace sellers posting
   // "BDE" roles that aren't B2B software or services sales.
   /^(mellow designs|overqualified housewives|pepper communications|vrinda international|ergode)\b/i.test(company) ||
@@ -314,7 +316,8 @@ export const offTarget = (title: string, company = "") =>
   /\b(daycare|pre-?school|decor)\b/i.test(company) ||
   /\boncology\b/i.test(title) ||
   // 3 Dec review: PR-agency account executives, community managers and business analysts aren't sales jobs.
-  /\b(pr account executive|community manager|business analyst)\b/i.test(title) ||
+  // 7 Dec: product analysts too ("LEAD PRODUCT ANALYST - Business Development", Happiest Minds).
+  /\b(pr account executive|community manager|business analyst|product analyst)\b/i.test(title) ||
   /\b(hospitals?|clinics?|healthcare services|educational|education consultants|school|jewel+e?rs?|apparel|fashion|boutique|gyms?|fitness|wellness|salons?|spas?|yoga|beauty)\b/i.test(company) ||
   /\b(assistant|food\s*(?:&|and)\s*beverage|f\s*&\s*b|catering|banquet|jewel+e?ry|jewellery|showroom|retail store|store sales|counter sales|decor|furniture|hotel|restaurant|real estate site|telecaller|tele-?calling|retail sales|retail|marketing executive|research executive|intelligence & research|hospital|pharma(?:ceutical)? sales|medical representative|admissions?|counsellor|counselor|metals?|steel|cement|chemicals|gym|fitness|membership (sales|advisor|consultant)|personal trainer|salon|spa|gt|general trade|modern trade|recruit(?:ing|er)|walk-?in|walking drive|personal insurance|hr business partner|human resources|order to cash|finance technology|demand planner|s&op|accounts,? administration|sales compensation|only female|female candidates?|freelanc\w*|(?:compensation|payroll) (?:manager|analyst|specialist|lead|partner|executive))\b/i.test(title);
 
