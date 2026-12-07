@@ -111,7 +111,9 @@ export default function Billing() {
   const paidNow = !isOwner && (!!covered || !!(status.partner && status.partner.until > now));
   // The AI tools stop at the lock (day 10), not at the end of the free week: between the two the page said "You haven't
   // paid yet" while the top bar counted down (4 Dec walk). Use whichever is later.
-  const trialEndAt = Math.max(account?.trialEndsAt ?? 0, account?.trialLocksAt ?? 0);
+  // But while the free week is still ahead, say its end like the top bar: counting to day 10 read "10 days left" next to
+  // a badge saying "7 days left", and gave away the extra days the day-7 email brings (7 Dec walk).
+  const trialEndAt = (account?.trialEndsAt ?? 0) > now ? account!.trialEndsAt! : Math.max(account?.trialEndsAt ?? 0, account?.trialLocksAt ?? 0);
   const trialUntil = !isOwner && !covered && !(status.partner && status.partner.until > now) && !account?.trialOver && trialEndAt > now ? trialEndAt : null;
 
   return (

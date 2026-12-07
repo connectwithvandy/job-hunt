@@ -226,7 +226,8 @@ const PackSchema = z.strictObject({
     .array(
       z.strictObject({
         ask: z.string().describe("Something this job needs, in the posting's own words, short. Hardest must-haves first."),
-        proof: z.string().describe("The tailored CV bullet that answers it, quoted exactly as you write it below. Empty when nothing in the master CV honestly does: a gap, not a stretch."),
+        // A tools ask (Outreach, Salesforce, Gong) answered only by the skills list came back empty and showed "Nothing in your CV shows this" (7 Dec).
+        proof: z.string().describe("The tailored CV bullet that answers it, quoted exactly as you write it below. For tools or systems, the skills line that lists them counts too: write it as \"Skills: \" and the tools named. Empty when nothing in the master CV honestly does: a gap, not a stretch."),
       }),
     )
     .describe("The 4 to 6 things this job most needs, read from the posting, each matched to the bullet that proves it."),
