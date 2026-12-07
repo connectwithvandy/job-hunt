@@ -360,6 +360,8 @@ export default defineSchema({
   jobs: defineTable({ userId: v.id("users"), ...jobFields })
     .index("by_userId", ["userId"])
     .index("by_userId_and_status", ["userId", "status"])
+    // The job page's "score these next": a member's best first guesses not scored yet (7 Dec).
+    .index("by_userId_and_status_and_quickFit", ["userId", "status", "quickFit"])
     .index("by_userId_and_externalId", ["userId", "externalId"])
     .index("by_userId_and_roleKey", ["userId", "roleKey"]),
 

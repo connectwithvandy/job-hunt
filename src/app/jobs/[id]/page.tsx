@@ -9,7 +9,7 @@ import { usePageTitle } from "@/lib/usePageTitle";
 import { api } from "../../../../convex/_generated/api";
 import type { Id } from "../../../../convex/_generated/dataModel";
 import { linkedInPeopleSearch, applyBoard } from "../../../../convex/lib/company";
-import { RECHECK_AFTER, SKIP_BELOW, ghostSigns, skipReason } from "../../../../convex/lib/posting";
+import { RECHECK_AFTER, SKIP_BELOW, TAILOR_FROM, ghostSigns, skipReason } from "../../../../convex/lib/posting";
 import { nextFollowUp, REFERRAL_FOLLOW_UP_AFTER } from "../../../../convex/lib/followups";
 import { CompanyMark, FitBadge, TrackTag, jobTrackKey, timeAgo } from "@/components/bits";
 import { metaOf, StageChip } from "@/components/JobState";
@@ -18,7 +18,7 @@ import { CvMatch } from "@/components/CvMatch";
 import { downloadDocx } from "@/lib/docx";
 import { ApplyButton, ApplyQuestions, CompanyResearch, CoverLetter, DirectNote, EmailDraft, FavoriteStar, CallScript, HiringContacts, InterviewPrep, JobEmails, needsAnswer, OutreachCard, PeoplePicker, ReferralNote, TailorButton, GapAnswers } from "@/components/job-client";
 import { Loading } from "@/components/Loading";
-import { ActionButton, CopyButton, DownloadMenu, LeftToday, SentCheck } from "@/components/ui";
+import { ActionButton, CopyButton, DownloadMenu, LeftToday, SentCheck, useFreePlan, useLeftToday } from "@/components/ui";
 import { inInr, payText, useInrRates } from "@/lib/money";
 import { afterApplyNudge, hrTrack, referralTrack, type Track } from "@/lib/outreachPlan";
 import { referralDraft } from "../../../../convex/lib/referralDraft";
@@ -46,12 +46,64 @@ function FromPostNote({ id }: { id: string }) {
   );
 }
 
+/**
+ * After a score, for members not paying: a strong match points to the CV, and the next 2 best guesses are one tap
+ * from a score. 7 Dec: 100 of 136 new members scored one job and never came back, 2 of 3 daily scores unused.
+ * Uses only scores and the CV they already have, so no new AI cost.
+ */
+function AfterScore({ jobId, score, hasCv, paying }: { jobId: Id<"jobs">; score: number; hasCv: boolean; paying: boolean }) {
+  const scoresLeft = useLeftToday("scoresLeft");
+  const cvsLeft = useLeftToday("cvsLeft");
+  const free = useFreePlan();
+  const next = useQuery(api.jobs.nextToScore, paying || !scoresLeft ? "skip" : { jobId });
+  const scoreJobs = useAction(api.agent.scoreJobs);
+  if (paying) return null;
+  const strong = score >= TAILOR_FROM && !hasCv && !!cvsLeft;
+  const pick = (next ?? []).slice(0, scoresLeft ?? 0);
+  if (!strong && !pick.length) return null;
+  return (
+    <div className="mt-5 space-y-4 border-t border-line pt-5 text-[15px]">
+      {strong && (
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+          <span className="min-w-0 flex-1">{free ? "A strong match. Use your free tailored CV on it: about a minute." : "A strong match. Tailor your CV for it: about a minute."}</span>
+          <button type="button" className="btn btn-primary btn-sm" onClick={() => openStep("cv")}>
+            Tailor my CV
+          </button>
+        </div>
+      )}
+      {pick.length > 0 && (
+        <div>
+          <p className="text-ink-2">
+            You have {scoresLeft} more {scoresLeft === 1 ? "score" : "scores"} today. Your best {pick.length === 1 ? "match" : "matches"} not scored yet:
+          </p>
+          <ul className="mt-2 space-y-1">
+            {pick.map((j) => (
+              <li key={j._id}>
+                <Link href={`/jobs/${j._id}`} className="font-semibold underline-offset-2 hover:underline">
+                  {showTitle(j.title)}
+                </Link>
+                <span className="text-ink-3">, {showCompany(j.company)}</span>
+              </li>
+            ))}
+          </ul>
+          <div className="mt-3">
+            <ActionButton run={async () => void (await scoreJobs({ jobIds: pick.map((j) => j._id) }))} pending="Scoring" variant="ghost" size="sm">
+              {pick.length === 1 ? "Score it" : `Score these ${pick.length}`}
+            </ActionButton>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
 export default function JobPage() {
   const { id } = useParams<{ id: string }>();
   const jobId = id as Id<"jobs">;
   const me = useQuery(api.users.me);
   const data = useQuery(api.jobs.get, { jobId });
   const gmail = useQuery(api.google.status);
+  const mine = useQuery(api.access.mine);
   const scoreJobs = useAction(api.agent.scoreJobs);
   const setStatus = useSetStatus();
   const checkPosting = useAction(api.agent.checkPosting);
@@ -508,6 +560,7 @@ export default function JobPage() {
                 ))}
               </ul>
             )}
+            {top && mine !== undefined && <AfterScore jobId={job._id} score={top.score} hasCv={!!job.pack} paying={!!mine?.isOwner || (mine?.paidUntil ?? 0) > now} />}
             {job.brief && (
               <dl className="mt-5 grid gap-4 border-t border-line pt-5 text-[15px] sm:grid-cols-2">
                 <div>

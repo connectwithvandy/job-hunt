@@ -194,6 +194,28 @@ export const get = query({
   },
 });
 
+/**
+ * Up to 2 other open jobs to score next, best first guess first (7 Dec: 100 of 136 new members scored one job and
+ * never came back, with 2 of their 3 free scores a day unused). Reads at most 25 rows.
+ */
+export const nextToScore = query({
+  args: { jobId: v.id("jobs") },
+  returns: v.array(v.object({ _id: v.id("jobs"), title: v.string(), company: v.string() })),
+  handler: async (ctx, { jobId }) => {
+    const userId = await getAuthUserId(ctx);
+    if (!userId) return [];
+    const rows = await ctx.db
+      .query("jobs")
+      .withIndex("by_userId_and_status_and_quickFit", (q) => q.eq("userId", userId).eq("status", "new"))
+      .order("desc")
+      .take(25);
+    return rows
+      .filter((j) => j._id !== jobId && !j.scores?.length && j.liveCheck?.state !== "closed")
+      .slice(0, 2)
+      .map((j) => ({ _id: j._id, title: j.title, company: cleanCompany(j.company) || "Company not named" }));
+  },
+});
+
 export const setStatus = mutation({
   args: { jobId: v.id("jobs"), status: jobStatusV },
   handler: async (ctx, { jobId, status }) => {
