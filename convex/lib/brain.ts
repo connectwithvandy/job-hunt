@@ -820,8 +820,8 @@ ${posts.map((p) => `- postId ${p.id}, by ${p.author}:\n${p.text.slice(0, 1500)}`
 
 const ExtractSchema = z.strictObject({
   isJobPosting: z.boolean().describe("True for a job description, and for a social media post (often LinkedIn) announcing a role someone is hiring for."),
-  title: z.string(),
-  company: z.string(),
+  title: z.string().describe("The job title as written, or empty if the text doesn't say"),
+  company: z.string().describe("The hiring company as written, or empty if the text doesn't say"),
   location: z.string(),
   workSetting: z.string().describe("remote, hybrid, onsite, or unknown"),
   description: z.string().describe("The full job description as clean plain text, keeping all requirements. For a post, the post's text about the role."),

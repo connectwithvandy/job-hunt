@@ -173,3 +173,6 @@ function shortList(inner: string, keep: number): string {
   const ordered = india > 0 ? [list[india], ...list.filter((_, i) => i !== india)] : list;
   return `${ordered.slice(0, keep).join(", ")} and ${list.length - keep} more`;
 }
+
+/** A real name, not empty or a placeholder the AI wrote ("Not specified", "Unknown", "N/A"). */
+export const named = (w: string) => !!w.trim() && !/^(unknown|n\/?a|none|not (specified|mentioned|listed|available|provided|stated)|unspecified|-+)$/i.test(w.trim());

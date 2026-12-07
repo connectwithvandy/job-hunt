@@ -25,7 +25,7 @@ import { AUTOPILOT_SCORES, FRESH_FIT, FRESH_SCORES, MAX_STORIES, fitsModes, type
 import { emailOn, freshEmail, sendEmail } from "./lib/email";
 import { settleLimited } from "./lib/pool";
 import { pdfText } from "./lib/pdfText";
-import { RECHECK_AFTER, readLive, sentHome, skipReason } from "./lib/posting";
+import { RECHECK_AFTER, named, readLive, sentHome, skipReason } from "./lib/posting";
 import { inBengaluru, remoteForIndia } from "./lib/places";
 import { companyListings, dreamworkIdFromUrl, getListing, listingGone, searchListings, type Listing } from "./lib/dreamwork";
 import { cvMatch } from "./lib/cvMatch";
@@ -694,7 +694,8 @@ async function addJobFor(ctx: ActionCtx, userId: Id<"users">, args: { link?: str
         status: "new", outreach: [], updatedAt: now,
       };
     } else {
-      await spend(ctx, userId, "addJob");
+      // Check first, charge after: a text we can't use costs no add (7 Dec 2026).
+      await afford(ctx, userId, "addJob");
       let text = pasted;
       if (!text) {
         text = await pageText(link);
@@ -704,6 +705,10 @@ async function addJobFor(ctx: ActionCtx, userId: Id<"users">, args: { link?: str
       }
       const x = await extractJob(text);
       if (!x.isJobPosting) throw new ConvexError("That doesn't look like a job posting.");
+      // 7 Dec 2026: a pasted description with no title or company was saved as "Not specified @ Not specified".
+      const missing = [!named(x.title) && "job title", !named(x.company) && "company name"].filter(Boolean);
+      if (missing.length) throw new ConvexError(`We couldn't find the ${missing.join(" or ")} in that text. Add it at the top and paste again. This didn't use up an add.`);
+      await spend(ctx, userId, "addJob");
       // A pasted hiring post: whoever posted it is the hiring contact, and its apply link (if any) is the job's link.
       const p = x.post.isPost ? x.post : null;
       const postLink = p?.applyLink && /^https?:\/\//i.test(p.applyLink) && publicUrl(p.applyLink) ? p.applyLink : "";
