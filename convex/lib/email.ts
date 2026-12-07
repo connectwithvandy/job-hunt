@@ -553,6 +553,8 @@ export function alertsEmail(p: {
   tailor?: { title: string; company: string; fit?: number; id: string };
   /** Away 2+ weeks: a weekly email with their best few roles and one step to pick up where they left off. */
   comeback?: boolean;
+  /** Comeback email, free plan, free tailored CV not used yet. */
+  freeCv?: boolean;
 }) {
   const word = p.name?.trim().split(/\s+/)[0];
   const first = word && word[0].toUpperCase() + word.slice(1).toLowerCase();
@@ -560,7 +562,9 @@ export function alertsEmail(p: {
   // Led by the role group with the most, like "SDR / BDR: 4 new, plus 2 more", so the subject says what's inside.
   const lead = [...p.groups].sort((a, b) => b.jobs.length - a.jobs.length)[0];
   const more = count - (lead?.jobs.length ?? 0);
-  const subject = p.comeback
+  const subject = p.comeback && p.freeCv
+    ? `${first ? `${first}, ` : ""}your free tailored CV is still waiting`
+    : p.comeback
     ? `${first ? `${first}, ` : ""}your ${count === 1 ? "best new role" : `${count} best new roles`} this week`
     : lead
     ? `${first ? `${first}, ` : ""}${lead.track}: ${lead.jobs.length} new ${lead.jobs.length === 1 ? "role" : "roles"}${more ? ` + ${more} more` : ""}`
@@ -569,10 +573,13 @@ export function alertsEmail(p: {
   const line = (j: { title: string; company: string; where: string; fit?: number }) => `${j.title}, ${j.company} (${j.where})${j.fit !== undefined ? ` · fit ${j.fit}` : ""}`;
   const where = p.searching ? `Searching: ${p.searching}. Change it on your Roles page.` : "";
   const upsell = p.free ? `On the free plan, ${FREE.scoresPerDay} of these get an AI score a day. The Job Hunt Pass (from ₹${PLANS.foundingPass} for ${PLANS.passMonths} months) scores them all and writes a tailored CV for each.` : "";
+  const freeCv = p.freeCv
+    ? `Your free tailored CV is still unused. Pick the role that fits you best${p.tailor ? " (the one above is my pick)" : " below"}, press Tailor my CV, and you'll have a CV written for that job in about a minute.`
+    : "";
   const stop = p.unsubscribeUrl ? `Don't want these? Unsubscribe in one click: ${p.unsubscribeUrl}` : `Don't want these? Reply "stop" and I'll turn them off.`;
   const text = `${first ? `Hi ${first},` : "Hi,"}
 
-${p.comeback ? `JobPipe kept searching while you were away. ${count === 1 ? "Here's the best new role" : `Here are the ${count} best new roles`} from this week.\n\n` : ""}${p.tailor ? `Your best fit so far: ${p.tailor.title} at ${p.tailor.company}${p.tailor.fit !== undefined ? ` (fit ${p.tailor.fit})` : ""}. Tailor your CV for it, about a minute: ${url}/jobs/${p.tailor.id}\n\n` : ""}${p.comeback ? "This week's best:" : "New roles matching your titles since yesterday, best first:"}
+${p.comeback ? `JobPipe kept searching while you were away. ${count === 1 ? "Here's the best new role" : `Here are the ${count} best new roles`} from this week.\n\n` : ""}${p.tailor ? `Your best fit so far: ${p.tailor.title} at ${p.tailor.company}${p.tailor.fit !== undefined ? ` (fit ${p.tailor.fit})` : ""}. Tailor your CV for it, about a minute: ${url}/jobs/${p.tailor.id}\n\n` : ""}${freeCv ? `${freeCv}\n\n` : ""}${p.comeback ? "This week's best:" : "New roles matching your titles since yesterday, best first:"}
 
 ${p.groups.map((g) => `${g.track} (${g.jobs.length} new)\n${g.jobs.map((j) => `- ${line(j)}\n  ${url}/jobs/${j.id}${j.applyUrl ? `\n  Apply: ${j.applyUrl}` : ""}`).join("\n")}`).join("\n\n")}
 
@@ -589,6 +596,7 @@ ${stop}
 <p>${esc(first ? `Hi ${first},` : "Hi,")}</p>
 ${p.tailor ? `<p style="background:#f4ffe0;border-radius:8px;padding:10px 14px">Your best fit so far: <b>${esc(p.tailor.title)}</b> at ${esc(p.tailor.company)}${p.tailor.fit !== undefined ? ` (fit ${p.tailor.fit})` : ""}. <a href="${esc(`${url}/jobs/${p.tailor.id}`)}" style="color:#1a1a1a;font-weight:600">Tailor your CV for it</a>, about a minute.</p>` : ""}
 ${p.comeback ? `<p>JobPipe kept searching while you were away. ${count === 1 ? "Here's the best new role" : `Here are the ${count} best new roles`} from this week.</p>` : ""}
+${freeCv ? `<p style="background:#f4ffe0;border-radius:8px;padding:10px 14px">${esc(freeCv)}</p>` : ""}
 <p>${p.comeback ? "This week's best:" : "New roles matching your titles since yesterday, best first:"}</p>
 ${p.groups
   .map(

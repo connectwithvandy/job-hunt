@@ -51,6 +51,8 @@ const personV = v.object({
   free: v.optional(v.boolean()),
   /** Away 2+ weeks: the weekly "come back" email, with only their best few roles. */
   comeback: v.optional(v.boolean()),
+  /** Comeback email on the free plan with the one free tailored CV unused: the email leads with it (7 Dec). */
+  freeCv: v.optional(v.boolean()),
   /** Paying or partner member: the email goes from the owner's Google mailbox (gmailSend.ts). */
   paid: v.optional(v.boolean()),
   /** Their best AI-scored job (70+) with no tailored CV yet: the email opens with it, since tailoring is the step people skip. */
@@ -141,14 +143,18 @@ export const dueFor = internalQuery({
     const modes = readWorkModes(place, profile?.workModes);
     const modeText = modes.length < ALL_MODES.length ? ` · ${modes.map((m) => WORK_MODES.find((w) => w.value === m)!.label).join(" or ")}` : "";
     const user = await ctx.db.get("users", row.userId);
+    const free = !isOwnerEmail(user?.email) && trialOver(row, now);
+    // 7 Dec: 161 trial members never paid and 106 never came back after day 1; 134 still have their free CV.
+    const freeCv = comeback && free && (await rateLimiter.check(ctx, "freeTailor", { key: row.userId })).ok;
     return {
       accessId: row._id,
       email: row.email,
       name: row.name,
       groups: [...byTrack].map(([track, jobs]) => ({ track, jobs })),
       searching: `${place === "Anywhere" ? "Anywhere" : place}${modeText}`,
-      free: !isOwnerEmail(user?.email) && trialOver(row, now),
+      free,
       ...(comeback ? { comeback: true } : {}),
+      ...(freeCv ? { freeCv: true } : {}),
       ...(covered(row, now) ? { paid: true } : {}),
       ...(top ? { tailor: { title: top.title, company: top.company, where: top.location || "Not listed", fit: aiFit(top), id: top._id } } : {}),
     };

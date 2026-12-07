@@ -212,3 +212,34 @@ test("members away 2+ weeks get one email a week, on their own weekday, with the
   expect(mail.subject).toBe("Asha, your best new role this week");
   expect(mail.text).toContain("kept searching while you were away");
 });
+
+test("comeback email on the free plan leads with the unused free tailored CV, and drops it once used (7 Dec)", async () => {
+  const t = convexTest(schema, modules);
+  rateLimiter.register(t);
+  const NOW = Date.UTC(2026, 11, 7, 4);
+  const DAY = 86_400_000;
+  const { accessId, userId } = await t.run(async (ctx) => {
+    const userId = await ctx.db.insert("users", { email: "c@mail.in" });
+    const accessId = await ctx.db.insert("access", { userId, email: "c@mail.in", approved: true, name: "chetan", decidedAt: NOW - 40 * DAY });
+    await ctx.db.insert("profiles", { userId, location: "India", onboarded: true, contactsCount: 0, lastSeenAt: NOW - 30 * DAY } as never);
+    await ctx.db.insert("tracks", { userId, key: "sdr", name: "SDR / BDR", color: "#000", status: "active", titles: ["SDR"], pitch: "" });
+    await ctx.db.insert("jobs", {
+      userId, externalId: "x1", source: "careers", url: "https://x", title: "SDR", company: "Acme", location: "Bengaluru", status: "new", outreach: [], updatedAt: 0, quickFit: 80,
+    });
+    return { accessId, userId };
+  });
+  const p = await t.query(internal.alerts.dueFor, { accessId, now: NOW });
+  expect(p).toMatchObject({ comeback: true, free: true, freeCv: true });
+  const mail = alertsEmail(p!);
+  expect(mail.subject).toBe("Chetan, your free tailored CV is still waiting");
+  expect(mail.text).toContain("Your free tailored CV is still unused");
+  expect(mail.html).toContain("Your free tailored CV is still unused");
+  // Free CV used: back to the plain comeback email.
+  await t.run(async (ctx) => {
+    const { rateLimiter: limiter } = await import("./limits");
+    await limiter.limit(ctx, "freeTailor", { key: userId });
+  });
+  const after = await t.query(internal.alerts.dueFor, { accessId, now: NOW });
+  expect(after?.freeCv).toBeUndefined();
+  expect(alertsEmail(after!).subject).toBe("Chetan, your best new role this week");
+});
