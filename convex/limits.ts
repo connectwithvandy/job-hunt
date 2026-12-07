@@ -169,6 +169,8 @@ export const reserveGoogle = internalMutation({
     const month = new Date().toISOString().slice(0, 7);
     const rows = await ctx.db.query("googleUsage").withIndex("by_month_userId", (q) => q.eq("month", month)).take(500);
     const used = rows.reduce((n, r) => n + r.count, 0);
+    // Month's pool used up: stop before reading the member list (it read 500 rows on every call, 7 Dec).
+    if (used >= budget) return 0;
     const mine = rows.find((r) => r.userId === userId);
     // Everyone let in, plus the owner, who never needs a waitlist row (counted once even if they have one).
     const approved = await ctx.db.query("access").withIndex("by_approved", (q) => q.eq("approved", true)).take(500);

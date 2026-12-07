@@ -161,18 +161,34 @@ export const recountPerson = internalMutation({
   },
 });
 
+/** Everyone let in, or with seenSince only those who opened the app since then. */
 export const peopleToCount = internalQuery({
-  args: {},
+  args: { seenSince: v.optional(v.number()) },
   returns: v.array(v.id("users")),
-  handler: async (ctx) => (await ctx.db.query("access").withIndex("by_approved", (q) => q.eq("approved", true)).take(2000)).map((a) => a.userId),
+  handler: async (ctx, { seenSince }) => {
+    const all = (await ctx.db.query("access").withIndex("by_approved", (q) => q.eq("approved", true)).take(2000)).map((a) => a.userId);
+    if (seenSince === undefined) return all;
+    const out: Id<"users">[] = [];
+    for (const userId of all) {
+      const profile = await ctx.db.query("profiles").withIndex("by_userId", (q) => q.eq("userId", userId)).unique();
+      if ((profile?.lastSeenAt ?? 0) >= seenSince) out.push(userId);
+    }
+    return out;
+  },
 });
 
-/** Starts a recount for everyone let in. Each person's count runs on its own, so no single step reads too much. */
+/**
+ * Starts a recount. Each person's count runs on its own, so no single step reads too much. Nightly it recounts only
+ * people seen in the last 2 days, and everyone once a week (Sunday 3:00 IST): recounting every job of every member
+ * each night was 1.7 GB of reads in 8 days (7 Dec), and the totals are kept up to date as jobs change anyway.
+ */
 export const recountAll = internalAction({
-  args: {},
+  args: { everyone: v.optional(v.boolean()) },
   returns: v.string(),
-  handler: async (ctx): Promise<string> => {
-    const people: Id<"users">[] = await ctx.runQuery(internal.stats.peopleToCount, {});
+  handler: async (ctx, { everyone }): Promise<string> => {
+    // The cron runs 21:30 UTC; Saturday UTC is Sunday morning in India.
+    const full = everyone ?? new Date().getUTCDay() === 6;
+    const people: Id<"users">[] = await ctx.runQuery(internal.stats.peopleToCount, full ? {} : { seenSince: Date.now() - 2 * DAY_MS });
     // Spread out a little so a big night doesn't all land at once.
     for (const [i, userId] of people.entries()) {
       await ctx.scheduler.runAfter(i * 200, internal.stats.recountPerson, { userId, cursor: null, sum: { jobs: 0, scored: 0, tailored: 0, applied: 0 } });

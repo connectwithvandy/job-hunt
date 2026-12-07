@@ -365,11 +365,22 @@ async function indiaRows(ctx: ActionCtx): Promise<CareerRow[]> {
  * The world list searched by title, one title per read. All 16 titles in one read was up to 48 search words of 500
  * rows each, past the 4,096-read limit, and the morning email filed it as "Saving jobs" (21 and 23 Nov).
  */
+// One title's world rows, kept for 10 minutes like indiaCache: members abroad with the same titles were each
+// reading up to 1,500 rows a title, twice a day, the biggest database reader on 7 Dec (3.6 GB in 8 days).
+const worldCache = new Map<string, { at: number; rows: CareerRow[] }>();
+async function worldTitle(ctx: ActionCtx, title: string): Promise<CareerRow[]> {
+  const hit = worldCache.get(title);
+  if (hit && Date.now() - hit.at < 10 * 60_000) return hit.rows;
+  const rows: CareerRow[] = await ctx.runQuery(internal.careers.search, { titles: [title], india: false, perTerm: 500 });
+  worldCache.set(title, { at: Date.now(), rows });
+  return rows;
+}
+
 async function worldRows(ctx: ActionCtx, titles: string[]): Promise<CareerRow[]> {
   const seen = new Map<string, CareerRow>();
   const one = titles.slice(0, 16);
   for (let i = 0; i < one.length; i += 4) {
-    const pages: CareerRow[][] = await Promise.all(one.slice(i, i + 4).map((t) => ctx.runQuery(internal.careers.search, { titles: [t], india: false, perTerm: 500 })));
+    const pages: CareerRow[][] = await Promise.all(one.slice(i, i + 4).map((t) => worldTitle(ctx, t)));
     for (const r of pages.flat()) seen.set(r.externalId, r);
   }
   return [...seen.values()];
