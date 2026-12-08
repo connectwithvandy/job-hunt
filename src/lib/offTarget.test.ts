@@ -104,3 +104,14 @@ it("4 Dec review: daycare, decor and cancer-care BD jobs aren't B2B sales", () =
   expect(offTarget("Business Development Manager", "2070Health")).toBe(false);
   expect(offTarget("Business Development Manager", "Lighthouse")).toBe(false);
 });
+
+it("8 Dec review: drug makers' BD, ostomy-care sales and a bank's consumer-loan acquisition posts fold", () => {
+  expect(offTarget("Business Development Manager", "Euploid Pharmaceuticals Private Limited")).toBe(true);
+  expect(offTarget("Regional Sales Manager Ostomy Care - APTL", "Coloplast")).toBe(true);
+  expect(offTarget("Premier Acquisition Manager_Sales-Sales_Bengaluru", "Kotak Additional")).toBe(true);
+  expect(offTarget("Trade Relationship Manager_Sales-Retail Sales_Chennai", "Kotak Additional")).toBe(true);
+  // Selling software to drug makers, and other Kotak or acquisition roles, stay.
+  expect(offTarget("Enterprise Account Executive, Pharma", "Veeva Systems")).toBe(false);
+  expect(offTarget("Customer Acquisition Manager", "Razorpay")).toBe(false);
+  expect(offTarget("Corporate Sales Manager", "Kotak Mahindra Bank")).toBe(false);
+});

@@ -318,6 +318,11 @@ export const offTarget = (title: string, company = "") =>
   // 3 Dec review: PR-agency account executives, community managers and business analysts aren't sales jobs.
   // 7 Dec: product analysts too ("LEAD PRODUCT ANALYST - Business Development", Happiest Minds).
   /\b(pr account executive|community manager|business analyst|product analyst)\b/i.test(title) ||
+  // 8 Dec review: drug makers' BD roles (Euploid Pharmaceuticals), ostomy-care field sales (Coloplast), and a bank's
+  // consumer-loan "Acquisition Manager" posts (Kotak, ~30 a day, each one sent to the AI check before it said no).
+  /\bpharmaceuticals?\b/i.test(company) ||
+  /\bostomy\b/i.test(title) ||
+  (/^kotak\b/i.test(company) && /\b(acquisition manager|trade relationship manager|loan against)\b/i.test(title.replace(/_/g, " "))) ||
   /\b(hospitals?|clinics?|healthcare services|educational|education consultants|school|jewel+e?rs?|apparel|fashion|boutique|gyms?|fitness|wellness|salons?|spas?|yoga|beauty)\b/i.test(company) ||
   /\b(assistant|food\s*(?:&|and)\s*beverage|f\s*&\s*b|catering|banquet|jewel+e?ry|jewellery|showroom|retail store|store sales|counter sales|decor|furniture|hotel|restaurant|real estate site|telecaller|tele-?calling|retail sales|retail|marketing executive|research executive|intelligence & research|hospital|pharma(?:ceutical)? sales|medical representative|admissions?|counsellor|counselor|metals?|steel|cement|chemicals|gym|fitness|membership (sales|advisor|consultant)|personal trainer|salon|spa|gt|general trade|modern trade|recruit(?:ing|er)|walk-?in|walking drive|personal insurance|hr business partner|human resources|order to cash|finance technology|demand planner|s&op|accounts,? administration|sales compensation|only female|female candidates?|freelanc\w*|(?:compensation|payroll) (?:manager|analyst|specialist|lead|partner|executive))\b/i.test(title);
 
