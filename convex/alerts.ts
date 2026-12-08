@@ -290,7 +290,7 @@ export const send = internalAction({
         const { url, headers } = unsubscribeLink(key);
         const mail = { to: p.email, headers, ...alertsEmail({ ...p, unsubscribeUrl: url }) };
         if (p.paid) await ctx.scheduler.runAfter(fromGoogle++ * GOOGLE_GAP, internal.gmailSend.send, mail);
-        else await sendEmail(mail);
+        else await sendEmail(mail, { zeptoFirst: true });
         await ctx.runMutation(internal.alerts.markSent, { accessId: p.accessId });
         sent++;
       } catch (err) {
