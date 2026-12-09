@@ -18,6 +18,19 @@ Generic job boards treat an SDR, an Enterprise AE and a VP of Sales the same. Jo
 | **Follow-up** | Tracks every application on a board and reminds you when to follow up |
 | **Closing** | Spots interview invites in your inbox and helps you prepare |
 
+## Free guides for sales job seekers
+
+- [SDR salary in India](https://jobpipe.in/sales-jobs/sdr-salary-india)
+- [Account Executive salary in India](https://jobpipe.in/sales-jobs/account-executive-salary-india)
+- [OTE calculator](https://jobpipe.in/tools/ote-calculator)
+- [SDR and BDR jobs in India](https://jobpipe.in/sales-jobs/sdr-bdr-jobs-india)
+- [Account Executive jobs in Bengaluru](https://jobpipe.in/sales-jobs/account-executive-jobs-bengaluru)
+- [Remote sales jobs in APAC](https://jobpipe.in/sales-jobs/remote-sales-jobs-apac)
+- [Best job sites for sales jobs in India](https://jobpipe.in/sales-jobs/best-job-sites-for-sales-jobs-india)
+- [SDR vs BDR](https://jobpipe.in/sales-jobs/sdr-vs-bdr)
+- [SDR interview questions](https://jobpipe.in/sales-jobs/sdr-interview-questions)
+- [Sales jobs in Bengaluru](https://jobpipe.in/sales-jobs/in/bengaluru)
+
 ## What's in this repo
 
 The full JobPipe app, open source:
