@@ -493,16 +493,18 @@ function sharedSearch(ctx: ActionCtx): CachedSearch {
  * Dreamwork answers 500 requests a day in all (from 23 Nov). One search per title and place is shared by everyone
  * for the day (the afternoon top-up reuses the morning's), and after the first full search only listings added since
  * the last one are asked for and added to the saved list (lib/dreamworkPlan.ts). When Dreamwork is out of requests,
- * or a top-up fails, the saved list is used rather than nothing.
+ * or a top-up fails, the saved list is used rather than nothing. `savedOnly` (the afternoon top-up) uses any saved list
+ * without asking Dreamwork: on 9 Dec, with 245 people, it re-searched 188 lists last searched the afternoon before and
+ * used up the day's 500 by 17:04 IST.
  */
-async function sharedDreamwork(ctx: ActionCtx, title: string, location: string): Promise<Listing[]> {
+async function sharedDreamwork(ctx: ActionCtx, title: string, location: string, savedOnly = false): Promise<Listing[]> {
   const place = searchPlace(location);
   const key = `dreamwork|${title.toLowerCase()}|${place.trim().toLowerCase()}`;
   const blockKey = "dreamwork|out-of-searches";
   const now = Date.now();
   const saved: { jobs: string; fetchedAt: number } | null = await ctx.runQuery(internal.sourceCache.get, { key });
   const old = saved ? (JSON.parse(saved.jobs) as Listing[]) : [];
-  if (saved && now - saved.fetchedAt < FRESH_MS) return old;
+  if (saved && (savedOnly || now - saved.fetchedAt < FRESH_MS)) return old;
   const block: { fetchedAt: number } | null = await ctx.runQuery(internal.sourceCache.get, { key: blockKey });
   if (block && now - block.fetchedAt < BLOCK_MS) {
     if (saved) return old;
@@ -571,7 +573,7 @@ const postedTime = (j: NewJob) => (j.postedAt ? Date.parse(j.postedAt) || 0 : 0)
  * Searches every board for one track and saves the new roles. Returns how many were new, and which boards didn't answer.
  * `linkedin` also reads LinkedIn's listings from that far back; only the owner's account pays for it.
  */
-async function searchTrack(ctx: ActionCtx, userId: Id<"users">, track: Doc<"tracks">, location: string, googleTitles = 2, linkedin?: "24h" | "week", adzunaTitles = 4): Promise<{ added: number; failed: string[] }> {
+async function searchTrack(ctx: ActionCtx, userId: Id<"users">, track: Doc<"tracks">, location: string, googleTitles = 2, linkedin?: "24h" | "week", adzunaTitles = 4, dreamworkSavedOnly = false): Promise<{ added: number; failed: string[] }> {
     // Google Jobs has one small free monthly quota for everyone, so take this person's share of it first.
     const google: number = track.company || !env.JSEARCH_API_KEY ? 0 : await ctx.runMutation(internal.limits.reserveGoogle, { userId, want: Math.min(googleTitles, track.titles.length) });
     // A city search drops titles a broader one already finds (lib/dreamworkPlan.ts), so results line up with this list.
@@ -579,7 +581,7 @@ async function searchTrack(ctx: ActionCtx, userId: Id<"users">, track: Doc<"trac
     const [settled, [others, otherFailed]] = await Promise.all([
       track.company
         ? Promise.allSettled([companyListings(track.company)])
-        : settleLimited(dwTitles, 3, (title) => sharedDreamwork(ctx, title, location)),
+        : settleLimited(dwTitles, 3, (title) => sharedDreamwork(ctx, title, location, dreamworkSavedOnly)),
       track.company
         ? Promise.resolve([[], []] as [Found[], string[]])
         : Promise.all([
@@ -979,7 +981,7 @@ export const autopilotFor = internalAction({
       if (light) {
         for (const track of me.tracks.filter((t) => t.status === "active")) {
           try {
-            await searchTrack(ctx, userId, track, me.location, 0, undefined, 0);
+            await searchTrack(ctx, userId, track, me.location, 0, undefined, 0, true);
           } catch (err) {
             console.warn("Afternoon search failed", track.key, String(err));
           }
