@@ -115,3 +115,9 @@ it("8 Dec review: drug makers' BD, ostomy-care sales and a bank's consumer-loan 
   expect(offTarget("Customer Acquisition Manager", "Razorpay")).toBe(false);
   expect(offTarget("Corporate Sales Manager", "Kotak Mahindra Bank")).toBe(false);
 });
+
+it("9 Dec walk: building-material sales folds", () => {
+  expect(offTarget("Sr. Executive - Business Development \u2013 Tile Adhesive", "Magicrete Building Solutions")).toBe(true);
+  expect(offTarget("Business Development Manager", "Magicrete Building Solutions")).toBe(false);
+  expect(offTarget("Account Executive", "Tiledesk")).toBe(false);
+});
