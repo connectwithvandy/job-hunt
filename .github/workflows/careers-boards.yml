@@ -5,8 +5,8 @@
 name: Careers boards
 
 on:
-  # Started by Convex on time (crons.ts "careers boards start" 6:37 IST every board, "careers daytime start" 13:05
-  # and 18:05 IST slower boards), not by GitHub's schedule, which ran hours late or skipped (29 Nov 2026).
+  # Started by Convex on time (crons.ts "careers boards start" 6:37 IST every board, "careers daytime start" 18:05
+  # IST slower boards), not by GitHub's schedule, which ran hours late or skipped (29 Nov 2026).
   workflow_dispatch:
     inputs:
       fresh:
