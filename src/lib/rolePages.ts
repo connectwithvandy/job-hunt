@@ -385,6 +385,7 @@ export const ROLE_PAGES: RolePage[] = [
       ["Where do SaaS companies post sales jobs first?", "Usually on their own careers page. Many roles then appear on LinkedIn and other job boards, often days later, so checking careers pages helps you apply early."],
       ["How do I find remote sales jobs in India?", "Filter for remote on LinkedIn, check careers pages of global SaaS companies that hire in India, and look for roles selling into the US, UK, Europe or APAC, which are often remote or on shifted hours."],
       ["Do referrals matter for sales jobs?", "Yes. A referral usually gets your CV read by a person, which matters most for popular roles at well-known SaaS companies."],
+      ["Which job sites do companies in India use to hire sales executives?", "Most companies post sales executive roles on LinkedIn Jobs and Naukri, often alongside Indeed and foundit, and on their own careers page. SaaS and tech companies lean on LinkedIn, careers pages and employee referrals; field and retail sales hiring leans on Naukri. As a candidate, that means checking LinkedIn, Naukri and the careers pages of companies you want covers most of the market."],
       ["Is there a job site only for sales people?", "JobPipe lists only sales roles, from company careers pages, and scores each one against your CV. It covers India, remote roles and selected regions."],
     ],
     jobsHeading: "Sales roles open on company careers pages now",
@@ -640,4 +641,4 @@ export const ROLE_PAGES: RolePage[] = [
 ];
 
 /** When the guide text last changed. Shown on each guide and given to search engines; move it on when you edit a guide. */
-export const GUIDES_UPDATED = "2026-12-05";
+export const GUIDES_UPDATED = "2026-12-09";
