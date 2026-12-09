@@ -121,3 +121,11 @@ it("9 Dec walk: building-material sales folds", () => {
   expect(offTarget("Business Development Manager", "Magicrete Building Solutions")).toBe(false);
   expect(offTarget("Account Executive", "Tiledesk")).toBe(false);
 });
+
+it("9 Dec review: 'Assistant Manager' sales titles stay; food-ingredient export sales folds", () => {
+  expect(offTarget("Assistant Manager Sales", "Experian")).toBe(false);
+  expect(offTarget("Assistant Vice President - Enterprise Sales", "Kotak Mahindra Bank")).toBe(false);
+  expect(offTarget("Executive Assistant - Sales", "Acme")).toBe(true);
+  expect(offTarget("Sales Assistant", "Acme")).toBe(true);
+  expect(offTarget("BD Export Sales Manager (Fruit pulp, Puree, Flavor, Fragrance, Natural oil, Colors) Multi Loc", "Us Scimplify")).toBe(true);
+});
