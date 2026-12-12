@@ -177,6 +177,9 @@ function Jobs() {
   // Never ask for more scores than today's allowance has left; the owner has no limit.
   // The same batch as Today's "Score my top 5" (27 Nov review: 5 there, 12 here, and neither said what it used).
   const batch = unscored.slice(0, me.isOwner ? SCORE_BATCH : Math.min(SCORE_BATCH, scoresLeft ?? SCORE_BATCH));
+  // Ticked jobs to score: no more than today's scores left, or a free member who ticks 4 is told "today's are used"
+  // with 3 still left (12 Dec: Sandeep hit that message 5 times with 0 jobs scored). At 0 left one goes, so the pay note shows.
+  const pickCap = me.isOwner ? 12 : Math.max(1, Math.min(12, scoresLeft ?? 12));
 
   // Keep the other filters when one changes.
   const hrefWith = (changes: Record<string, string | null>) => {
@@ -528,7 +531,7 @@ function Jobs() {
               {show !== "hidden" && (
                 <ActionButton
                   run={async () => {
-                    const ids = ([...picked] as Id<"jobs">[]).slice(0, 12);
+                    const ids = ([...picked] as Id<"jobs">[]).slice(0, pickCap);
                     const { scored, failed } = await scoreJobs({ jobIds: ids });
                     setPicked(new Set());
                     return `${failed ? `Scored ${scored}, ${failed} failed.` : `Scored ${scored}.`} ${MOVED}`;
@@ -537,7 +540,7 @@ function Jobs() {
                   variant="ghost"
                   size="sm"
                 >
-                  Score {Math.min(12, picked.size)}
+                  Score {Math.min(pickCap, picked.size)}
                 </ActionButton>
               )}
               <button type="button" className="btn-text" onClick={() => setPicked(new Set(visible.map((j) => j._id)))}>
