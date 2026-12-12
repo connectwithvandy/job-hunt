@@ -248,6 +248,19 @@ export const releaseFinder = internalMutation({
   },
 });
 
+/** Free scores left today for someone on the free plan, or null when the free limit doesn't apply (trial, paid, owner). */
+export const freeScoresLeftFor = internalQuery({
+  args: { userId: v.id("users") },
+  handler: async (ctx, { userId }) => {
+    const user = await ctx.db.get("users", userId);
+    if (isOwnerEmail(user?.email)) return null;
+    const row = await ctx.db.query("access").withIndex("by_userId", (q) => q.eq("userId", userId)).unique();
+    if (!trialOver(row, Date.now())) return null;
+    const { value } = await rateLimiter.getValue(ctx, "freeScore", { key: userId });
+    return Math.max(0, Math.floor(value));
+  },
+});
+
 /** True for people on the free plan: trial over, nothing paid. Lets AI extras skip quietly instead of failing. */
 export const onFreePlan = internalQuery({
   args: { userId: v.id("users") },

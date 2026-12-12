@@ -170,6 +170,16 @@ describe("E. The free plan after the trial", () => {
     await expect(t.mutation(internal.limits.consume, { userId: free, kind: "score" })).rejects.toThrow("Job Hunt Pass");
   });
 
+  test("scores left today is known, so ticking 4 scores 3 instead of none (12 Dec)", async () => {
+    const { t, tester } = await setup();
+    const free = await ended(t);
+    expect(await t.query(internal.limits.freeScoresLeftFor, { userId: free })).toBe(3);
+    await t.mutation(internal.limits.consume, { userId: free, kind: "score", count: 2 });
+    expect(await t.query(internal.limits.freeScoresLeftFor, { userId: free })).toBe(1);
+    // Trial members have no free-plan limit to trim to.
+    expect(await t.query(internal.limits.freeScoresLeftFor, { userId: tester })).toBeNull();
+  });
+
   test("1 tailored CV in total and 2 added jobs a day", async () => {
     const { t } = await setup();
     const free = await ended(t);

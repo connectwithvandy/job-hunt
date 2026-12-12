@@ -71,6 +71,15 @@ async function afford(ctx: ActionCtx, userId: Id<"users">, kind: Allowance, coun
   await ctx.runMutation(internal.limits.consume, { userId, kind, count, checkOnly: true });
 }
 
+/**
+ * On the free plan, only as many jobs as today's scores left (12 Dec: ticking 4 with 3 left said "today's are used"
+ * and scored none). At 0 left the list stays whole, so the spend check shows the pay note.
+ */
+async function withinFreeScores(ctx: ActionCtx, userId: Id<"users">, ids: Id<"jobs">[]): Promise<Id<"jobs">[]> {
+  const left: number | null = await ctx.runQuery(internal.limits.freeScoresLeftFor, { userId });
+  return left ? ids.slice(0, left) : ids;
+}
+
 async function setup(ctx: ActionCtx): Promise<Context> {
   return await contextFor(ctx, await requireUserId(ctx));
 }
@@ -903,7 +912,7 @@ export const scoreJobs = action({
   args: { jobIds: v.array(v.id("jobs")) },
   handler: async (ctx, { jobIds }): Promise<{ scored: number; failed: number }> => {
     const me = await setup(ctx);
-    const ids = jobIds.slice(0, 12);
+    const ids = await withinFreeScores(ctx, me.userId, jobIds.slice(0, 12));
     await afford(ctx, me.userId, "score", ids.length);
     const { scored, failed, lastError } = await scoreIds(ctx, me, ids);
     // Only the jobs that got a score count against today's allowance.
@@ -2073,7 +2082,7 @@ async function runChatTool(ctx: ActionCtx, me: Context, name: string, input: Rec
       return `Searched ${active.map((t) => t.name).join(", ")}: ${added} new ${added === 1 ? "job" : "jobs"}${fresh.length ? ` (unscored ids: ${fresh.join(", ")})` : ""}.${failed.size ? ` These boards didn't answer, so there may be fewer than usual: ${[...failed].join(", ")}.` : ""}`;
     }
     case "score_jobs": {
-      const ids = ((input.job_ids as string[]) ?? []).slice(0, 12) as Id<"jobs">[];
+      const ids = await withinFreeScores(ctx, me.userId, ((input.job_ids as string[]) ?? []).slice(0, 12) as Id<"jobs">[]);
       await spend(ctx, me.userId, "score", ids.length);
       const { scored, failed } = await scoreIds(ctx, me, ids);
       return `Scored ${scored} ${scored === 1 ? "job" : "jobs"}${failed ? `, ${failed} failed` : ""}.`;
