@@ -270,8 +270,9 @@ function isLeader(words: string[]) {
 }
 
 // Finance and back-office jobs that borrow sales words: in India an "Accounts Executive" keeps the books.
+// 12 Dec review: "Ecommerce Finance Account Executive (GST)" (Beyond Border) went to 4 people.
 const BACK_OFFICE =
-  /\b(accounts? (payable|receivable)|accountant|accounting|bookkeep\w*|revenue accounting|f&a|fp&a|taxation|payroll|audit(or)?|(?<!key )(?<!strategic )accounts (executive|assistant|officer|manager))\b|\b(executive|manager)\W+accounts\b|\bfinance executive\b|\baccounts? (and|&) finance\b|\bfinance (and|&) accounts?\b|\btally\b(?! solutions)/i;
+  /\b(accounts? (payable|receivable)|accountant|accounting|bookkeep\w*|revenue accounting|f&a|fp&a|taxation|payroll|audit(or)?|(?<!key )(?<!strategic )accounts (executive|assistant|officer|manager))\b|\b(executive|manager)\W+accounts\b|\bfinance (accounts? )?executive\b|\baccounts? (and|&) finance\b|\bfinance (and|&) accounts?\b|\btally\b(?! solutions)/i;
 
 const SHOP_TITLE = /\b(jewell?e?ry|showroom|retail store|store (sales|executive|manager)|food (and|&) beverage|f&b|banquets?|counter sales|beauty advisor)\b/i;
 

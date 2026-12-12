@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { sameRoleKey, storeRetailJob } from "./lib/company";
+import { mergeRepeats, sameRoleKey, storeRetailJob } from "./lib/company";
 
 test("shop-floor retail jobs are out; B2B sales jobs stay (owner, 27 Nov: no BIBA)", () => {
   expect(storeRetailJob({ company: "BIBA", title: "Sales Executive 1344", location: "VEGA CITY MALL-LS-BLR, Bangalore" })).toBe(true);
@@ -12,4 +12,17 @@ test("shop-floor retail jobs are out; B2B sales jobs stay (owner, 27 Nov: no BIB
 
 test("a store code at the end of a title is one role", () => {
   expect(sameRoleKey("BIBA", "Sales Executive Fmb 02")).toBe(sameRoleKey("BIBA", "Sales Executive 1344"));
+});
+
+test("a copy number glued to the last word is one role (PhonePe, 12 Dec)", () => {
+  const t = "Area Sales Manager, Offline sales and account management Bangalore";
+  expect(sameRoleKey("PHONEPE LIMITED", `${t}2`)).toBe(sameRoleKey("PHONEPE LIMITED", t));
+  expect(sameRoleKey("PHONEPE LIMITED", `${t}3`)).toBe(sameRoleKey("PHONEPE LIMITED", t));
+  expect(sameRoleKey("Acme", "Account Executive")).not.toBe(sameRoleKey("Acme", "Account Manager"));
+});
+
+test("search keeps one of three numbered copies (PhonePe Bangalore, Bangalore2, Bangalore3)", () => {
+  const t = "Area Sales Manager, Offline sales and account management Bangalore";
+  const rows = ["", "2", "3"].map((n, i) => ({ company: "PHONEPE LIMITED", title: t + n, time: i }));
+  expect(mergeRepeats(rows, (r) => r)).toHaveLength(1);
 });

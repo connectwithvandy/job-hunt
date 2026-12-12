@@ -27,7 +27,7 @@ test("Bengaluru or remote keeps Bengaluru, India-wide remote, and remote teams s
 });
 
 test("accounts and finance jobs are not sales jobs; key account jobs are", () => {
-  for (const t of ["Executive-Accounts", "Accounts Executive", "Executive - Accounts Receivables", "Finance Executive – Accounts Payable & Taxation", "Lead - Revenue Accounting", "FP&A Manager – Revenue Operations"])
+  for (const t of ["Executive-Accounts", "Accounts Executive", "Executive - Accounts Receivables", "Finance Executive – Accounts Payable & Taxation", "Lead - Revenue Accounting", "FP&A Manager – Revenue Operations", "Ecommerce Finance Account Executive (GST)"])
     expect(backOffice(t), t).toBe(true);
   for (const t of ["Account Executive", "Key Account Manager", "Key Accounts Manager- System Integrator", "Strategic Accounts Manager", "Lead - Sales Commission"]) expect(backOffice(t), t).toBe(false);
   expect(quickFit({ title: "Executive - Accounts", location: "Bengaluru" }, new Set(), ["Account Executive"], "Bengaluru, India")).toBeLessThan(10);

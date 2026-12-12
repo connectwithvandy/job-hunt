@@ -120,7 +120,7 @@ const TITLE_PLACE = /^(bengaluru|bangalore|mumbai|delhi|new delhi|ncr|delhi ncr|
 export function mergeRepeats<T>(rows: T[], read: (r: T) => { company: string; title: string; time: number }) {
   const keyOf = (r: T) => {
     const { company, title } = read(r);
-    const base = title.split(/\s*[–—|(]\s*|\s+-\s+/)[0].toLowerCase().replace(/[^a-z0-9]/g, "");
+    const base = title.replace(/([a-z])\d{1,2}\s*$/i, "$1").split(/\s*[–—|(]\s*|\s+-\s+/)[0].toLowerCase().replace(/[^a-z0-9]/g, "");
     return `${companyKey(company.replace(/\(.*?\)/g, " "))}|${base}`;
   };
   const groups = new Map<string, T[]>();
@@ -139,6 +139,8 @@ export function sameRoleKey(company: string, title: string) {
   const t = title
     // A store or requisition code at the end ("Sales Executive Fmb 02", "Sales Executive 1344") is one role per store.
     .replace(/(\s+[a-z]{0,4}\s?\d{1,5})+\s*$/i, "")
+    // A copy number glued to the last word ("…Bangalore2", "…Bangalore3": PhonePe, 12 Dec) is the same role.
+    .replace(/([a-z])\d{1,2}\s*$/i, "$1")
     .toLowerCase()
     .replace(/\((?:[^()]*\b(bengaluru|bangalore|india|remote|hybrid|on-?site|east|west|north|south)\b[^()]*)\)/g, " ")
     // Drop trailing "| Mumbai", " - Chennai/Hyderabad", ", Bengaluru" parts made only of Indian places.
