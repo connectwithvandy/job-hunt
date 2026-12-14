@@ -129,3 +129,15 @@ it("9 Dec review: 'Assistant Manager' sales titles stay; food-ingredient export 
   expect(offTarget("Sales Assistant", "Acme")).toBe(true);
   expect(offTarget("BD Export Sales Manager (Fruit pulp, Puree, Flavor, Fragrance, Natural oil, Colors) Multi Loc", "Us Scimplify")).toBe(true);
 });
+
+it("14 Dec review: integration engineers, placeholder posts, realty BDMs and B2C-only roles fold", () => {
+  expect(offTarget("Solutions Integration Engineer II", "Samsara")).toBe(true);
+  expect(offTarget("Regional Sales Enablement Manager (Demo Job)", "Nemetschek Group")).toBe(true);
+  expect(offTarget("Realestate BDM (Experienced)", "Truevisory Realty")).toBe(true);
+  expect(offTarget("Business Development Manager", "Truevisory Realty")).toBe(true);
+  expect(offTarget("Inside Sales Training Manager - B2C", "Zell Education")).toBe(true);
+  // Selling roles and mixed B2B/B2C roles stay.
+  expect(offTarget("Sales Engineer", "Samsara")).toBe(false);
+  expect(offTarget("Business Development Manager - B2B & B2C", "Acme")).toBe(false);
+  expect(offTarget("Account Executive", "Housing Realtech")).toBe(false);
+});

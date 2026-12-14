@@ -327,6 +327,12 @@ export const offTarget = (title: string, company = "") =>
   /\b(tiles?|tile adhesives?|building materials?)\b/i.test(title) ||
   // 9 Dec review: food-ingredient export sales ("BD Export Sales Manager (Fruit pulp, Puree, Flavor, Fragrance ...)").
   /\b(fruit pulp|puree|flavou?rs?|fragrances?)\b/i.test(title) ||
+  // 14 Dec review: an implementation engineer ("Solutions Integration Engineer II", Samsara, 6 people), a placeholder
+  // posting ("Regional Sales Enablement Manager (Demo Job)"), home-sale BDMs ("Realestate BDM", Truevisory Realty) and
+  // consumer-only roles ("Inside Sales Training Manager - B2C").
+  /\b(integration engineer|demo job|real ?estate bdm)\b/i.test(title) ||
+  /\brealty\b/i.test(company) ||
+  (/\bb2c\b/i.test(title) && !/\bb2b\b/i.test(title)) ||
   (/^kotak\b/i.test(company) && /\b(acquisition manager|trade relationship manager|loan against)\b/i.test(title.replace(/_/g, " "))) ||
   /\b(hospitals?|clinics?|healthcare services|educational|education consultants|school|jewel+e?rs?|apparel|fashion|boutique|gyms?|fitness|wellness|salons?|spas?|yoga|beauty)\b/i.test(company) ||
   /\b(assistant(?!\s+(?:vice president|(?:general )?manager))|food\s*(?:&|and)\s*beverage|f\s*&\s*b|catering|banquet|jewel+e?ry|jewellery|showroom|retail store|store sales|counter sales|decor|furniture|hotel|restaurant|real estate site|telecaller|tele-?calling|retail sales|retail|marketing executive|research executive|intelligence & research|hospital|pharma(?:ceutical)? sales|medical representative|admissions?|counsellor|counselor|metals?|steel|cement|chemicals|gym|fitness|membership (sales|advisor|consultant)|personal trainer|salon|spa|gt|general trade|modern trade|recruit(?:ing|er)|walk-?in|walking drive|personal insurance|hr business partner|human resources|order to cash|finance technology|demand planner|s&op|accounts,? administration|sales compensation|only female|female candidates?|freelanc\w*|(?:compensation|payroll) (?:manager|analyst|specialist|lead|partner|executive))\b/i.test(title);
