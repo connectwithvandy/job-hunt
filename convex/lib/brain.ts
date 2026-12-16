@@ -154,6 +154,22 @@ const ScoreSchema = z.strictObject({
     ),
 });
 
+// Cost test, 16 Dec 2026: the written answer is 44% of scoring's cost (about 436 tokens a job). The same asks, held
+// shorter, to check side by side that the scores don't move before switching.
+const ShortScoreSchema = z.strictObject({
+  scores: z.array(
+    z.strictObject({
+      trackId: z.string(),
+      score: ScoreSchema.shape.scores.element.shape.score,
+      reason: z.string().describe("One sentence, at most 25 words, specific to this job and this candidate."),
+      gaps: z.array(z.string()).describe("At most 3, a few words each: what they ask for that the CV doesn't show. Empty if none."),
+    }),
+  ),
+  whatTheyWant: z.string().describe("One sentence, at most 25 words: the real job behind the posting."),
+  watchOuts: z.string().describe("At most 20 words. Red flags or unknowns: seniority mismatch, location, pay, vague role. 'None' if none."),
+  blocker: ScoreSchema.shape.blocker,
+});
+
 /** Scores the job for every active track, each read against the CV that track pitches from. */
 /** What a job's location has to be for this candidate: a city plus remote, or anything when they'll go anywhere. */
 export function whereRule(location: string, markets = "") {
@@ -181,7 +197,7 @@ ${past.map((p) => `- ${p.title} at ${p.company}${p.trackKey ? `, track ${p.track
 Use these to calibrate. If similar roles (same kind of title, seniority, company type or market) got replies, lean higher; if they were rejected or ignored, lean lower and say so in the reason. Past results move a score by 10 points at most; the job itself matters most.`;
 }
 
-export async function scoreJob(job: Job, resumeFor: (track: { key: string }) => Resume, tracks: Track[], location = "", markets = "", past: PastOutcome[] = [], tier: Tier = "standard", openai?: string) {
+export async function scoreJob(job: Job, resumeFor: (track: { key: string }) => Resume, tracks: Track[], location = "", markets = "", past: PastOutcome[] = [], tier: Tier = "standard", openai?: string, test?: "now" | "short") {
   const active = tracks.filter((t) => t.status === "active");
   const matching = active.filter((t) => job.trackKey === t.key || t.titles.some((title) => titleMatches(title, job.title)));
   // A job no role's titles match (pasted, or an odd title) is scored for every role, as before.
@@ -205,11 +221,11 @@ export async function scoreJob(job: Job, resumeFor: (track: { key: string }) => 
       ? `Candidate's master CV:\n${resumeText(cvs[0])}`
       : cvs.map((r, i) => `Candidate's CV ${i + 1} (same person, a different angle):\n${resumeText(r)}`).join("\n\n");
   // Scoring is reading and judging, not writing: light thinking keeps each of the many daily calls cheap.
-  return askJSON({ feature: "scoreJob",
+  return askJSON({ feature: test ? `scoreTest:${test}` : "scoreJob",
     tier,
     openai,
     effort: "low",
-    schema: ScoreSchema,
+    schema: test === "short" ? ShortScoreSchema : ScoreSchema,
     system: `You are a blunt, kind career strategist for sales and go-to-market roles. You score how well a candidate fits a job, separately for each of their job-search tracks. A track is a positioning: the same person pitched differently. Score the job as it would be read by the hiring manager if the candidate applied with that track's angle. Be honest: a great person can still be a poor fit for a role.${RUBRIC}${openai ? GPT_TRACK_RULE : ""}Your reasons are read by the candidate, so address them as "you" and never use "he", "she" or "they" for them. ${whereRule(location, markets)}`,
     // The CV and tracks are the same for every job scored, so they're cached; only the job changes.
     shared: `${cvBlock}

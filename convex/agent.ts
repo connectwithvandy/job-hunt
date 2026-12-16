@@ -1008,6 +1008,40 @@ export const gptScoreTest = internalAction({
   },
 });
 
+/**
+ * Cost test (16 Dec 2026): scores a member's already-scored jobs twice, as now and with shorter written answers, and
+ * returns both side by side. Each call is logged as scoreTest:now or scoreTest:short, so aiUse shows the token
+ * difference. Writes nothing to jobs; run by hand.
+ */
+export const shortScoreTest = internalAction({
+  args: { userId: v.id("users"), each: v.optional(v.number()) },
+  handler: async (ctx, { userId, each }) => {
+    const me = await contextFor(ctx, userId);
+    const cv = requireResume(me.resume);
+    const cvFor = (t: { key: string }) => me.resumeFor[t.key] ?? cv;
+    const past: PastOutcome[] = await ctx.runQuery(internal.jobs.pastOutcomes, { userId, now: Date.now() });
+    const jobs = await ctx.runQuery(internal.jobs.scoredByAction, { userId, each: each ?? 5, now: Date.now() });
+    const rows: Record<string, string | number | null>[] = [];
+    for (const j of jobs) {
+      const member = ["new", "dismissed"].includes(j.status) ? "passed over" : "took up";
+      try {
+        const job = await withDescription(ctx, (await ctx.runQuery(internal.jobs.forAction, { userId, jobId: j._id })) as Doc<"jobs">);
+        const [now, short] = await Promise.all([
+          scoreJob(job, cvFor, me.tracks, me.location, me.markets, past, "standard", undefined, "now"),
+          scoreJob(job, cvFor, me.tracks, me.location, me.markets, past, "standard", undefined, "short"),
+        ]);
+        for (const a of now.scores) {
+          const b = short.scores.find((x) => x.trackId === a.trackId);
+          rows.push({ job: `${j.title} at ${j.company}`, member, track: a.trackId, now: Math.round(a.score), short: b ? Math.round(b.score) : null, nowReason: a.reason, shortReason: b?.reason ?? "", nowWant: now.whatTheyWant, shortWant: short.whatTheyWant });
+        }
+      } catch (err) {
+        rows.push({ job: `${j.title} at ${j.company}`, member, error: String(err).slice(0, 200) });
+      }
+    }
+    return rows;
+  },
+});
+
 // ---------- Autopilot ----------
 
 /**
