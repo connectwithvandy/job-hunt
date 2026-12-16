@@ -177,7 +177,7 @@ ${past.map((p) => `- ${p.title} at ${p.company}${p.trackKey ? `, track ${p.track
 Use these to calibrate. If similar roles (same kind of title, seniority, company type or market) got replies, lean higher; if they were rejected or ignored, lean lower and say so in the reason. Past results move a score by 10 points at most; the job itself matters most.`;
 }
 
-export async function scoreJob(job: Job, resumeFor: (track: { key: string }) => Resume, tracks: Track[], location = "", markets = "", past: PastOutcome[] = [], tier: Tier = "standard") {
+export async function scoreJob(job: Job, resumeFor: (track: { key: string }) => Resume, tracks: Track[], location = "", markets = "", past: PastOutcome[] = [], tier: Tier = "standard", openai?: string) {
   const active = tracks.filter((t) => t.status === "active");
   const matching = active.filter((t) => job.trackKey === t.key || t.titles.some((title) => titleMatches(title, job.title)));
   // A job no role's titles match (pasted, or an odd title) is scored for every role, as before.
@@ -203,6 +203,7 @@ export async function scoreJob(job: Job, resumeFor: (track: { key: string }) => 
   // Scoring is reading and judging, not writing: light thinking keeps each of the many daily calls cheap.
   return askJSON({ feature: "scoreJob",
     tier,
+    openai,
     effort: "low",
     schema: ScoreSchema,
     system: `You are a blunt, kind career strategist for sales and go-to-market roles. You score how well a candidate fits a job, separately for each of their job-search tracks. A track is a positioning: the same person pitched differently. Score the job as it would be read by the hiring manager if the candidate applied with that track's angle. Be honest: a great person can still be a poor fit for a role.${RUBRIC}Your reasons are read by the candidate, so address them as "you" and never use "he", "she" or "they" for them. ${whereRule(location, markets)}`,

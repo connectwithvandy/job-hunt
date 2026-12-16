@@ -68,7 +68,9 @@ const SEARCH_NOTE = "Never mention searching, tools, or a search failing in your
  * Ask Claude for JSON matching `schema`. With `webSearch`, Claude may search the web that many times first.
  * `shared` is text that repeats across calls (like the CV); it goes first and is cached, so repeats cost a tenth.
  */
-export async function askJSON<T extends z.ZodType>(opts: { system: string; prompt: string; schema: T; webSearch?: number; tier?: Tier; shared?: string; effort?: "low" | "medium"; feature?: string }): Promise<z.infer<T>> {
+export async function askJSON<T extends z.ZodType>(opts: { system: string; prompt: string; schema: T; webSearch?: number; tier?: Tier; shared?: string; effort?: "low" | "medium"; feature?: string; openai?: string }): Promise<z.infer<T>> {
+  // A GPT model named: ask OpenAI instead. Web search stays on Claude.
+  if (opts.openai && !opts.webSearch) return askOpenAI(opts.openai, opts);
   if (!env.ANTHROPIC_API_KEY) {
     throw new ConvexError("The AI tools aren't available right now. Please try again later.");
   }
@@ -118,6 +120,55 @@ export async function askJSON<T extends z.ZodType>(opts: { system: string; promp
     .slice(lastTool + 1)
     .flatMap((b) => (b.type === "text" ? [b.text] : []))
     .join("");
+  return opts.schema.parse(JSON.parse(text));
+}
+
+type OpenAIResponse = {
+  status: string;
+  output?: { type: string; content?: { type: string; text?: string }[] }[];
+  usage?: { input_tokens: number; output_tokens: number; input_tokens_details?: { cached_tokens?: number; cache_write_tokens?: number } };
+};
+
+/**
+ * The same ask through OpenAI's GPT (16 Dec 2026, owner: test GPT for scoring, then interviews). Plain fetch, no extra
+ * package. OpenAI caches a repeated start of the text on its own, so the shared part goes first.
+ */
+async function askOpenAI<T extends z.ZodType>(model: string, opts: { system: string; prompt: string; schema: T; shared?: string; effort?: "low" | "medium"; feature?: string }): Promise<z.infer<T>> {
+  if (!env.OPENAI_API_KEY) throw new ConvexError("The AI tools aren't available right now. Please try again later.");
+  const schema = z.toJSONSchema(opts.schema) as Record<string, unknown>;
+  delete schema.$schema;
+  const res = await fetch("https://api.openai.com/v1/responses", {
+    method: "POST",
+    headers: { Authorization: `Bearer ${env.OPENAI_API_KEY}`, "Content-Type": "application/json" },
+    body: JSON.stringify({
+      model,
+      instructions: opts.system,
+      input: opts.shared ? `${opts.shared}\n\n${opts.prompt}` : opts.prompt,
+      max_output_tokens: 16000,
+      reasoning: { effort: opts.effort ?? "medium" },
+      text: { format: { type: "json_schema", name: "answer", schema } },
+    }),
+  });
+  if (!res.ok) {
+    const text = await res.text();
+    throw aiOutage({ status: res.status, message: text }) ?? new Error(`OpenAI ${res.status}: ${text.slice(0, 300)}`);
+  }
+  const data = (await res.json()) as OpenAIResponse;
+  // OpenAI's input count includes the cached part; split it out so the cost lines price each kind right.
+  const cached = data.usage?.input_tokens_details?.cached_tokens ?? 0;
+  const stored = data.usage?.input_tokens_details?.cache_write_tokens ?? 0;
+  await logUse(opts.feature ?? "other", model, {
+    input: Math.max(0, (data.usage?.input_tokens ?? 0) - cached - stored),
+    cached,
+    stored,
+    output: data.usage?.output_tokens ?? 0,
+    searches: 0,
+  });
+  const parts = (data.output ?? []).filter((o) => o.type === "message").flatMap((o) => o.content ?? []);
+  if (parts.some((p) => p.type === "refusal")) throw new ConvexError("The AI declined this request. Try rewording the job text.");
+  if (data.status === "incomplete") throw new ConvexError("The answer was cut off. Try again.");
+  if (data.status !== "completed") throw new Error(`OpenAI status ${data.status}`);
+  const text = parts.flatMap((p) => (p.type === "output_text" && p.text ? [p.text] : [])).join("");
   return opts.schema.parse(JSON.parse(text));
 }
 

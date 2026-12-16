@@ -63,6 +63,7 @@ type Env = {
   readonly JSEARCH_API_KEY: string | undefined;
   readonly JSEARCH_MONTHLY: string | undefined;
   readonly LINKEDIN_AUTHOR_URN: string | undefined;
+  readonly OPENAI_API_KEY: string | undefined;
   readonly OWNER_EMAILS: string | undefined;
   readonly RAZORPAY_KEY_ID: string | undefined;
   readonly RAZORPAY_KEY_SECRET: string | undefined;

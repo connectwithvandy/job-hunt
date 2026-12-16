@@ -7,6 +7,10 @@ const PRICES: Record<string, Price> = {
   "claude-haiku-5-5": { input: 0.1, output: 0.5, cached: 0.01, stored: 0.125 },
   "claude-sonnet-5-5": { input: 2, output: 10, cached: 0.1, stored: 2.5 },
   "claude-opus-5-5": { input: 4, output: 20, cached: 0.2, stored: 5 },
+  // OpenAI list prices, 16 Dec 2026. OpenAI charges no extra to store a cached prefix, so stored is the input price.
+  "gpt-6.2-sol": { input: 2, output: 10, cached: 0.1, stored: 2 },
+  "gpt-6.1-terra": { input: 1, output: 5, cached: 0.05, stored: 1 },
+  "gpt-6-luna": { input: 0.1, output: 0.5, cached: 0.01, stored: 0.1 },
 };
 
 /** Each web search costs about a cent on top of its tokens. */

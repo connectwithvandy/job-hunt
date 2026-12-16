@@ -957,6 +957,35 @@ async function scoreIds(ctx: ActionCtx, { userId, resume, resumeFor, tracks, loc
     return { scored: ids.length - failed, failed, lastError };
 }
 
+/**
+ * Scoring test (16 Dec 2026, owner: "I would like to switch to GPT"): scores a member's already-scored jobs again on
+ * GPT and returns the Claude and GPT scores side by side. Writes nothing; run by hand.
+ */
+export const gptScoreTest = internalAction({
+  args: { userId: v.id("users"), limit: v.optional(v.number()), model: v.optional(v.string()) },
+  handler: async (ctx, { userId, limit, model }) => {
+    const me = await contextFor(ctx, userId);
+    const cv = requireResume(me.resume);
+    const cvFor = (t: { key: string }) => me.resumeFor[t.key] ?? cv;
+    const past: PastOutcome[] = await ctx.runQuery(internal.jobs.pastOutcomes, { userId, now: Date.now() });
+    const jobs: Doc<"jobs">[] = await ctx.runQuery(internal.jobs.recentForChat, { userId });
+    const rows: Record<string, string | number | null>[] = [];
+    for (const j of jobs.filter((x) => x.scores?.length).slice(0, limit ?? 10)) {
+      try {
+        const job = await withDescription(ctx, (await ctx.runQuery(internal.jobs.forAction, { userId, jobId: j._id })) as Doc<"jobs">);
+        const s = await scoreJob(job, cvFor, me.tracks, me.location, me.markets, past, "standard", model ?? "gpt-6.1-terra");
+        for (const g of s.scores) {
+          const old = j.scores?.find((x) => x.trackKey === g.trackId);
+          rows.push({ job: `${j.title} at ${j.company}`, track: g.trackId, claude: old?.score ?? null, gpt: Math.round(g.score), claudeReason: old?.reason ?? "", gptReason: g.reason });
+        }
+      } catch (err) {
+        rows.push({ job: `${j.title} at ${j.company}`, error: String(err).slice(0, 200) });
+      }
+    }
+    return rows;
+  },
+});
+
 // ---------- Autopilot ----------
 
 /**
