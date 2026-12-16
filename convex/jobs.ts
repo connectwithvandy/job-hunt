@@ -777,6 +777,25 @@ export const scoredByAction = internalQuery({
   },
 });
 
+/**
+ * Cost test (16 Dec 2026): a member's recent jobs, slim, with the free guess, the best AI score and what they did,
+ * to check whether scoring only the stronger guesses would still have scored the jobs they took up. Reads only.
+ * npx convex run --prod jobs:guessAudit '{"userId":"..."}'
+ */
+export const guessAudit = internalQuery({
+  args: { userId: v.id("users") },
+  handler: async (ctx, { userId }) => {
+    const recent = await ctx.db.query("jobs").withIndex("by_userId", (q) => q.eq("userId", userId)).order("desc").take(1000);
+    return recent.map((j) => ({
+      at: j._creationTime,
+      status: j.status,
+      guess: j.quickFit ?? null,
+      ai: j.scores?.length ? Math.max(...j.scores.map((s) => s.score)) : null,
+      off: offTarget(j.title, j.company) || junkCompany(j.company),
+    }));
+  },
+});
+
 export const pastOutcomes = internalQuery({
   args: { userId: v.id("users"), now: v.number() },
   handler: async (ctx, { userId, now }) => {
