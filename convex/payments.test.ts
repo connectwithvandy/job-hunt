@@ -71,18 +71,14 @@ test("a payment adds its days once, on top of time already paid; a short payment
   expect(await t.mutation(internal.payments.markPaid, { orderId: "unknown", paymentId: "pay_x" })).toBeNull();
 });
 
-test("founding prices stop after the founding seats fill, but stay for those who already have them", async () => {
+test("founding prices are closed to new payers, but stay for those who already have them", async () => {
   const t = setup();
-  const ids = [];
-  for (let i = 0; i < PLANS.foundingSeats; i++) {
-    const userId = await member(t, `p${i}@example.com`);
-    await t.mutation(internal.payments.recordOrder, { userId, orderId: `o${i}`, plan: "month", amount: 49_900, founding: true });
-    await t.mutation(internal.payments.markPaid, { orderId: `o${i}`, paymentId: `pay${i}` });
-    ids.push(userId);
-  }
+  const early = await member(t, "early@example.com");
+  await t.mutation(internal.payments.recordOrder, { userId: early, orderId: "o1", plan: "month", amount: 49_900, founding: true });
+  await t.mutation(internal.payments.markPaid, { orderId: "o1", paymentId: "pay1" });
   const late = await member(t, "late@example.com");
   expect((await t.query(internal.payments.orderFacts, { userId: late })).founding).toBe(false);
-  expect((await t.query(internal.payments.orderFacts, { userId: ids[0] })).founding).toBe(true);
+  expect((await t.query(internal.payments.orderFacts, { userId: early })).founding).toBe(true);
 });
 
 test("paying before joining the list still turns the plan on", async () => {
@@ -109,7 +105,7 @@ test("promo codes: owner makes one, a member sees the price, a 100% code turns t
   await asOwner.mutation(api.payments.createPromo, { code: "SAASPIRE", percentOff: 100, plans: ["pass"], maxUses: 1, days: 30, note: "SaasPire" });
 
   const half = await asMember.query(api.payments.checkPromo, { code: " half ", plan: "month" });
-  expect(half).toMatchObject({ ok: true, rupees: Math.round(PLANS.founding / 2) });
+  expect(half).toMatchObject({ ok: true, rupees: Math.round(PLANS.full / 2) });
   expect(await asMember.query(api.payments.checkPromo, { code: "half", plan: "pass" })).toMatchObject({ ok: false });
   expect(await asMember.query(api.payments.checkPromo, { code: "nope", plan: "pass" })).toMatchObject({ ok: false });
 

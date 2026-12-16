@@ -5,8 +5,9 @@ export const PLANS = {
   /** 1 month: one payment, no auto-renewal. Back on sale 19 Nov 2026 for people who want a short try first. */
   full: 699,
   founding: 499,
-  /** Founding price for the next 50 payers (17 Nov 2026: 0 had paid). */
-  foundingSeats: 50,
+  /** Founding price for the next 50 payers (17 Nov 2026: 0 had paid). 16 Dec 2026: closed to new payers (0 seats);
+   *  people who already paid a founding price keep it, as promised. */
+  foundingSeats: 0,
   /** The Job Hunt Pass: one payment for 3 months, no auto-renewal. */
   passMonths: 3,
   pass: 1499,

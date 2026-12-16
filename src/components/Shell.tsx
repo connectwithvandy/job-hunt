@@ -38,7 +38,7 @@ function TrialOverNotice() {
         Your trial has ended, so you&apos;re on the free plan: daily jobs, your tracker, {FREE.scoresPerDay} fit scores a day and {FREE.tailorsTotal} tailored CV to try. Research, interview prep, messages and the chat need a pass.
       </p>
       <Link href="/billing" className="btn btn-primary btn-sm">
-        Get the Job Hunt Pass · from ₹{PLANS.foundingPass}
+        Get the Job Hunt Pass · ₹{PLANS.pass.toLocaleString("en-IN")}
       </Link>
     </div>
   );

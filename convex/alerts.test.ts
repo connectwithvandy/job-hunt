@@ -60,7 +60,7 @@ test("new-roles email: today's new jobs with a title in their groups, unless the
   expect(mail.text).toContain("/jobs/");
   expect(mail.text).toContain("Unsubscribe in one click: https://jobpipe.in/unsubscribe?k=abc");
   expect(mail.text).not.toContain("Job Hunt Pass");
-  expect(alertsEmail({ ...due[0], free: true }).text).toContain("Job Hunt Pass (from ₹999 for 3 months)");
+  expect(alertsEmail({ ...due[0], free: true }).text).toContain("Job Hunt Pass (₹1,499 for 3 months)");
 });
 
 test("no email when nothing new is relevant", async () => {

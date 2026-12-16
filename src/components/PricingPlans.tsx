@@ -5,21 +5,19 @@ import { PLANS } from "../../convex/lib/plans";
 import { MemberQuotes } from "@/components/MemberQuotes";
 import { PlanCards } from "@/components/PlanCards";
 
-const off = (now: number, was: number) => ({ rupees: was, percentOff: Math.round((1 - now / was) * 100) });
 
 /**
- * The plans on /pricing, the same cards as Billing. Signed-out visitors see founding prices; the real count of
- * founding places left is on Billing, which knows who is asking.
+ * The plans on /pricing, the same cards as Billing. Founding prices closed to new payers on 16 Dec 2026, so visitors
+ * see the full prices; anyone who kept a founding price sees it on Billing, which knows who is asking.
  */
 export function PricingPlans() {
   return (
     <div className="text-ink">
       <PlanCards
         prices={{
-          month: { rupees: PLANS.founding, was: off(PLANS.founding, PLANS.full) },
-          pass: { rupees: PLANS.foundingPass, was: off(PLANS.foundingPass, PLANS.pass) },
+          month: { rupees: PLANS.full },
+          pass: { rupees: PLANS.pass },
         }}
-        founding={`Founding prices for the first ${PLANS.foundingSeats} paying members, kept for as long as they stay.`}
         freeAction={
           <Link href="/" className="btn btn-secondary w-full justify-center">
             Start free

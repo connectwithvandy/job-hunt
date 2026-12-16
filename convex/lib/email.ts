@@ -576,7 +576,7 @@ export function alertsEmail(p: {
   const url = appUrl();
   const line = (j: { title: string; company: string; where: string; fit?: number }) => `${j.title}, ${j.company} (${j.where})${j.fit !== undefined ? ` · fit ${j.fit}` : ""}`;
   const where = p.searching ? `Searching: ${p.searching}. Change it on your Roles page.` : "";
-  const upsell = p.free ? `On the free plan, ${FREE.scoresPerDay} of these get an AI score a day. The Job Hunt Pass (from ₹${PLANS.foundingPass} for ${PLANS.passMonths} months) scores them all and writes a tailored CV for each.` : "";
+  const upsell = p.free ? `On the free plan, ${FREE.scoresPerDay} of these get an AI score a day. The Job Hunt Pass (₹${PLANS.pass.toLocaleString("en-IN")} for ${PLANS.passMonths} months) scores them all and writes a tailored CV for each.` : "";
   const freeCv = p.freeCv
     ? `Your free tailored CV is still unused. Pick the role that fits you best${p.tailor ? " (the one above is my pick)" : " below"}, press Tailor my CV, and you'll have a CV written for that job in about a minute.`
     : "";
