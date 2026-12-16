@@ -2,8 +2,8 @@
 
 export const PLANS = {
   trialDays: 7,
-  /** 1 month: one payment, no auto-renewal. Back on sale 19 Nov 2026 for people who want a short try first. */
-  full: 699,
+  /** 1 month: one payment, no auto-renewal. Back on sale 19 Nov 2026 for people who want a short try first. 16 Dec 2026: ₹699 to ₹599 (owner: 699 looked high; the pass still saves ₹298). */
+  full: 599,
   founding: 499,
   /** Founding price for the next 50 payers (17 Nov 2026: 0 had paid). 16 Dec 2026: closed to new payers (0 seats);
    *  people who already paid a founding price keep it, as promised. */

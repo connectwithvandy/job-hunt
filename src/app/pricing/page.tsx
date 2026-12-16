@@ -6,7 +6,7 @@ import { PLANS } from "@/lib/legal";
 export const metadata: Metadata = {
   title: "Pricing: Free Plan and Paid Plans for Sales Job Seekers",
   description:
-    "Free forever: daily sales jobs, a tracker, 3 fit scores a day and 1 tailored CV to try. Every AI tool: 1 month ₹699 or 3 months ₹1,499.",
+    "Free forever: daily sales jobs, a tracker, 3 fit scores a day and 1 tailored CV to try. Every AI tool: 1 month ₹599 or 3 months ₹1,499.",
   alternates: { canonical: "/pricing" },
 };
 
