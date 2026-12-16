@@ -141,33 +141,19 @@ const ScoreSchema = z.strictObject({
     z.strictObject({
       trackId: z.string(),
       score: z.number().describe("0 to 100. 80+ means apply now, 60 to 79 worth a shot, under 60 skip."),
-      reason: z.string().describe("One or two sentences, specific to this job and this candidate."),
-      gaps: z.array(z.string()).describe("What they ask for that the CV doesn't show. Empty if none."),
-    }),
-  ),
-  whatTheyWant: z.string().describe("Two sentences: the real job behind the posting."),
-  watchOuts: z.string().describe("Red flags or unknowns: seniority mismatch, location, pay, vague role. 'None' if none."),
-  blocker: z
-    .string()
-    .describe(
-      "A requirement in the post that rules the candidate out whatever their fit, stated in the post itself: citizenship or a work permit they don't show (e.g. 'Must be authorised to work in the US'), a security clearance, a licence, or a language the CV doesn't show. One line, quoting the post. Empty if none. Don't count location or skill gaps here: those go in the score.",
-    ),
-});
-
-// Cost test, 16 Dec 2026: the written answer is 44% of scoring's cost (about 436 tokens a job). The same asks, held
-// shorter, to check side by side that the scores don't move before switching.
-const ShortScoreSchema = z.strictObject({
-  scores: z.array(
-    z.strictObject({
-      trackId: z.string(),
-      score: ScoreSchema.shape.scores.element.shape.score,
+      // Short answers since 16 Dec 2026: the written answer was 44% of scoring's cost. Tested side by side on 58 scores
+      // for 5 members first: scores moved 0.3 points on average, 34% fewer tokens written.
       reason: z.string().describe("One sentence, at most 25 words, specific to this job and this candidate."),
       gaps: z.array(z.string()).describe("At most 3, a few words each: what they ask for that the CV doesn't show. Empty if none."),
     }),
   ),
   whatTheyWant: z.string().describe("One sentence, at most 25 words: the real job behind the posting."),
   watchOuts: z.string().describe("At most 20 words. Red flags or unknowns: seniority mismatch, location, pay, vague role. 'None' if none."),
-  blocker: ScoreSchema.shape.blocker,
+  blocker: z
+    .string()
+    .describe(
+      "A requirement in the post that rules the candidate out whatever their fit, stated in the post itself: citizenship or a work permit they don't show (e.g. 'Must be authorised to work in the US'), a security clearance, a licence, or a language the CV doesn't show. One line, quoting the post. Empty if none. Don't count location or skill gaps here: those go in the score.",
+    ),
 });
 
 /** Scores the job for every active track, each read against the CV that track pitches from. */
@@ -197,7 +183,7 @@ ${past.map((p) => `- ${p.title} at ${p.company}${p.trackKey ? `, track ${p.track
 Use these to calibrate. If similar roles (same kind of title, seniority, company type or market) got replies, lean higher; if they were rejected or ignored, lean lower and say so in the reason. Past results move a score by 10 points at most; the job itself matters most.`;
 }
 
-export async function scoreJob(job: Job, resumeFor: (track: { key: string }) => Resume, tracks: Track[], location = "", markets = "", past: PastOutcome[] = [], tier: Tier = "standard", openai?: string, test?: "now" | "short") {
+export async function scoreJob(job: Job, resumeFor: (track: { key: string }) => Resume, tracks: Track[], location = "", markets = "", past: PastOutcome[] = [], tier: Tier = "standard", openai?: string) {
   const active = tracks.filter((t) => t.status === "active");
   const matching = active.filter((t) => job.trackKey === t.key || t.titles.some((title) => titleMatches(title, job.title)));
   // A job no role's titles match (pasted, or an odd title) is scored for every role, as before.
@@ -221,11 +207,11 @@ export async function scoreJob(job: Job, resumeFor: (track: { key: string }) => 
       ? `Candidate's master CV:\n${resumeText(cvs[0])}`
       : cvs.map((r, i) => `Candidate's CV ${i + 1} (same person, a different angle):\n${resumeText(r)}`).join("\n\n");
   // Scoring is reading and judging, not writing: light thinking keeps each of the many daily calls cheap.
-  return askJSON({ feature: test ? `scoreTest:${test}` : "scoreJob",
+  return askJSON({ feature: "scoreJob",
     tier,
     openai,
     effort: "low",
-    schema: test === "short" ? ShortScoreSchema : ScoreSchema,
+    schema: ScoreSchema,
     system: `You are a blunt, kind career strategist for sales and go-to-market roles. You score how well a candidate fits a job, separately for each of their job-search tracks. A track is a positioning: the same person pitched differently. Score the job as it would be read by the hiring manager if the candidate applied with that track's angle. Be honest: a great person can still be a poor fit for a role.${RUBRIC}${openai ? GPT_TRACK_RULE : ""}Your reasons are read by the candidate, so address them as "you" and never use "he", "she" or "they" for them. ${whereRule(location, markets)}`,
     // The CV and tracks are the same for every job scored, so they're cached; only the job changes.
     shared: `${cvBlock}
