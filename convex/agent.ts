@@ -348,9 +348,25 @@ export const scoreOnVisit = internalAction({
 type CareerRow = { externalId: string; company: string; title: string; location: string; workSetting?: string; salary?: string; postedAt?: string; url: string; india: boolean };
 
 /** Turns careers-board roles into found jobs, with their descriptions. */
+// Role descriptions, kept for 30 minutes and shared by the searches this server runs meanwhile: the morning searches
+// asked for the same India roles' text once per person and track (careers.texts, 11% of database reads on 16 Dec).
+const textCache = new Map<string, { at: number; description: string | undefined }>();
 async function withCareerTexts(ctx: ActionCtx, rows: CareerRow[]): Promise<Found[]> {
-  const texts: { externalId: string; description: string }[] = rows.length ? await ctx.runQuery(internal.careers.texts, { externalIds: rows.map((r) => r.externalId) }) : [];
-  const text = new Map(texts.map((t) => [t.externalId, t.description]));
+  const now = Date.now();
+  const fresh = (id: string) => {
+    const hit = textCache.get(id);
+    return hit && now - hit.at < 30 * 60_000;
+  };
+  // careers.texts reads at most 100, so only the first 100 rows ever had a description.
+  const asked = rows.slice(0, 100).map((r) => r.externalId);
+  const missing = asked.filter((id) => !fresh(id));
+  if (missing.length) {
+    const texts: { externalId: string; description: string }[] = await ctx.runQuery(internal.careers.texts, { externalIds: missing });
+    const got = new Map(texts.map((t) => [t.externalId, t.description]));
+    if (textCache.size > 5000) textCache.clear();
+    for (const id of missing) textCache.set(id, { at: now, description: got.get(id) });
+  }
+  const text = new Map(asked.map((id) => [id, textCache.get(id)?.description]));
   return rows.map((r) => ({ source: "careers", id: r.externalId, title: r.title, company: r.company, location: r.location, workSetting: r.workSetting, salary: r.salary, postedAt: r.postedAt, url: r.url, description: text.get(r.externalId) }));
 }
 
@@ -582,9 +598,13 @@ const postedTime = (j: NewJob) => (j.postedAt ? Date.parse(j.postedAt) || 0 : 0)
  * Searches every board for one track and saves the new roles. Returns how many were new, and which boards didn't answer.
  * `linkedin` also reads LinkedIn's listings from that far back; only the owner's account pays for it.
  */
+const googleNoneAt = new Map<Id<"users">, number>();
 async function searchTrack(ctx: ActionCtx, userId: Id<"users">, track: Doc<"tracks">, location: string, googleTitles = 2, linkedin?: "24h" | "week", adzunaTitles = 4, dreamworkSavedOnly = false): Promise<{ added: number; failed: string[] }> {
     // Google Jobs has one small free monthly quota for everyone, so take this person's share of it first.
-    const google: number = track.company || !env.JSEARCH_API_KEY ? 0 : await ctx.runMutation(internal.limits.reserveGoogle, { userId, want: Math.min(googleTitles, track.titles.length) });
+    // A member given 0 Google Jobs searches gets 0 again within the hour, so their other roles skip the check.
+    const noGoogle = (googleNoneAt.get(userId) ?? 0) > Date.now() - 60 * 60_000;
+    const google: number = track.company || !env.JSEARCH_API_KEY || noGoogle ? 0 : await ctx.runMutation(internal.limits.reserveGoogle, { userId, want: Math.min(googleTitles, track.titles.length) });
+    if (!track.company && env.JSEARCH_API_KEY && !noGoogle && google === 0) googleNoneAt.set(userId, Date.now());
     // A city search drops titles a broader one already finds (lib/dreamworkPlan.ts), so results line up with this list.
     const dwTitles = track.company ? [] : dreamworkTitles(track.titles, searchPlace(location));
     const [settled, [others, otherFailed]] = await Promise.all([

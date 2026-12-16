@@ -173,7 +173,9 @@ export const reserveGoogle = internalMutation({
     if (used >= budget) return 0;
     const mine = rows.find((r) => r.userId === userId);
     // Everyone let in, plus the owner, who never needs a waitlist row (counted once even if they have one).
-    const approved = await ctx.db.query("access").withIndex("by_approved", (q) => q.eq("approved", true)).take(500);
+    // Only enough rows to tell whether there are more people than searches: past that everyone's share is 0, and
+    // reading all 500 on every search was 10% of the app's database reads (16 Dec, 0 of 190 used all month).
+    const approved = await ctx.db.query("access").withIndex("by_approved", (q) => q.eq("approved", true)).take(budget + 2);
     const people = approved.filter((a) => !isOwnerEmail(a.email)).length + 1;
     // The owner gets the same share as everyone: on 6 Nov their searches had used 128 of 190, leaving none for others.
     const share = Math.floor(budget / people);

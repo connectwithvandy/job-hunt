@@ -1,9 +1,10 @@
 "use client";
 
-import { useAction, useQuery } from "convex/react";
+import { useAction, useConvex } from "convex/react";
+import type { FunctionReturnType } from "convex/server";
 import { ConvexError } from "convex/values";
 import Link from "next/link";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { api } from "../../../convex/_generated/api";
 import { REVIEW_ROLES, type Review } from "../../../convex/lib/cvReview";
 import { Spinner } from "@/components/ui";
@@ -117,7 +118,16 @@ const DAY = 86_400_000;
  */
 function OpenRoles({ role }: { role: string }) {
   const titles = ROLE_TITLES[role] ?? ROLE_TITLES["Account Executive"];
-  const rows = useQuery(api.careers.forGuide, { titles: titles.slice(0, 4), india: true });
+  // Read once, not kept live: a live list reran on every careers-board update (7% of database reads, 16 Dec).
+  const convex = useConvex();
+  const [rows, setRows] = useState<FunctionReturnType<typeof api.careers.forGuide>>();
+  useEffect(() => {
+    let live = true;
+    convex.query(api.careers.forGuide, { titles: titles.slice(0, 4), india: true }).then((r) => live && setRows(r), () => {});
+    return () => {
+      live = false;
+    };
+  }, [convex, titles]);
   // Fixed when the list first shows, so the render stays pure.
   const [now] = useState(() => Date.now());
   if (!rows) return null;
