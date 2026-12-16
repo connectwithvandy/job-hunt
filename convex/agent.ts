@@ -962,24 +962,26 @@ async function scoreIds(ctx: ActionCtx, { userId, resume, resumeFor, tracks, loc
  * GPT and returns the Claude and GPT scores side by side. Writes nothing; run by hand.
  */
 export const gptScoreTest = internalAction({
-  args: { userId: v.id("users"), limit: v.optional(v.number()), model: v.optional(v.string()) },
-  handler: async (ctx, { userId, limit, model }) => {
+  args: { userId: v.id("users"), each: v.optional(v.number()), model: v.optional(v.string()) },
+  handler: async (ctx, { userId, each, model }) => {
     const me = await contextFor(ctx, userId);
     const cv = requireResume(me.resume);
     const cvFor = (t: { key: string }) => me.resumeFor[t.key] ?? cv;
     const past: PastOutcome[] = await ctx.runQuery(internal.jobs.pastOutcomes, { userId, now: Date.now() });
-    const jobs: Doc<"jobs">[] = await ctx.runQuery(internal.jobs.recentForChat, { userId });
+    // Jobs the member took up and jobs they dismissed: a good scorer rates the first higher.
+    const jobs = await ctx.runQuery(internal.jobs.scoredByAction, { userId, each: each ?? 5 });
     const rows: Record<string, string | number | null>[] = [];
-    for (const j of jobs.filter((x) => x.scores?.length).slice(0, limit ?? 10)) {
+    for (const j of jobs) {
+      const member = j.status === "dismissed" ? "dismissed" : "took up";
       try {
         const job = await withDescription(ctx, (await ctx.runQuery(internal.jobs.forAction, { userId, jobId: j._id })) as Doc<"jobs">);
         const s = await scoreJob(job, cvFor, me.tracks, me.location, me.markets, past, "standard", model ?? "gpt-6.1-terra");
         for (const g of s.scores) {
-          const old = j.scores?.find((x) => x.trackKey === g.trackId);
-          rows.push({ job: `${j.title} at ${j.company}`, track: g.trackId, claude: old?.score ?? null, gpt: Math.round(g.score), claudeReason: old?.reason ?? "", gptReason: g.reason });
+          const old = j.scores.find((x) => x.trackKey === g.trackId);
+          rows.push({ job: `${j.title} at ${j.company}`, member, track: g.trackId, claude: old?.score ?? null, gpt: Math.round(g.score), claudeReason: old?.reason ?? "", gptReason: g.reason });
         }
       } catch (err) {
-        rows.push({ job: `${j.title} at ${j.company}`, error: String(err).slice(0, 200) });
+        rows.push({ job: `${j.title} at ${j.company}`, member, error: String(err).slice(0, 200) });
       }
     }
     return rows;
