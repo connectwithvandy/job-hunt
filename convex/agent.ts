@@ -968,11 +968,11 @@ export const gptScoreTest = internalAction({
     const cv = requireResume(me.resume);
     const cvFor = (t: { key: string }) => me.resumeFor[t.key] ?? cv;
     const past: PastOutcome[] = await ctx.runQuery(internal.jobs.pastOutcomes, { userId, now: Date.now() });
-    // Jobs the member took up and jobs they dismissed: a good scorer rates the first higher.
-    const jobs = await ctx.runQuery(internal.jobs.scoredByAction, { userId, each: each ?? 5 });
+    // Jobs the member took up and jobs they passed over: a good scorer rates the first higher.
+    const jobs = await ctx.runQuery(internal.jobs.scoredByAction, { userId, each: each ?? 5, now: Date.now() });
     const rows: Record<string, string | number | null>[] = [];
     for (const j of jobs) {
-      const member = j.status === "dismissed" ? "dismissed" : "took up";
+      const member = ["new", "dismissed"].includes(j.status) ? "passed over" : "took up";
       try {
         const job = await withDescription(ctx, (await ctx.runQuery(internal.jobs.forAction, { userId, jobId: j._id })) as Doc<"jobs">);
         const s = await scoreJob(job, cvFor, me.tracks, me.location, me.markets, past, "standard", model ?? "gpt-6.1-terra");

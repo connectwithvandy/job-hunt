@@ -762,15 +762,18 @@ export const strongOf = internalQuery({
 });
 
 /** Recent applications with a known result, so scoring can learn which roles get replies. */
-/** For the GPT scoring test: scored jobs the member acted on, those they took up and those they dismissed. */
+/**
+ * For the GPT scoring test: scored jobs the member took up, and scored jobs they left untouched for 3+ days (dismissed
+ * jobs rarely keep scores, 16 Dec).
+ */
 export const scoredByAction = internalQuery({
-  args: { userId: v.id("users"), each: v.number() },
-  handler: async (ctx, { userId, each }) => {
+  args: { userId: v.id("users"), each: v.number(), now: v.number() },
+  handler: async (ctx, { userId, each, now }) => {
     const recent = await ctx.db.query("jobs").withIndex("by_userId", (q) => q.eq("userId", userId)).order("desc").take(500);
     const scored = recent.filter((j) => j.scores?.length);
     const picked = scored.filter((j) => !["new", "dismissed"].includes(j.status)).slice(0, each);
-    const dismissed = scored.filter((j) => j.status === "dismissed").slice(0, each);
-    return [...picked, ...dismissed].map((j) => ({ _id: j._id, title: j.title, company: j.company, status: j.status, scores: j.scores ?? [] }));
+    const left = scored.filter((j) => j.status === "dismissed" || (j.status === "new" && j._creationTime < now - 3 * 86_400_000)).slice(0, each);
+    return [...picked, ...left].map((j) => ({ _id: j._id, title: j.title, company: j.company, status: j.status, scores: j.scores ?? [] }));
   },
 });
 
