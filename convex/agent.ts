@@ -10,14 +10,14 @@ import { api, internal } from "./_generated/api";
 import type { Doc, Id } from "./_generated/dataModel";
 import { env, type ActionCtx } from "./_generated/server";
 import { action, internalAction } from "./lib/aiAction";
-import { askJSON, streamChat } from "./lib/ai";
+import { askJSON, readBulk, sendBulk, streamChat } from "./lib/ai";
 import { planHistory } from "./lib/chatHistory";
 import type Anthropic from "@anthropic-ai/sdk";
 import { isOwnerEmail, requireUserId } from "./lib/auth";
 import { recentPosts, searchJobs, searchPosts } from "./lib/apify";
 import { unverifiedNumbers } from "./lib/facts";
 import { practising } from "./lib/interviewCoach";
-import { checkTitles, buildLetter, buildPack, callScript, chatSystemPrompt, lessonsFromNoes, storiesFromCv, draftReferralNotes, extractJob, findAndWriteTo, findDomains, findFundedCompanies, findVcPortfolio, interviewPrep, parseResume, quickReadCv, personaliseOutreach, researchCompany, scoreJob, scoreProspects, suggestDreamCompanies, suggestTitles, draftFormAnswers, estimatePay, readHiringPosts, suggestCompanyLines as askCompanyLines, tailorQuestions as askTailorQuestions, writeEmailReply, writeFollowUp, type No, type PastOutcome, type Voice } from "./lib/brain";
+import { checkTitles, buildLetter, buildPack, callScript, chatSystemPrompt, lessonsFromNoes, storiesFromCv, draftReferralNotes, extractJob, findAndWriteTo, findDomains, findFundedCompanies, findVcPortfolio, interviewPrep, parseResume, quickReadCv, personaliseOutreach, researchCompany, ScoreSchema, scoreAsk, scoreJob, scoreProspects, suggestDreamCompanies, suggestTitles, draftFormAnswers, estimatePay, readHiringPosts, suggestCompanyLines as askCompanyLines, tailorQuestions as askTailorQuestions, writeEmailReply, writeFollowUp, type No, type PastOutcome, type Voice } from "./lib/brain";
 import type { ContactWithChat } from "./lib/chats";
 import { AGGREGATORS, companyKey, junkCompany, mergeRepeats, storeRetailJob } from "./lib/company";
 import { tidyMessage } from "./lib/messageText";
@@ -1005,6 +1005,46 @@ export const gptScoreTest = internalAction({
       }
     }
     return rows;
+  },
+});
+
+/**
+ * Bulk scoring test (16 Dec 2026, owner: test half-price bulk scoring for the 8am run): sends members' already-scored
+ * jobs in one bulk request and returns their current scores to compare. Writes nothing; run by hand, then
+ * batchScoreCheck with the id until it has ended.
+ */
+export const batchScoreTest = internalAction({
+  args: { userIds: v.array(v.id("users")), each: v.optional(v.number()) },
+  handler: async (ctx, { userIds, each }) => {
+    const asks: Parameters<typeof sendBulk>[0] = [];
+    const now: { jobId: string; member: string; scores: { trackKey: string; score: number }[] }[] = [];
+    for (const userId of userIds) {
+      const me = await contextFor(ctx, userId);
+      const cv = requireResume(me.resume);
+      const cvFor = (t: { key: string }) => me.resumeFor[t.key] ?? cv;
+      const past: PastOutcome[] = await ctx.runQuery(internal.jobs.pastOutcomes, { userId, now: Date.now() });
+      const jobs = await ctx.runQuery(internal.jobs.scoredByAction, { userId, each: each ?? 5, now: Date.now() });
+      for (const j of jobs) {
+        const job = await withDescription(ctx, (await ctx.runQuery(internal.jobs.forAction, { userId, jobId: j._id })) as Doc<"jobs">);
+        asks.push({ id: j._id, ...scoreAsk(job, cvFor, me.tracks, me.location, me.markets, past) });
+        now.push({ jobId: j._id, member: ["new", "dismissed"].includes(j.status) ? "passed over" : "took up", scores: j.scores.map((x) => ({ trackKey: x.trackKey, score: x.score })) });
+      }
+    }
+    return { batchId: await sendBulk(asks), now };
+  },
+});
+
+/** The bulk test's answers: state and minutes taken, then each job's new scores and the tokens they used. */
+export const batchScoreCheck = internalAction({
+  args: { batchId: v.string() },
+  handler: async (_ctx, { batchId }) => {
+    const r = await readBulk(batchId);
+    const answers = r.answers.map((a) => {
+      if (!a.text) return { jobId: a.id, error: a.error };
+      const s = ScoreSchema.parse(JSON.parse(a.text));
+      return { jobId: a.id, scores: s.scores.map((x) => ({ trackKey: x.trackId, score: Math.round(x.score) })), usage: a.usage };
+    });
+    return { status: r.status, counts: r.counts, createdAt: r.createdAt, endedAt: r.endedAt, answers };
   },
 });
 

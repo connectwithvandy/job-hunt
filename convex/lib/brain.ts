@@ -136,7 +136,7 @@ const RUBRIC = ` Use the whole 0 to 100 range and be decisive; don't park scores
 // where Claude gave 12-18. Spelled out for GPT only, so Claude's scores don't move.
 const GPT_TRACK_RULE = ` Each score is for that one track: a job of a different kind or level than the track targets (an individual seller role on a leadership track, a leadership role on a seller track, a different function) scores under 30 for that track, however strong the CV. `;
 
-const ScoreSchema = z.strictObject({
+export const ScoreSchema = z.strictObject({
   scores: z.array(
     z.strictObject({
       trackId: z.string(),
@@ -184,6 +184,11 @@ Use these to calibrate. If similar roles (same kind of title, seniority, company
 }
 
 export async function scoreJob(job: Job, resumeFor: (track: { key: string }) => Resume, tracks: Track[], location = "", markets = "", past: PastOutcome[] = [], tier: Tier = "standard", openai?: string) {
+  return askJSON(scoreAsk(job, resumeFor, tracks, location, markets, past, tier, openai));
+}
+
+/** What scoreJob asks the AI, also sent in bulk by the bulk scoring test (agent.batchScoreTest). */
+export function scoreAsk(job: Job, resumeFor: (track: { key: string }) => Resume, tracks: Track[], location = "", markets = "", past: PastOutcome[] = [], tier: Tier = "standard", openai?: string) {
   const active = tracks.filter((t) => t.status === "active");
   const matching = active.filter((t) => job.trackKey === t.key || t.titles.some((title) => titleMatches(title, job.title)));
   // A job no role's titles match (pasted, or an odd title) is scored for every role, as before.
@@ -207,10 +212,10 @@ export async function scoreJob(job: Job, resumeFor: (track: { key: string }) => 
       ? `Candidate's master CV:\n${resumeText(cvs[0])}`
       : cvs.map((r, i) => `Candidate's CV ${i + 1} (same person, a different angle):\n${resumeText(r)}`).join("\n\n");
   // Scoring is reading and judging, not writing: light thinking keeps each of the many daily calls cheap.
-  return askJSON({ feature: "scoreJob",
+  return { feature: "scoreJob",
     tier,
     openai,
-    effort: "low",
+    effort: "low" as const,
     schema: ScoreSchema,
     system: `You are a blunt, kind career strategist for sales and go-to-market roles. You score how well a candidate fits a job, separately for each of their job-search tracks. A track is a positioning: the same person pitched differently. Score the job as it would be read by the hiring manager if the candidate applied with that track's angle. Be honest: a great person can still be a poor fit for a role.${RUBRIC}${openai ? GPT_TRACK_RULE : ""}Your reasons are read by the candidate, so address them as "you" and never use "he", "she" or "they" for them. ${whereRule(location, markets)}`,
     // The CV and tracks are the same for every job scored, so they're cached; only the job changes.
@@ -222,7 +227,7 @@ ${active.map((t) => `- ${t.key}: ${t.name}.${cvs.length > 1 ? ` Uses CV ${cvOf.g
     // don't match never lists the job anyway (14 Nov: $6/day, people track 3-8 roles). The cached part above stays whole.
     prompt: `${only.length < active.length ? `Score only these trackIds: ${only.map((t) => t.key).join(", ")}.\n\n` : ""}Job:
 ${jobText(job)}`,
-  });
+  };
 }
 
 // ---------- Application pack ----------

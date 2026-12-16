@@ -263,3 +263,56 @@ async function chatTurns(
   }
   return text.trim();
 }
+
+/**
+ * Bulk scoring test (16 Dec 2026, owner: test half-price bulk scoring for the 8am run). The same request askJSON
+ * sends, minus web search and the fallback model, which bulk requests can't use. Sent in one bulk request that the
+ * AI company answers within the hour, usually, at half price.
+ */
+export async function sendBulk(asks: { id: string; system: string; prompt: string; schema: z.ZodType; tier?: Tier; shared?: string; effort?: "low" | "medium" }[]) {
+  const client = new Anthropic({ apiKey: env.ANTHROPIC_API_KEY });
+  const requests = asks.map((a) => {
+    const schema = z.toJSONSchema(a.schema) as Record<string, unknown>;
+    delete schema.$schema;
+    const { model, effort } = modelFor(a.tier ?? "standard");
+    return {
+      custom_id: a.id,
+      params: {
+        model,
+        max_tokens: 16000,
+        system: [{ type: "text" as const, text: a.system, cache_control: { type: "ephemeral" as const } }],
+        output_config: { effort: a.effort ?? effort, format: { type: "json_schema" as const, schema } },
+        messages: [
+          {
+            role: "user" as const,
+            content: a.shared
+              ? [{ type: "text" as const, text: a.shared, cache_control: { type: "ephemeral" as const } }, { type: "text" as const, text: a.prompt }]
+              : a.prompt,
+          },
+        ],
+      },
+    };
+  });
+  const batch = await client.beta.messages.batches.create({ requests });
+  return batch.id;
+}
+
+/** A bulk request's state, and once it has ended, each answer's text and tokens by id. */
+export async function readBulk(batchId: string) {
+  const client = new Anthropic({ apiKey: env.ANTHROPIC_API_KEY });
+  const batch = await client.beta.messages.batches.retrieve(batchId);
+  const answers: { id: string; text?: string; error?: string; usage?: Usage }[] = [];
+  if (batch.processing_status === "ended") {
+    for await (const r of await client.beta.messages.batches.results(batchId)) {
+      if (r.result.type !== "succeeded") {
+        answers.push({ id: r.custom_id, error: r.result.type });
+        continue;
+      }
+      const used: Usage = { input: 0, cached: 0, stored: 0, output: 0, searches: 0 };
+      addUsage(used, r.result.message.usage);
+      const text = r.result.message.content.flatMap((b) => (b.type === "text" ? [b.text] : [])).join("");
+      answers.push({ id: r.custom_id, text, usage: used });
+    }
+  }
+  return { status: batch.processing_status, counts: batch.request_counts, createdAt: batch.created_at, endedAt: batch.ended_at, answers };
+}
