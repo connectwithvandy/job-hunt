@@ -101,7 +101,7 @@ describe("sendEmail uses Brevo first, then Resend", () => {
   });
 });
 
-describe("the daily jobs email goes through ZeptoMail first", () => {
+describe("every email goes through ZeptoMail first", () => {
   beforeEach(() => {
     process.env.RESEND_API_KEY = "r";
     process.env.ZEPTOMAIL_TOKEN = "z";
@@ -121,19 +121,14 @@ describe("the daily jobs email goes through ZeptoMail first", () => {
 
   test("ZeptoMail sends it when it can", async () => {
     const seen = hosts([200]);
-    await sendEmail(msg, { zeptoFirst: true });
+    await sendEmail(msg);
     expect(seen()).toEqual(["api.zeptomail.in"]);
   });
 
   test("ZeptoMail out of emails for the day: Resend sends it", async () => {
     const seen = hosts([403, 200]);
-    await sendEmail(msg, { zeptoFirst: true });
+    await sendEmail(msg);
     expect(seen()).toEqual(["api.zeptomail.in", "api.resend.com"]);
   });
 
-  test("other emails still try Resend first", async () => {
-    const seen = hosts([200]);
-    await sendEmail(msg);
-    expect(seen()).toEqual(["api.resend.com"]);
-  });
 });

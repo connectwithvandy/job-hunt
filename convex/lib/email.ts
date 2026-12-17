@@ -21,17 +21,17 @@ export const EMAIL_RETRY_WAITS = [1000, 3000];
 
 export type Msg = { to: string; subject: string; text: string; html?: string; bcc?: string; headers?: Record<string, string>; replyTo?: string };
 
-/** Sends one email: Brevo first, then Resend if Brevo is missing or fails. Throws with the last service's reason. */
-export async function sendEmail(msg: Msg, opts: { zeptoFirst?: boolean } = {}) {
+/** Sends one email: ZeptoMail first, then Brevo, then Resend if the one before is missing or fails. Throws with the last service's reason. */
+export async function sendEmail(msg: Msg) {
   // 30 Nov: ZeptoMail (paid per email, ~₹210 per 10,000, no logo) only after the free ones are used up or fail.
   // 8 Dec: the daily jobs email goes ZeptoMail first (zeptoFirst), so it no longer uses up Resend's free 100 a day
   // and password resets and welcome emails still get through. Resend was over its limit every day 1–8 Dec.
+  // 17 Dec: every email goes ZeptoMail first (owner's call, to send more emails), Resend's free 100 a day is the backup.
   const zepto = env.ZEPTOMAIL_TOKEN && (() => viaZeptoMail(msg, env.ZEPTOMAIL_TOKEN!));
   const ways = [
-    opts.zeptoFirst && zepto,
+    zepto,
     env.BREVO_API_KEY && (() => viaBrevo(msg, env.BREVO_API_KEY!)),
     env.RESEND_API_KEY && (() => viaResend(msg, env.RESEND_API_KEY!)),
-    !opts.zeptoFirst && zepto,
   ].filter(Boolean) as (() => Promise<void>)[];
   if (!ways.length) throw new Error("Email is off: none of BREVO_API_KEY, RESEND_API_KEY or ZEPTOMAIL_TOKEN is set.");
   let failure: unknown;
