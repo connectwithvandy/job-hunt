@@ -81,6 +81,8 @@ export default function Today() {
   const warm = useQuery(api.contacts.warmCompanies);
   const interviews = useQuery(api.inbox.upcoming);
   const [now] = useState(() => Date.now());
+  // Day one shows only the top matches; the full page is one tap away (17 Dec: new members met a busy page).
+  const [everything, setEverything] = useState(false);
   // The tab says where you are, not the website's sales line (19 Nov walk).
   useEffect(() => {
     const before = document.title;
@@ -373,50 +375,90 @@ export default function Today() {
     </>
   );
 
+  const header = (
+    <header className="mb-2 flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+      <h1 className="h1">
+        {greeting()}
+        {firstName ? `, ${firstName}` : ""}
+      </h1>
+      <span className="text-[13px] text-ink-3">
+        {new Date(dayStart(now)).toLocaleDateString("en-IN", { weekday: "short", day: "numeric", month: "short" })}
+        {lockLeft > 0 && lockLeft <= COUNTDOWN_FROM ? (
+          <>
+            {" · "}
+            <Link href="/billing" className="text-warn hover:underline">
+              Trial ends in {timeLeft(lockLeft)}
+            </Link>
+          </>
+        ) : trialDay ? (
+          ` · Trial day ${trialDay} of ${trialDays}`
+        ) : (
+          ""
+        )}
+      </span>
+    </header>
+  );
+  const guide = (hold: boolean) => (
+    <SetupGuide
+      who={me.email}
+      hold={hold}
+      progress={{
+        hasCv: !!me.resume,
+        roles: me.tracks.length,
+        contacts: me.contactsCount,
+        jobs: jobs.length,
+        scored: jobs.filter((j) => j.scores?.length).length,
+        tailored: jobs.filter((j) => j.hasPack || j.pack).length,
+        applied: appliedTotal,
+      }}
+      bestJob={bestToOpen?._id}
+      foundNote={jobs.length ? firstFound(jobs, searching) : searchError ? `The first search didn't work: ${searchError} Try again on the Jobs page.` : searching ? "Finding your first jobs now. They'll appear here in a minute or two." : "Search on the Jobs page, or paste a job description."}
+    />
+  );
+
+  // A member's first trial day: one card with the 3 best matches, the setup steps without their pop-up, and one
+  // button to the full page. Nothing is removed, only one tap away. The matches are first guesses from the CV and
+  // roles (no AI spend): scoring them stays the member's tap, from the day's free scores.
+  if (trialDay === 1 && !me.isOwner && !everything) {
+    const top = bestNew.slice(0, 3);
+    return (
+      <div className="mx-auto max-w-2xl">
+        {header}
+        <section className="mt-4 mb-8">
+          <h2 className="h2">Your top {top.length > 1 ? top.length : ""} matches</h2>
+          <p className="mt-1 mb-3 text-[15px] text-ink-2">Picked from your CV and roles. Open one to see why it fits.</p>
+          {top.length ? (
+            <div className="card overflow-hidden">
+              <ul>
+                {top.map((j) => (
+                  <JobRow key={j._id} j={j} href={`/jobs/${j._id}`} meta={metaOf(j, "")} ring={<FitBadge job={j} />} />
+                ))}
+              </ul>
+            </div>
+          ) : (
+            <p className="card p-5 text-[15px] text-ink-2">
+              {searchError ? `The first search didn't work: ${searchError} Try again on the Jobs page.` : "Finding your first jobs now. They'll appear here in a minute or two."}
+            </p>
+          )}
+        </section>
+        {guide(true)}
+        <button type="button" className="btn btn-secondary" onClick={() => setEverything(true)}>
+          See everything for today
+        </button>
+      </div>
+    );
+  }
+
   return (
     <div className="xl:grid xl:grid-cols-[minmax(0,1fr)_320px] xl:gap-10">
       <div className="min-w-0">
-      <header className="mb-2 flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
-        <h1 className="h1">
-          {greeting()}
-          {firstName ? `, ${firstName}` : ""}
-        </h1>
-        <span className="text-[13px] text-ink-3">
-          {new Date(dayStart(now)).toLocaleDateString("en-IN", { weekday: "short", day: "numeric", month: "short" })}
-          {lockLeft > 0 && lockLeft <= COUNTDOWN_FROM ? (
-            <>
-              {" · "}
-              <Link href="/billing" className="text-warn hover:underline">
-                Trial ends in {timeLeft(lockLeft)}
-              </Link>
-            </>
-          ) : trialDay ? (
-            ` · Trial day ${trialDay} of ${trialDays}`
-          ) : (
-            ""
-          )}
-        </span>
-      </header>
+      {header}
       <DaySummary newCount={newSinceYesterday} strong={strongAll.length} followUps={followUpsDue} replies={replies.length} />
       <Autopilot on={me.autopilot} last={me.lastAutopilot} now={now} found={openJobs.length} searching={searching && !searchError} />
 
       {locksAt && <TrialEndingPopup locksAt={locksAt} strong={strongAll.length} tailored={jobs.filter((j) => j.hasPack || j.pack).length} />}
       {!me.placesAsked && <PlacesPopup location={me.location} workModes={me.workModes} />}
-      <SetupGuide
-        who={me.email}
-        hold={!me.placesAsked}
-        progress={{
-          hasCv: !!me.resume,
-          roles: me.tracks.length,
-          contacts: me.contactsCount,
-          jobs: jobs.length,
-          scored: jobs.filter((j) => j.scores?.length).length,
-          tailored: jobs.filter((j) => j.hasPack || j.pack).length,
-          applied: appliedTotal,
-        }}
-        bestJob={bestToOpen?._id}
-        foundNote={jobs.length ? firstFound(jobs, searching) : searchError ? `The first search didn't work: ${searchError} Try again on the Jobs page.` : searching ? "Finding your first jobs now. They'll appear here in a minute or two." : "Search on the Jobs page, or paste a job description."}
-      />
+      {guide(!me.placesAsked)}
 
       <CelebrateWins jobs={jobs} now={now} />
       {/* On a phone the one thing to do comes before the strip, so it's on the first screen (27 Nov review). */}

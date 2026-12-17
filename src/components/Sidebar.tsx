@@ -14,17 +14,17 @@ import { COUNTDOWN_FROM, timeLeft, useNow } from "@/components/TrialEnding";
 const PROFILE = {
   label: "Profile",
   pages: [
-    { href: "/account", label: "About you" },
-    { href: "/resume", label: "CVs" },
-    { href: "/tracks", label: "Roles" },
-    { href: "/preferences", label: "Job preferences" },
+    { group: "You", href: "/account", label: "About you" },
+    { group: "You", href: "/resume", label: "CVs" },
+    { group: "You", href: "/tracks", label: "Roles" },
+    { group: "You", href: "/preferences", label: "Job preferences" },
     // A set-once list that feeds your Jobs each morning, so it lives with your preferences (19 Nov: confusing under Jobs, then Referrals).
-    { href: "/companies", label: "Dream companies" },
-    { href: "/stories", label: "Proof of work" },
-    { href: "/connect", label: "Gmail" },
-    { href: "/billing", label: "Plan & billing" },
-    { href: "/notifications", label: "Notifications" },
-    { href: "/help", label: "Help & support" },
+    { group: "You", href: "/companies", label: "Dream companies" },
+    { group: "You", href: "/stories", label: "Proof of work" },
+    { group: "Settings", href: "/connect", label: "Gmail" },
+    { group: "Settings", href: "/notifications", label: "Notifications" },
+    { group: "Plan", href: "/billing", label: "Plan & billing" },
+    { group: "Plan", href: "/help", label: "Help & support" },
   ],
 };
 const NAV = [
@@ -92,10 +92,13 @@ export function ProfileMenu() {
         onScroll={(e) => setAtStart(e.currentTarget.scrollLeft < 4)}
         className={`flex gap-1 overflow-x-auto border-b border-line text-sm max-md:pr-8 md:flex-col md:border-b-0 ${atStart ? "max-md:[mask-image:linear-gradient(to_right,black_85%,transparent)]" : "max-md:[mask-image:linear-gradient(to_right,transparent,black_12%,black_85%,transparent)]"}`}
       >
-        {PROFILE.pages.map((p) => {
+        {PROFILE.pages.map((p, i) => {
           const on = isOn(path, p.href);
+          // Three groups on a wide screen (17 Dec): You, Settings, Plan. A phone keeps one row of tabs.
+          const heading = p.group !== PROFILE.pages[i - 1]?.group;
           return (
             <li key={p.href}>
+              {heading && <div className={`label hidden px-3 pb-1 md:block ${i ? "mt-4" : ""}`}>{p.group}</div>}
               <Link
                 href={p.href}
                 aria-current={on ? "page" : undefined}
