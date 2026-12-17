@@ -274,7 +274,7 @@ export const remove = internalMutation({
   },
 });
 
-// ---------- Every hour ----------
+// ---------- Every 6 hours ----------
 
 /** Everyone connected, a little apart, so one slow inbox can't hold up the rest. */
 export const syncAll = internalAction({

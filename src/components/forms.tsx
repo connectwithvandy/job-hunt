@@ -827,7 +827,7 @@ function sync() {
 `;
 }
 
-/** One button to Google's permission page; after that JobPipe reads recruiting emails and meetings every hour. */
+/** One button to Google's permission page; after that JobPipe reads recruiting emails and meetings a few times a day. */
 function ConnectGmail({ connected, email, inboxAt, onScript }: { connected: boolean; email: string; inboxAt: number | null; onScript: () => void }) {
   const start = useMutation(api.google.start);
   const disconnect = useAction(api.google.disconnect);
@@ -871,7 +871,7 @@ function ConnectGmail({ connected, email, inboxAt, onScript }: { connected: bool
     <div className="card space-y-3 p-5 text-sm">
       <div>
         <div className="font-medium">Get recruiter replies here automatically</div>
-        <p className="text-ink-2">Replies and interview invites move your jobs along by themselves, checked every hour.</p>
+        <p className="text-ink-2">Replies and interview invites move your jobs along by themselves, checked a few times a day.</p>
       </div>
       {why && (
         <p className="rounded-lg bg-soft px-3 py-2 text-bad" role="status">

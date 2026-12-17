@@ -112,7 +112,7 @@ function Inbox() {
         <Empty
           gmailRow={!gmail?.connected}
           title="No emails from companies yet"
-          body={gmail?.connected ? "Recruiter replies and interview invites land here by themselves, checked every hour." : "Connect Gmail and recruiter replies and interview invites land here by themselves."}
+          body={gmail?.connected ? "Recruiter replies and interview invites land here by themselves, checked a few times a day." : "Connect Gmail and recruiter replies and interview invites land here by themselves."}
           action={!gmail?.connected ? <Link href="/connect#gmail" className="btn btn-secondary btn-sm">Connect Gmail</Link> : <Link href="/tracker" className="btn btn-secondary btn-sm">See your applications</Link>}
         />
       ) : tab === "outreach" && people.length === 0 ? (

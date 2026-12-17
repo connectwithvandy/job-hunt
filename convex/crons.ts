@@ -95,8 +95,7 @@ crons.cron("match nudges", "15 6 * * *", internal.growth.sendMatchNudges, {});
 // 3:00 IST, a quiet hour: recount everyone's usage totals from scratch.
 crons.cron("recount usage", "30 21 * * *", internal.stats.recountAll, {});
 
-crons.interval("gmail sync", { hours: 1 }, internal.google.syncAll, {});
-// Hourly: the public sitemap rebuilds only when asked for, so ask (seo.ts).
-crons.interval("sitemap warm", { hours: 1 }, internal.seo.warmSitemap, {});
+// Every 6 hours (hourly until 17 Dec 2026, cost cut): each sync looks back 2 days, so nothing is missed, only seen later.
+crons.interval("gmail sync", { hours: 6 }, internal.google.syncAll, {});
 
 export default crons;
