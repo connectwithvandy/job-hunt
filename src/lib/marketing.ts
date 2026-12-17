@@ -2,7 +2,7 @@
 // One copy, used by the landing page, its structured data and /llms.txt, so they never disagree.
 import { LEGAL, PLANS } from "./legal";
 
-export const TITLE = "JobPipe: your job search, run like your sales pipeline";
+export const TITLE = "JobPipe: find GTM jobs, apply right, ace the interview";
 
 export const DESCRIPTION =
   "The job search built for sales people: SDRs, AEs and sales leaders. New roles every morning, each scored against your CV, a tailored CV for each one, and a quick way to find who you know there.";

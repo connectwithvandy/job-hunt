@@ -195,11 +195,8 @@ export function SignIn({ note }: { note?: string } = {}) {
           </h2>
         ) : (
           <h1 style={{ animationDelay: "80ms" }} className="rise display mt-6 text-balance text-[38px] leading-[1.04] md:text-[52px]">
-            <span className="block">Your job search,</span>
-            <span className="block text-ink-2">
-              {/* On a phone, "run like your" stays on one line and "pipeline." drops below it. */}
-              <span className="whitespace-nowrap">run like your</span> <span className="text-accent">pipeline</span>.
-            </span>
+            {/* The positioning line chosen 17 Dec 2026: GTM roles, and the whole product (jobs, applying, interview prep). */}
+            Find GTM jobs, apply right, <span className="text-accent">ace the interview</span>.
           </h1>
         )}
         <p style={{ animationDelay: "120ms" }} className="rise mt-5 text-lg text-ink-2">
