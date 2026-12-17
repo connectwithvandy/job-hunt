@@ -249,7 +249,8 @@ export function SignIn({ note }: { note?: string } = {}) {
                   onClick={() => {
                     setBusy(true);
                     setError("");
-                    void signIn("google", { redirectTo: "/" }).catch((err) => {
+                    // Back to the page they opened, so a link like /billing?code=… keeps its code (17 Dec 2026).
+                    void signIn("google", { redirectTo: window.location.pathname + window.location.search }).catch((err) => {
                       setError(errorMessage(err));
                       setBusy(false);
                     });
