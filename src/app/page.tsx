@@ -426,7 +426,7 @@ export default function Today() {
         {header}
         <section className="mt-4 mb-8">
           <h2 className="h2">Your top {top.length > 1 ? top.length : ""} matches</h2>
-          <p className="mt-1 mb-3 text-[15px] text-ink-2">Picked from your CV and roles. Open one to see why it fits.</p>
+          <p className="mt-1 mb-3 text-[15px] text-ink-2">Picked from your {me.resume ? "CV and roles" : "roles"}. Open one to see why it fits.</p>
           {top.length ? (
             <div className="card overflow-hidden">
               <ul>

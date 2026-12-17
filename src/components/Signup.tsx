@@ -644,7 +644,8 @@ function StepQuestions({
               addLabel="+ City"
               placeholder="e.g. Kochi"
             />
-            {!placesOn.length && <p className="mt-3 text-xs text-ink-3">Nothing picked searches all of India.</p>}
+            {/* Kept in place when hidden, so picking a city doesn't move the Next button up under the pointer (17 Dec 2026). */}
+            <p className={`mt-3 text-xs text-ink-3 ${placesOn.length ? "invisible" : ""}`}>Nothing picked searches all of India.</p>
           </div>
         </>
       )}
@@ -827,7 +828,8 @@ function StepNoCv({
       </div>
       {error && <p className="mt-4 text-sm text-bad">{error}</p>}
       <div className="mt-8 flex items-center gap-4">
-        <button className="btn btn-primary" disabled={busy || (!roles.length && !typed.trim())}>
+        {/* No blur on press: the roles box would shrink and move this button before the click lands. Submit adds typed text. */}
+        <button className="btn btn-primary" disabled={busy || (!roles.length && !typed.trim())} onMouseDown={(e) => e.preventDefault()}>
           {busy && <Spinner />}
           Continue
         </button>
