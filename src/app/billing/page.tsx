@@ -53,9 +53,11 @@ export default function Billing() {
   const [state, setState] = useState<ActionState>(null);
   const [now] = useState(() => Date.now());
   // A promo code typed in; checked live against each plan so the cards show the price after it.
-  const [code, setCode] = useState("");
-  const [applied, setApplied] = useState("");
-  const [codeOpen, setCodeOpen] = useState(false);
+  // A link like /billing?code=MONTH449 (from an email) fills the code in and applies it.
+  const [linkCode] = useState(() => (typeof window === "undefined" ? "" : (new URLSearchParams(window.location.search).get("code") ?? "").trim().toUpperCase()));
+  const [code, setCode] = useState(linkCode);
+  const [applied, setApplied] = useState(linkCode);
+  const [codeOpen, setCodeOpen] = useState(!!linkCode);
   const monthPromo = useQuery(api.payments.checkPromo, applied ? { code: applied, plan: "month" } : "skip");
   const passPromo = useQuery(api.payments.checkPromo, applied ? { code: applied, plan: "pass" } : "skip");
   if (!status) return <Loading />;
