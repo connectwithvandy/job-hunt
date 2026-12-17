@@ -1457,12 +1457,11 @@ true: SDR, BDR, account executive, account manager, key or strategic accounts, c
 channel or alliances, presales, solutions engineer or consultant, sales engineer, sales leadership (head of sales,
 VP sales, CRO, sales director or manager), business development, GTM strategy, revenue or sales operations,
 sales enablement, GTM engineering, AI GTM, inside sales, enterprise or mid-market or SMB sales, business operations,
-strategy and operations, chief of staff, founder's office, billing or revenue operations, B2B marketing (product,
-growth, demand generation, field, partner, lifecycle or account-based marketing, marketing operations, head of marketing).
+strategy and operations, chief of staff, founder's office, billing or revenue operations.
 
 false: only when the title is clearly not a B2B sales or revenue job. For example retail or store sales, field
 sales of loans, insurance, property or cars to consumers, telecalling, tele-sales of consumer products,
-engineering, IT, HR or people, finance or accounting, consumer or retail marketing, design, support desk,
+engineering, IT, HR or people, finance or accounting, marketing that is not sales, design, support desk,
 operations that are not sales or revenue operations, teaching, healthcare, drivers and delivery.
 
 If you are unsure, answer true. Give a reason of at most 8 words.

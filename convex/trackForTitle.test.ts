@@ -101,15 +101,3 @@ test("29 Nov: an Operations role needs its two words together, not anywhere in t
     ["Sales Operations", "Sales Ops Manager"],
   ]) expect(titleMatches(s, t), t).toBe(true);
 });
-
-test("B2B marketing and more partner titles are covered (17 Dec 2026)", async () => {
-  const { alwaysKeep } = await import("./lib/titleCheck");
-  const { salesTitle } = await import("./lib/salesRoles");
-  expect(trackForTitle(tracks, "Senior Product Marketing Manager")).toBe("marketing");
-  expect(trackForTitle(tracks, "Demand Generation Manager")).toBe("marketing");
-  expect(trackForTitle(tracks, "Strategic Partnerships Manager")).toBe("partnerships");
-  expect(alwaysKeep("Product Marketing Manager - APAC")).toBe(true);
-  expect(alwaysKeep("Demand Gen Lead")).toBe(true);
-  expect(alwaysKeep("Marketing Executive")).toBe(false);
-  expect(salesTitle("Growth Marketing Manager")).toBe(true);
-});

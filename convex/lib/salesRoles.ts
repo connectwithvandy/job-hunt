@@ -96,8 +96,7 @@ export const SALES_ROLES = [
     key: "partnerships",
     name: "Partnerships and Business Development",
     color: "#FACC15",
-    // More partner titles added 17 Dec 2026 (owner's call, GTM positioning).
-    titles: ["Business Development Manager", "Partner Manager", "Channel Sales Manager", "Alliances Manager", "Partnerships Manager", "Head of Partnerships", "Strategic Partnerships Manager", "Partnerships Lead", "Director of Partnerships", "Partner Development Manager", "Channel Partner Manager", "Partner Success Manager", "Head of Alliances"],
+    titles: ["Business Development Manager", "Partner Manager", "Channel Sales Manager", "Alliances Manager", "Partnerships Manager", "Head of Partnerships"],
     pitch: "Opens new revenue through partners, channels and new markets.",
   },
   {
@@ -128,29 +127,6 @@ export const SALES_ROLES = [
     color: "#22D3EE",
     titles: ["GTM Engineer", "GTM Engineering", "GTM Engineering Lead", "Head of GTM Engineering", "GTM Systems Engineer", "GTM Automation Engineer", "Revenue Engineer"],
     pitch: "Builds the data, tools and automations behind pipeline: enrichment, routing and outbound systems.",
-  },
-  {
-    // Added 17 Dec 2026 (owner's call): JobPipe now covers GTM roles, and B2B marketing is the GTM group it was missing.
-    key: "marketing",
-    name: "B2B Marketing",
-    color: "#A3E635",
-    titles: [
-      "Product Marketing Manager",
-      "Senior Product Marketing Manager",
-      "Head of Product Marketing",
-      "Demand Generation Manager",
-      "Growth Marketing Manager",
-      "Field Marketing Manager",
-      "Account Based Marketing Manager",
-      "Partner Marketing Manager",
-      "Lifecycle Marketing Manager",
-      "Marketing Operations Manager",
-      "B2B Marketing Manager",
-      "Head of Marketing",
-      "Director of Marketing",
-      "VP Marketing",
-    ],
-    pitch: "Builds pipeline with sales: positioning, demand generation, launches and campaigns that turn into revenue.",
   },
 ];
 
@@ -269,7 +245,7 @@ export function otherFunction(searched: string, title: string) {
 
 /** Words that put a title on the sales side, after fullTitle (so "SDR" and "GTM" are already written out). */
 const SALES_SIDE =
-  /\b(sales|selling|account|accounts|business development|customer success|client success|partner|partners|partnerships?|alliances?|channels?|revenue|go to market|presales|pre sales|solutions (engineer|engineering|consultant|consulting)|renewals?|inside sales|country manager|relationship manager|client manager|commercial (director|officer|lead|head)|head of commercial|business expansion|expansion manager|territory|territories|deal desk|(?:product|growth|demand|field|partner|lifecycle|performance|b2b|account based) marketing|demand gen(?:eration)?|marketing (?:manager|lead|director|operations|ops)|head of marketing|director of marketing|vp marketing|cmo)\b/;
+  /\b(sales|selling|account|accounts|business development|customer success|client success|partner|partners|partnerships?|alliances?|channels?|revenue|go to market|presales|pre sales|solutions (engineer|engineering|consultant|consulting)|renewals?|inside sales|country manager|relationship manager|client manager|commercial (director|officer|lead|head)|head of commercial|business expansion|expansion manager|territory|territories|deal desk)\b/;
 
 const INTERNAL_FIELD = /\b(manufacturing|systems|productivity|clinical|bpm|plant|mechanical|electrical|civil|firmware|hardware|embedded|salesforce)\b/;
 
@@ -378,4 +354,4 @@ export function salesTitle(title: string) {
 
 /** Same as alwaysKeep in titleCheck.ts (kept here so the two files don't import each other). */
 const ALWAYS_KEEP_SALES =
-  /\b(business|biz)\s*(&|and)?\s*op(eration)?s\b|\bstrategy\s*(&|and|\/)?\s*(business\s+)?op(eration)?s\b|\bchief of staff\b|\bfounder'?\s*s?\s*office\b|\brev(enue)?\s*ops?\b|\brevenue\s+operations?\b|\bcorporate\s+sales\b|\bpartnerships\b|\b(product|growth|demand|field|partner|lifecycle|b2b|account[\s-]*based)\s+marketing\b|\bdemand\s+gen(eration)?\b|\bmarketing\s+op(eration)?s\b|\bhead\s+of\s+marketing\b/i;
+  /\b(business|biz)\s*(&|and)?\s*op(eration)?s\b|\bstrategy\s*(&|and|\/)?\s*(business\s+)?op(eration)?s\b|\bchief of staff\b|\bfounder'?\s*s?\s*office\b|\brev(enue)?\s*ops?\b|\brevenue\s+operations?\b|\bcorporate\s+sales\b|\bpartnerships\b/i;
