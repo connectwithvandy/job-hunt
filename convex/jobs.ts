@@ -12,7 +12,7 @@ import { unverifiedNumbers } from "./lib/facts";
 import { fitTwoPages as fitLength } from "./lib/cvLength";
 import { noteBoard } from "./careers";
 import { outcomeOf } from "./lib/outcomes";
-import { SKIP_BELOW } from "./lib/posting";
+import { SKIP_BELOW, TAILOR_FROM } from "./lib/posting";
 import { cvSenior, cvWords, isLender, quickFit, quickFitParts, strongCompany } from "./lib/quickFit";
 import { readWorkModes } from "./lib/defaults";
 import { backOffice, offTarget, shopFloor } from "./lib/salesRoles";
@@ -213,6 +213,31 @@ export const nextToScore = query({
       .filter((j) => j._id !== jobId && !j.scores?.length && j.liveCheck?.state !== "closed")
       .slice(0, 2)
       .map((j) => ({ _id: j._id, title: j.title, company: cleanCompany(j.company) || "Company not named" }));
+  },
+});
+
+/**
+ * Strong matches still waiting for a tailored CV, for the "tailor the other ones" card a free-plan member sees after
+ * using their one free CV (master list step 5, 17 Dec 2026). Shown only to free-plan members on a job with a CV, and
+ * reads at most 60 small rows through an index, so it adds no real cost.
+ */
+export const strongWaiting = query({
+  args: { jobId: v.id("jobs") },
+  returns: v.object({ count: v.number(), top: v.array(v.object({ _id: v.id("jobs"), title: v.string(), company: v.string(), score: v.number() })) }),
+  handler: async (ctx, { jobId }) => {
+    const userId = await getAuthUserId(ctx);
+    if (!userId) return { count: 0, top: [] };
+    const rows = await ctx.db
+      .query("jobs")
+      .withIndex("by_userId_and_status_and_quickFit", (q) => q.eq("userId", userId).eq("status", "new"))
+      .order("desc")
+      .take(60);
+    const strong = rows
+      .filter((j) => j._id !== jobId && !j.pack && j.liveCheck?.state !== "closed")
+      .map((j) => ({ _id: j._id, title: j.title, company: cleanCompany(j.company) || "Company not named", score: Math.max(0, ...(j.scores ?? []).map((s) => s.score)) }))
+      .filter((j) => j.score >= TAILOR_FROM)
+      .sort((a, b) => b.score - a.score);
+    return { count: strong.length, top: strong.slice(0, 2) };
   },
 });
 

@@ -1,6 +1,6 @@
 "use client";
 
-import { useAction, useQuery } from "convex/react";
+import { useAction, useMutation, useQuery } from "convex/react";
 import Link from "next/link";
 import { useParams, useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
@@ -22,6 +22,7 @@ import { ActionButton, CopyButton, DownloadMenu, LeftToday, SentCheck, useFreePl
 import { inInr, payText, useInrRates } from "@/lib/money";
 import { afterApplyNudge, hrTrack, referralTrack, type Track } from "@/lib/outreachPlan";
 import { referralDraft } from "../../../../convex/lib/referralDraft";
+import { PAYWALL_MARK, PLANS } from "../../../../convex/lib/plans";
 
 /**
  * Someone who joined from a job in the LinkedIn post lands here, on that one job. 48 had by 29 Nov: 10% tailored a
@@ -93,6 +94,51 @@ function AfterScore({ jobId, score, hasCv, paying }: { jobId: Id<"jobs">; score:
           </div>
         </div>
       )}
+    </div>
+  );
+}
+
+/**
+ * Master list step 5 (17 Dec 2026): the paywall at the happy moment. A free-plan member who has just used their one
+ * free tailored CV sees how many other strong matches are waiting, with the price, instead of meeting the limit later
+ * as an error. 349 of 401 members had never seen a price. Counts who saw it through notePaywall.
+ */
+function AfterFreeCv({ jobId, company }: { jobId: Id<"jobs">; company: string }) {
+  const mine = useQuery(api.access.mine);
+  const [now] = useState(() => Date.now());
+  const show = !!mine && mine.trialOver && !mine.isOwner && (mine.paidUntil ?? 0) <= now;
+  const waiting = useQuery(api.jobs.strongWaiting, show ? { jobId } : "skip");
+  const note = useMutation(api.access.notePaywall);
+  const seen = !!waiting && waiting.count > 0;
+  useEffect(() => {
+    // Once a browser session, so opening several jobs doesn't count the same person again and again.
+    if (!seen || sessionStorage.getItem("afterFreeCvSeen")) return;
+    sessionStorage.setItem("afterFreeCvSeen", "1");
+    note({ what: "After the free tailored CV: other strong matches waiting" }).catch(() => {});
+  }, [seen, note]);
+  if (!show || !waiting || !waiting.count) return null;
+  const n = waiting.count;
+  return (
+    <div className="card border-accent/40 p-4 text-[15px]">
+      <p className="font-medium">
+        Your CV for {company} is ready. {n === 1 ? "1 more strong match is" : `${n} more strong matches are`} waiting for one.
+      </p>
+      <ul className="mt-2 space-y-1 text-sm text-ink-2">
+        {waiting.top.map((j) => (
+          <li key={j._id}>
+            <Link className="underline" href={`/jobs/${j._id}`}>
+              {showTitle(j.title)} at {j.company}
+            </Link>{" "}
+            · fit {j.score}
+          </li>
+        ))}
+      </ul>
+      <p className="mt-3 text-sm text-ink-2">
+        The {PAYWALL_MARK} tailors a CV for each one, with the cover letter, notes and interview practice: ₹{PLANS.pass.toLocaleString("en-IN")} for {PLANS.passMonths} months, or ₹{PLANS.full} for 1 month.
+      </p>
+      <Link href="/billing" className="btn btn-primary btn-sm mt-3 inline-flex">
+        Tailor my other {n === 1 ? "match" : "matches"}
+      </Link>
     </div>
   );
 }
@@ -289,6 +335,7 @@ export default function JobPage() {
             )}
             {job.pack && (
               <div className="space-y-4">
+                <AfterFreeCv jobId={job._id} company={showCompany(job.company)} />
                 {/* One row: open it, change it, take it away, check it. Download and What changed came after 19 Nov's CV pass. */}
                 <div className="flex flex-wrap items-center gap-2">
                   <Link href={`/jobs/${job._id}/resume`} className="btn btn-secondary btn-sm">
