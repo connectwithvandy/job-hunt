@@ -54,7 +54,7 @@ describe("alwaysKeep", () => {
     }
   });
   it("does not keep plain non-sales titles", () => {
-    for (const t of ["Software Engineer", "Cafe Manager", "Telecaller", "Manager - Finance & Accounts", "Partner Marketing Manager", "Operations Executive", "Senior Manager - HR Business Partner"]) {
+    for (const t of ["Software Engineer", "Cafe Manager", "Telecaller", "Manager - Finance & Accounts", "Brand Marketing Executive", "Operations Executive", "Senior Manager - HR Business Partner"]) {
       expect(alwaysKeep(t), t).toBe(false);
     }
   });

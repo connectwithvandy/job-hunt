@@ -36,11 +36,12 @@ export function chunks<T>(items: T[], size: number) {
 /**
  * Jobs sales people often move into, kept whatever the AI says (owner, 30 Nov 2026): business operations,
  * strategy and operations, chief of staff, founder's office, revenue / billing / sales ops, sales commission,
- * corporate sales and partnerships (added after the second look the same day).
+ * corporate sales and partnerships (added after the second look the same day). 17 Dec: B2B marketing (product, growth,
+ * demand, field, partner, lifecycle, ABM, marketing ops, head of marketing), which older AI verdicts marked "not sales".
  * The 30 Nov look back flagged these as "not sales" and they were near the top of most members' lists.
  */
 const ALWAYS_KEEP =
-  /\b(business|biz)\s*(&|and)?\s*op(eration)?s\b|\bstrategy\s*(&|and|\/)?\s*(business\s+)?op(eration)?s\b|\bchief of staff\b|\bfounder'?\s*s?\s*office\b|\brev(enue)?\s*ops?\b|\brevenue\s+operations?\b|\bbilling\s*(&|and)?\s*revenue\b|\bsales\s+(commission|compensation|comp|ops|operations)\b|\bcorporate\s+sales\b|\bpartnerships\b/i;
+  /\b(business|biz)\s*(&|and)?\s*op(eration)?s\b|\bstrategy\s*(&|and|\/)?\s*(business\s+)?op(eration)?s\b|\bchief of staff\b|\bfounder'?\s*s?\s*office\b|\brev(enue)?\s*ops?\b|\brevenue\s+operations?\b|\bbilling\s*(&|and)?\s*revenue\b|\bsales\s+(commission|compensation|comp|ops|operations)\b|\bcorporate\s+sales\b|\bpartnerships\b|\b(product|growth|demand|field|partner|lifecycle|b2b|account[\s-]*based)\s+marketing\b|\bdemand\s+gen(eration)?\b|\bmarketing\s+op(eration)?s\b|\bhead\s+of\s+marketing\b/i;
 
 export function alwaysKeep(title: string) {
   return ALWAYS_KEEP.test(title);
