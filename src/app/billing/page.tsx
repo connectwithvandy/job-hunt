@@ -384,6 +384,29 @@ export default function Billing() {
 
         </>
       )}
+      {/* Three plain answers to what stops people paying, beside the prices (competitor walk, 17 Dec 2026). Facts match /refunds and FREE. */}
+      <section className="mt-10" aria-label="Questions">
+        <h2 className="h2 mb-3">Questions</h2>
+        <div className="space-y-2">
+          <details className="card p-4">
+            <summary className="cursor-pointer font-medium">Will it charge me again?</summary>
+            <p className="mt-2 text-[15px] text-ink-2">No. Every plan is a one-time payment. Nothing renews or charges you again by itself.</p>
+          </details>
+          <details className="card p-4">
+            <summary className="cursor-pointer font-medium">What stays free if I don&apos;t pay?</summary>
+            <p className="mt-2 text-[15px] text-ink-2">
+              Daily jobs, your tracker, a rough fit guess on every job, {FREE.scoresPerDay} AI fit scores a day and {FREE.tailorsTotal} tailored CV to try. Free
+              forever.
+            </p>
+          </details>
+          <details className="card p-4">
+            <summary className="cursor-pointer font-medium">What happens when my plan ends?</summary>
+            <p className="mt-2 text-[15px] text-ink-2">
+              You move back to the free plan. Your jobs and tracker stay. See <Link className="underline" href="/refunds">refunds and cancellation</Link>.
+            </p>
+          </details>
+        </div>
+      </section>
       <p className="mt-8 text-xs text-ink-3">
         Prices include all features; GST is added where it applies. See <Link className="underline" href="/refunds">refunds and cancellation</Link>, or write to hello@jobpipe.in.
       </p>
