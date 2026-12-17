@@ -704,6 +704,7 @@ function StepQuestions({
                 // The first searches; guesses stream into Today as they land, and Today says so meanwhile.
                 try {
                   sessionStorage.setItem("firstSearchAt", String(Date.now()));
+                localStorage.setItem("signedUpAt", String(Date.now()));
                   sessionStorage.removeItem("firstSearchError");
                 } catch {}
                 for (const t of tracks)

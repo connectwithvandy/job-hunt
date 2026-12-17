@@ -28,7 +28,9 @@ export function ScoreTipPopup({ unscored }: { unscored: number }) {
   const [open, setOpen] = useState(false);
   useEffect(() => {
     // Read after the page loads, so the server render and the first browser render match.
-    const show = unscored > 0 && read(OFF_KEY) !== "1" && read(SEEN_KEY) !== today();
+    // No pop-ups on day one: the first 24 hours after sign-up stay quiet (17 Dec 2026).
+    const fresh = Date.now() - Number(read("signedUpAt") ?? 0) < 24 * 60 * 60 * 1000;
+    const show = unscored > 0 && !fresh && read(OFF_KEY) !== "1" && read(SEEN_KEY) !== today();
     if (!show) return;
     const t = setTimeout(() => setOpen(true), 0);
     return () => clearTimeout(t);
