@@ -24,7 +24,7 @@ export async function generateMetadata({ params }: { params: Promise<{ city: str
   const roles = await rolesInCity(city.slug);
   const where = city.slug === "remote" ? "Remote Sales Jobs for India" : `Sales Jobs in ${city.name}`;
   return {
-    title: { absolute: `${where}: ${roles.length} Open SDR, AE & Manager Roles (${month()})` },
+    title: { absolute: `${where}: ${roles.length} SDR, AE & Manager Roles (${month()})` },
     // 30 Nov: shown 94 times for "sales jobs" at spot 9 with no clicks. Naming who's hiring gives a reason to click.
     description: (() => {
       const top = topCompanies(roles, 3).map(([c]) => c);

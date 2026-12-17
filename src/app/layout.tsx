@@ -19,7 +19,7 @@ export const metadata: Metadata = {
   description,
   applicationName: "JobPipe",
   alternates: { canonical: "/" },
-  openGraph: { type: "website", siteName: "JobPipe", url: "/", title: TITLE, description, locale: "en_IN" },
+  openGraph: { type: "website", siteName: "JobPipe", title: TITLE, description, locale: "en_IN" },
   twitter: { card: "summary_large_image", title: TITLE, description },
 };
 

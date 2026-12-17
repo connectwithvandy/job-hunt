@@ -11,9 +11,9 @@ export const revalidate = 21600;
 const PATH = "/sales-jobs/india-sales-hiring-index";
 
 export const metadata: Metadata = {
-  title: "India Sales Hiring Index: who's hiring SDRs, AEs and sales leaders this week",
+  title: { absolute: "India Sales Hiring Index: Who's Hiring SDRs and AEs This Week" },
   description:
-    "Every week: open sales roles in India by role and city, the companies hiring most, who's hiring SDRs and Account Executives in Bengaluru, roles posted again after closing, and salaries where listed. From company careers pages.",
+    "Every week: open sales roles in India by role and city, the companies hiring most, roles posted again after closing, and salaries where listed.",
   alternates: { canonical: PATH },
 };
 

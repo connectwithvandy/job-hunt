@@ -72,6 +72,7 @@ export const placeOf = (r: { location: string; workSetting?: string }) => {
 /** Companies with the most open roles, for a page's "who's hiring" line. */
 export function topCompanies(roles: { company: string }[], n: number) {
   const count = new Map<string, number>();
-  for (const r of roles) count.set(r.company, (count.get(r.company) ?? 0) + 1);
+  // A role with no company name ("Company not named") isn't a company to show as hiring (seen on the Bengaluru page, 17 Dec 2026).
+  for (const r of roles) if (r.company && r.company !== "Company not named") count.set(r.company, (count.get(r.company) ?? 0) + 1);
   return [...count.entries()].sort((a, b) => b[1] - a[1]).slice(0, n);
 }

@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { LEGAL } from "@/lib/legal";
+import { jsonLdGraph } from "@/lib/marketing";
 import { ROLE_PAGES } from "@/lib/rolePages";
 import { RoleLayout } from "./RoleLayout";
 
@@ -12,6 +14,20 @@ export const metadata: Metadata = {
 export default function SalesJobs() {
   return (
     <RoleLayout>
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{
+          __html: JSON.stringify(
+            jsonLdGraph([
+              {
+                "@type": "ItemList",
+                name: "Sales and GTM job guides",
+                itemListElement: ROLE_PAGES.map((r, i) => ({ "@type": "ListItem", position: i + 1, name: r.title, url: `${LEGAL.site}/sales-jobs/${r.slug}` })),
+              },
+            ]),
+          ),
+        }}
+      />
       <p className="label text-accent">Sales job guides</p>
       <h1 className="display mt-3 text-4xl leading-tight md:text-5xl">Sales and GTM jobs in India, the US, APAC and EMEA</h1>
       <p className="mt-5 text-lg text-ink-2">What each role is, what hiring managers look for, and how to find the openings worth your time.</p>

@@ -20,7 +20,7 @@ export async function generateMetadata({ params }: { params: Promise<{ tool: str
   const t = await find(params);
   if (!t) return {};
   return {
-    title: `JobPipe vs ${t.name}: Which Is Better for a GTM Job Search?`,
+    title: { absolute: `JobPipe vs ${t.name}: Which Is Better for GTM Jobs?` },
     description: `How JobPipe and ${t.name} differ for sales and GTM job seekers, and when to use each. An honest comparison, no prices.`,
     alternates: { canonical: compareHref(t.slug) },
   };

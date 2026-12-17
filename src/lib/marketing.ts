@@ -5,14 +5,14 @@ import { LEGAL, PLANS } from "./legal";
 export const TITLE = "JobPipe: find GTM jobs, apply right, ace the interview";
 
 export const DESCRIPTION =
-  "The job search built for sales people: SDRs, AEs and sales leaders. New roles every morning, each scored against your CV, a tailored CV for each one, and a quick way to find who you know there.";
+  "The job search for GTM people: SDRs, AEs and sales leaders. New roles every morning scored against your CV, a tailored CV for each, and interview practice.";
 
-export const DEFINITION = `JobPipe is a job search tool for sales and go-to-market (GTM) professionals in India, the US, APAC and EMEA. You upload your CV and pick several target roles. Every morning it searches job boards and company careers pages, ranks every job by fit, scores the ones you pick against each role with a reason, tailors your CV and cover letter without inventing facts, and helps you find who you know at each company on LinkedIn. It is in beta, open to sales and GTM professionals: a ${PLANS.trialDays}-day free trial, then a free plan (daily jobs, tracker, a few AI scores and 1 tailored CV to try), or every AI tool for 1 month at ₹${PLANS.full} or ${PLANS.passMonths} months at ₹${PLANS.pass.toLocaleString("en-IN")}. It is open source.`;
+export const DEFINITION = `JobPipe is a job search tool for sales and go-to-market (GTM) professionals in India, the US, APAC and EMEA. You upload your CV and pick several target roles. Every morning it searches job boards and company careers pages, ranks every job by fit, scores the ones you pick against each role with a reason, tailors your CV and cover letter without inventing facts, helps you find who you know at each company on LinkedIn, and prepares you for the interview with mock interviews for the job. It is in beta, open to sales and GTM professionals: a ${PLANS.trialDays}-day free trial, then a free plan (daily jobs, tracker, a few AI scores and 1 tailored CV to try), or every AI tool for 1 month at ₹${PLANS.full} or ${PLANS.passMonths} months at ₹${PLANS.pass.toLocaleString("en-IN")}. It is open source.`;
 
 export const STEPS = [
-  "Upload your CV and pick the sales roles you want.",
-  "Every morning, JobPipe finds new sales jobs and gives each one a fit score out of 100 against your CV, with the reason and the gaps.",
-  "For the jobs you like, get an ATS-friendly CV rewritten in the job's own words, plus a cover letter and referral note.",
+  "Upload your CV and pick the sales and GTM roles you want.",
+  "Every morning, JobPipe finds new sales and GTM jobs and gives each one a fit score out of 100 against your CV, with the reason and the gaps.",
+  "For the jobs you like, get an ATS-friendly CV rewritten in the job's own words, plus a cover letter and referral note, and practise the interview with a mock interview for that job.",
   "Open Today: answer replies, apply, follow up, and try three new companies.",
 ];
 

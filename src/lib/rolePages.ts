@@ -334,7 +334,7 @@ export const ROLE_PAGES: RolePage[] = [
     // The question people ask ChatGPT and Google ("best job sites for sales professionals in India"); answers named
     // only the big boards (28 Nov 2026). An honest comparison, JobPipe included, and where each one is strongest.
     title: "Best job sites for sales jobs in India (2026)",
-    seoTitle: "Top Job Sites for Sales Jobs in India (2026): SDR, AE & Sales Executive",
+    seoTitle: "Best Job Sites for Sales Jobs in India (2026): SDR, AE & More",
     description: "The best places to find sales jobs in India in 2026: LinkedIn, Naukri, Indeed, foundit, company careers pages, referrals and JobPipe, and what each is best for.",
     intro:
       "For B2B and SaaS sales jobs in India (SDR, BDR, Account Executive and sales leader roles), use LinkedIn for reach, company careers pages for the newest roles, and referrals for the best odds of an interview. Naukri, Indeed and foundit list far more sales jobs, but many of them are field, retail or insurance sales rather than B2B software sales.",
@@ -395,6 +395,68 @@ export const ROLE_PAGES: RolePage[] = [
     jobs: { titles: ["Account Executive", "Sales Development Representative", "Business Development Representative", "Sales Manager"], exclude: /\bkey account\b|executive\s*-\s*account management|\btalent account\b/i, regions: ["india", "blr", "remote"], india: true },
   },
   {
+    slug: "ai-job-search-tools",
+    // "Best AI job tools" lists are what competitors rank with (17 Dec 2026). Ours: honest, by what each kind of tool is
+    // for, JobPipe included with its limits, and no prices (they change too often to keep right).
+    title: "AI job search tools for sales and GTM people (2026): an honest guide",
+    seoTitle: "Best AI Job Search Tools for Sales & GTM Jobs (2026)",
+    description: "An honest guide to AI job search tools for SDRs, AEs and GTM people: job matching, CV checkers, auto-apply, trackers and AI chat, and when each one helps.",
+    intro:
+      "AI job search tools do one of five jobs: find and match jobs, check or rewrite your CV, fill in applications for you, track your applications, or help you prepare. For sales and GTM roles the two that matter most are picking the right jobs and making each application strong, because hiring managers read for quota, pipeline and deal results, not volume. No tool replaces a referral or your own follow-up.",
+    quick: [
+      ["Finding and matching jobs", "Jobright (US focus), JobPipe (sales and GTM only), LinkedIn job alerts"],
+      ["Checking your CV against one job", "Jobscan, or a free CV review"],
+      ["Filling in application forms", "Simplify"],
+      ["Tracking applications", "Teal, Huntr, or the tracker inside JobPipe"],
+      ["Writing and practice", "ChatGPT, Claude or Gemini, with care: check every fact"],
+    ],
+    sections: [
+      {
+        heading: "The kinds of AI job tools, compared",
+        table: {
+          head: ["Kind of tool", "Examples", "Helps with", "Watch out for"],
+          rows: [
+            ["Job matching", "Jobright, JobPipe, LinkedIn alerts", "Finding roles that fit your CV without scrolling every board", "Check which countries and roles a tool really covers"],
+            ["CV checkers", "Jobscan, JobPipe free CV review", "Seeing gaps between your CV and a role", "Keyword scores alone miss what sales leaders read for: numbers and results"],
+            ["CV tailoring", "Teal, Huntr, JobPipe", "A version of your CV in the job's own words", "Any tool that adds skills or numbers you don't have. Read every line"],
+            ["Auto-fill and auto-apply", "Simplify", "Long application forms", "Sending many weak applications; sales hiring managers notice copy-paste"],
+            ["Trackers", "Teal, Huntr, JobPipe", "Remembering where you applied and when to follow up", "A tracker only helps if you open it every day"],
+            ["General AI chat", "ChatGPT, Claude, Gemini", "Drafting notes, practising answers, researching a company", "Made-up facts and generic wording; give it your real numbers"],
+            ["Job boards with paid extras", "LinkedIn Premium, Naukri", "Reach, recruiter visibility, messaging people outside your network", "Paying for extras you won't use every week"],
+          ],
+        },
+      },
+      {
+        heading: "What matters for sales and GTM roles",
+        text: "Sales hiring managers look for proof: quota attainment, pipeline built, deal size, segment, and what your team achieved. A tool that gets you more applications out the door but strips those numbers out makes your odds worse. Pick tools that help you choose fewer, better-fitting roles, keep your real numbers in the CV, and remind you to ask for referrals and follow up. Avoid any tool that invents experience: if an interviewer asks about it, it costs you the job.",
+        links: [
+          { href: "/sales-jobs/sales-resume", label: "How to write a sales resume" },
+          { href: "/sales-jobs/sdr-interview-questions", label: "SDR interview questions" },
+          { href: "/sales-jobs/sales-interview-questions", label: "Sales interview questions" },
+        ],
+      },
+      {
+        heading: "Where JobPipe fits, and where it doesn't",
+        text: "JobPipe is built only for sales and GTM roles in India, the US, APAC and EMEA. Every morning it reads job boards and company careers pages, scores each job against your CV with a reason, tailors your CV and cover letter using only facts from your own CV, helps you find who you know at the company, and runs mock interviews for the job. It does not apply for you, and it is not useful if you are looking outside sales and GTM. There is a free plan and a free trial.",
+        links: [
+          { href: "/compare", label: "JobPipe compared with each tool" },
+          { href: "/cv-review", label: "Free CV review" },
+          { href: "/", label: "How JobPipe works" },
+        ],
+      },
+    ],
+    faq: [
+      ["What is the best AI job search tool for sales jobs?", "It depends on what slows you down. If finding the right roles is the problem, use a matching tool built for your field; JobPipe covers only sales and GTM roles. If forms are the problem, use an auto-fill tool like Simplify. If your CV is the problem, start with a CV review. Most people use two or three tools plus LinkedIn and referrals."],
+      ["Are auto-apply tools a good idea for sales roles?", "Usually not on their own. Sales hiring managers judge how you sell yourself, so many generic applications tend to get fewer replies than a few tailored ones. Auto-fill that saves typing is fine; sending hundreds of untailored applications is not."],
+      ["Can I use ChatGPT or Claude for my job search?", "Yes, for drafting notes, practising interview answers and researching companies. Give it your real numbers and check every line it writes, because general AI chat can make up facts and tends to sound generic."],
+      ["Do AI CV checkers help you get past ATS?", "They help you spot missing keywords for one job. For sales roles, numbers and results matter as much as keywords, so use a checker to find gaps, then fill them with your own facts."],
+      ["Is there a free AI job search tool for sales people?", "JobPipe has a free plan and a free CV review for sales and GTM roles. LinkedIn job alerts are free too. Many paid tools have free tiers with limits."],
+      ["Will an AI tool make things up on my CV?", "Some can. Read every line before you send it, and remove anything you could not explain in an interview. JobPipe tailors CVs using only facts from the CV you uploaded and checks each line against it."],
+    ],
+    jobsHeading: "Sales and GTM roles open right now",
+    jobs: { titles: ["Account Executive", "Sales Development Representative", "Business Development Representative", "GTM"], exclude: /\bkey account\b|\btalent account\b/i, regions: ["india", "blr", "remote"], india: true },
+  },
+  {
     slug: "business-development-jobs-india",
     title: "Business development jobs in Bengaluru and India",
     description: "Business development jobs in Bengaluru, India and remote: BDR, business development executive and manager roles at B2B and software companies.",
@@ -437,6 +499,7 @@ export const ROLE_PAGES: RolePage[] = [
   {
     slug: "sales-resume",
     title: "Sales resume: how to write one that gets calls (SDR, BDR, AE)",
+    seoTitle: "Sales Resume: How to Write One That Gets Calls (SDR, AE)",
     faqHeading: "Sales resume questions",
     jobsHeading: "Sales roles to try it on",
     description: "How to write a sales resume for SDR, BDR and Account Executive jobs in India: format, the numbers to show, bullet examples, and common mistakes.",
@@ -644,4 +707,4 @@ export const ROLE_PAGES: RolePage[] = [
 ];
 
 /** When the guide text last changed. Shown on each guide and given to search engines; move it on when you edit a guide. */
-export const GUIDES_UPDATED = "2026-12-14";
+export const GUIDES_UPDATED = "2026-12-17";

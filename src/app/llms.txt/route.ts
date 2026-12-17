@@ -21,9 +21,9 @@ ${FAQ.map(([q, a]) => `### ${q}\n${a}`).join("\n\n")}
 
 ## Pages
 - [Home](${LEGAL.site}/)
-- [Free CV review for sales jobs](${LEGAL.site}/cv-review)
+- [Free CV checker and review for sales and GTM jobs](${LEGAL.site}/cv-review)
 ${ROLE_PAGES.map((r) => `- [${r.title}](${LEGAL.site}/sales-jobs/${r.slug})`).join("\n")}
-- [All open sales jobs](${LEGAL.site}/sales-jobs)
+- [All open sales and GTM jobs](${LEGAL.site}/sales-jobs)
 ${CITIES.map((c) => `- [${c.slug === "remote" ? "Remote sales jobs for India" : `Sales jobs in ${c.name}`}](${LEGAL.site}/sales-jobs/in/${c.slug})`).join("\n")}
 ${CITIES.flatMap((c) => CITY_ROLES.map((r) => `- [${c.slug === "remote" ? `Remote ${r.name} jobs for India` : `${r.name} jobs in ${c.name}`}](${LEGAL.site}${cityRoleHref(c.slug, r.slug)})`)).join("\n")}
 - [India Sales Hiring Index: who is hiring sales people this week](${LEGAL.site}/sales-jobs/india-sales-hiring-index)

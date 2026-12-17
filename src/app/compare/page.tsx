@@ -9,7 +9,7 @@ import { COMPARE_UPDATED as UPDATED, ROWS, TOOLS, compareHref } from "@/lib/comp
 // Other tools are described by what they're best known for, not by prices or features that change often.
 
 export const metadata: Metadata = {
-  title: "JobPipe vs Teal, Jobscan, Huntr, Jobright, Simplify, Naukri and LinkedIn Premium",
+  title: { absolute: "JobPipe vs Teal, Jobscan, Jobright & More: Honest Comparison" },
   description: "How JobPipe compares with Teal, Jobscan, Huntr, Jobright, Simplify, Naukri and LinkedIn Premium for sales and GTM job seekers, and when to use each.",
   alternates: { canonical: "/compare" },
 };
