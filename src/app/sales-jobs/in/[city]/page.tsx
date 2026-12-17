@@ -3,6 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { CITIES, FAMILIES, slugify, type Family } from "../../../../../convex/lib/publicRole";
 import { PublicRoleList } from "@/components/PublicRoleList";
+import { CITY_ROLES, cityRoleHref } from "@/lib/cityRoles";
 import { LEGAL } from "@/lib/legal";
 import { jsonLdGraph } from "@/lib/marketing";
 import { rolesInCity, topCompanies } from "@/lib/publicRoles";
@@ -89,6 +90,15 @@ export default async function CityPage({ params }: { params: Promise<{ city: str
           <h2 className="display text-2xl">
             {FAMILIES[g.family]} jobs {city.slug === "remote" ? "(remote)" : `in ${city.name}`} ({g.roles.length})
           </h2>
+          {(() => {
+            // Each kind of role has its own page for this city (17 Dec 2026), linked from its group.
+            const kind = CITY_ROLES.find((r) => r.family === g.family);
+            return kind ? (
+              <Link href={cityRoleHref(city.slug, kind.slug)} className="mt-1 inline-block text-sm underline decoration-accent underline-offset-4 hover:text-ink">
+                All {kind.name} jobs {city.slug === "remote" ? "(remote)" : `in ${city.name}`}
+              </Link>
+            ) : null;
+          })()}
           <PublicRoleList roles={g.roles.slice(0, PER_GROUP)} city={city.slug} />
           {g.roles.length > PER_GROUP && <p className="mt-2 text-sm text-ink-3">And {g.roles.length - PER_GROUP} more. JobPipe shows them all, scored against your CV.</p>}
         </section>

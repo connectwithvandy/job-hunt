@@ -2,6 +2,8 @@ import { LEGAL } from "@/lib/legal";
 import { DEFINITION, FAQ, STEPS } from "@/lib/marketing";
 import { ROLE_PAGES } from "@/lib/rolePages";
 import { CITIES } from "../../../convex/lib/publicRole";
+import { CITY_ROLES, cityRoleHref } from "@/lib/cityRoles";
+import { TOOLS, compareHref } from "@/lib/compareTools";
 
 // A plain-text summary for AI tools (the llms.txt convention), built from the same words as the landing page.
 export const dynamic = "force-static";
@@ -23,9 +25,11 @@ ${FAQ.map(([q, a]) => `### ${q}\n${a}`).join("\n\n")}
 ${ROLE_PAGES.map((r) => `- [${r.title}](${LEGAL.site}/sales-jobs/${r.slug})`).join("\n")}
 - [All open sales jobs](${LEGAL.site}/sales-jobs)
 ${CITIES.map((c) => `- [${c.slug === "remote" ? "Remote sales jobs for India" : `Sales jobs in ${c.name}`}](${LEGAL.site}/sales-jobs/in/${c.slug})`).join("\n")}
+${CITIES.flatMap((c) => CITY_ROLES.map((r) => `- [${c.slug === "remote" ? `Remote ${r.name} jobs for India` : `${r.name} jobs in ${c.name}`}](${LEGAL.site}${cityRoleHref(c.slug, r.slug)})`)).join("\n")}
 - [India Sales Hiring Index: who is hiring sales people this week](${LEGAL.site}/sales-jobs/india-sales-hiring-index)
 - [Sales OTE calculator](${LEGAL.site}/tools/ote-calculator)
-- [JobPipe compared with Teal, Jobscan, Huntr, Naukri and LinkedIn Premium](${LEGAL.site}/compare)
+- [JobPipe compared with other job search tools](${LEGAL.site}/compare)
+${TOOLS.map((t) => `- [JobPipe vs ${t.name}](${LEGAL.site}${compareHref(t.slug)})`).join("\n")}
 - [About the founder](${LEGAL.site}/about)
 - [Pricing](${LEGAL.site}/pricing)
 - [Privacy policy](${LEGAL.site}/privacy)

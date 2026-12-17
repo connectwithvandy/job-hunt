@@ -181,10 +181,11 @@ export const byCode = query({
 export const all = query({
   args: {},
   // Title and place too, so the sitemap counts a company's roles the way its page does (hotel/shop/off-target roles left out).
-  returns: v.array(v.object({ href: v.string(), postedAt: v.optional(v.string()), city: v.string(), companySlug: v.string(), company: v.string(), title: v.string(), location: v.string() })),
+  // Family too (17 Dec 2026), so it can list the role x city pages without reading each city again.
+  returns: v.array(v.object({ href: v.string(), postedAt: v.optional(v.string()), city: v.string(), companySlug: v.string(), company: v.string(), title: v.string(), location: v.string(), family: v.string() })),
   handler: async (ctx) => {
     const rows = await ctx.db.query("publicRoles").take(8000);
-    return rows.map((r) => ({ href: r.href, ...(r.postedAt && { postedAt: r.postedAt }), city: r.city, companySlug: r.companySlug, company: r.company, title: r.title, location: r.location }));
+    return rows.map((r) => ({ href: r.href, ...(r.postedAt && { postedAt: r.postedAt }), city: r.city, companySlug: r.companySlug, company: r.company, title: r.title, location: r.location, family: r.family }));
   },
 });
 

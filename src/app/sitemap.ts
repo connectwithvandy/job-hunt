@@ -2,6 +2,8 @@ import type { MetadataRoute } from "next";
 import { allGuideRoles, roleHref } from "@/lib/guideRoles";
 import { GUIDES_UPDATED, ROLE_PAGES } from "@/lib/rolePages";
 import { allPublicRoles, shownPerCompany, type PublicRoleShort } from "@/lib/publicRoles";
+import { CITY_ROLES, MIN_ROLES, cityRoleHref } from "@/lib/cityRoles";
+import { TOOLS, compareHref } from "@/lib/compareTools";
 import { CITIES } from "../../convex/lib/publicRole";
 
 // Roles close during the day. An hourly saved copy still listed 45 closed roles on 7 Dec: the copy and the data under it
@@ -46,7 +48,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const guides = ["/sales-jobs", ...ROLE_PAGES.map((r) => `/sales-jobs/${r.slug}`)];
   // Rebuilt every Monday.
   const index = { url: "https://jobpipe.in/sales-jobs/india-sales-hiring-index", changeFrequency: "weekly" as const, priority: 0.7 };
-  const pages: MetadataRoute.Sitemap = ["", "/cv-review", ...guides, "/compare", "/claude", "/about", "/pricing", "/terms", "/privacy", "/refunds", "/contact"].map((path) => ({
+  const pages: MetadataRoute.Sitemap = ["", "/cv-review", ...guides, "/compare", ...TOOLS.map((t) => compareHref(t.slug)), "/claude", "/about", "/pricing", "/terms", "/privacy", "/refunds", "/contact"].map((path) => ({
     url: `https://jobpipe.in${path}`,
     // Guides say when their text last changed, so search engines know to read them again.
     ...(guides.includes(path) && { lastModified: GUIDES_UPDATED }),
@@ -89,6 +91,15 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     changeFrequency: "daily" as const,
     priority: 0.5,
   }));
+  // Role x city pages with 3 or more roles. Counted from the list above, not each city's own read: this sitemap is built
+  // on every request, so another read per city would cost one each time. Before the backend sends family, none are listed.
+  const cityRoles = CITIES.flatMap((c) =>
+    CITY_ROLES.filter((r) => listed.filter((j) => j.city === c.slug && j.family === r.family).length >= MIN_ROLES).map((r) => ({
+      url: `https://jobpipe.in${cityRoleHref(c.slug, r.slug)}`,
+      changeFrequency: "daily" as const,
+      priority: 0.6,
+    })),
+  );
   const tools = [{ url: "https://jobpipe.in/tools/ote-calculator", changeFrequency: "monthly" as const, priority: 0.6 }];
-  return [...pages, index, ...tools, ...cities, ...companies, ...roles];
+  return [...pages, index, ...tools, ...cities, ...cityRoles, ...companies, ...roles];
 }

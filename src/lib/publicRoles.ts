@@ -20,7 +20,7 @@ export type PublicRole = {
   family: string;
   href: string;
 };
-export type PublicRoleShort = { href: string; postedAt?: string; city: string; companySlug: string; company: string; title?: string; location?: string };
+export type PublicRoleShort = { href: string; postedAt?: string; city: string; companySlug: string; company: string; title?: string; location?: string; family?: string };
 
 /** recheck: at most 10 minutes old. The sitemap uses it, so it never lists a role whose page already says "not found" (43 on 30 Nov). */
 export const allPublicRoles = (recheck = false) => cachedQuery<PublicRoleShort[]>("publicRoles:all", {}, recheck).catch(() => [] as PublicRoleShort[]);
