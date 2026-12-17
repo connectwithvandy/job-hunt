@@ -126,6 +126,7 @@ export function Signup({ me, access }: { me: Me | null; access: Access }) {
   const [noCvRoles, setNoCvRoles] = useState<string[]>(() => (me?.waitlist.role ? me.waitlist.role.split(",").map((r) => r.trim()).filter(Boolean) : []));
   const [mainRole, setMainRole] = useState("");
   const [years, setYears] = useState("");
+  const [part, setPart] = useState(0);
   const [notSalesWhy, setNotSalesWhy] = useState<{ kind: "cv" | "typed"; text: string; name: string }>({ kind: "cv", text: "", name: "" });
 
   useEffect(() => {
@@ -146,14 +147,15 @@ export function Signup({ me, access }: { me: Me | null; access: Access }) {
   const presetKeys = rolesFromCv(cvRoles.map((r) => r.role), PRESET_TRACKS);
   const suggested = presetName(presetKeys[0] ?? "") || cvRoles[0]?.role || "";
 
+  // One question a screen (17 Dec 2026): CV, roles, where, how soon. Without a CV: roles typed first, then where, how soon.
   const steps: Record<Screen, [number, number]> = {
-    upload: [1, 3],
-    reading: [1, 3],
-    details: [2, 3],
-    questions: [3, 3],
-    notSales: [2, 3],
-    noCv: [1, 2],
-    noCvQuestions: [2, 2],
+    upload: [1, 4],
+    reading: [1, 4],
+    details: [1, 4],
+    questions: [2 + part, 4],
+    notSales: [2, notSalesWhy.kind === "cv" ? 4 : 3],
+    noCv: [1, 3],
+    noCvQuestions: [2 + part, 3],
     waiting: [1, 1],
   };
   const [at, of] = steps[screen];
@@ -183,6 +185,7 @@ export function Signup({ me, access }: { me: Me | null; access: Access }) {
               if (read.letIn || access.approved) {
                 setScreen("details");
                 setMainRole("");
+                setPart(0);
               } else {
                 const latest = read.roles[0]?.role;
                 setNotSalesWhy({ kind: "cv", text: latest ? `Your CV shows ${latest} roles` : "Your CV doesn’t show a sales role", name: read.name.split(" ")[0] });
@@ -195,19 +198,24 @@ export function Signup({ me, access }: { me: Me | null; access: Access }) {
           <StepDetails
             found={found}
             fallbackEmail={me?.email ?? access.email}
-            mainRole={mainRole || suggested}
-            setMainRole={setMainRole}
             years={years || yearsInSales(cvRoles)}
             setYears={setYears}
-            onDone={() => setScreen("questions")}
+            onDone={() => {
+              setPart(0);
+              setScreen("questions");
+            }}
           />
         )}
         {screen === "questions" && (
           <StepQuestions
             me={me}
-            roles={[mainRole || suggested].filter(Boolean)}
+            mainRole={mainRole || suggested}
+            setMainRole={setMainRole}
+            roles={[]}
             otherRoles={presetKeys.map(presetName).filter((n) => n && n !== (mainRole || suggested))}
             withRoles
+            part={part}
+            setPart={setPart}
             startPlaces={[cityFrom(found?.location ?? ""), "Remote"].filter(Boolean)}
             years={years || yearsInSales(cvRoles)}
             onBack={() => setScreen("details")}
@@ -219,14 +227,31 @@ export function Signup({ me, access }: { me: Me | null; access: Access }) {
             roles={noCvRoles}
             setRoles={setNoCvRoles}
             onBack={() => setScreen("upload")}
-            onIn={() => setScreen("noCvQuestions")}
+            onIn={() => {
+              setPart(0);
+              setScreen("noCvQuestions");
+            }}
             onNotSales={(name, role) => {
               setNotSalesWhy({ kind: "typed", text: role, name: name.split(" ")[0] });
               setScreen("notSales");
             }}
           />
         )}
-        {screen === "noCvQuestions" && <StepQuestions me={me} roles={noCvRoles} otherRoles={[]} withRoles={false} startPlaces={[]} years="" onBack={() => setScreen("noCv")} />}
+        {screen === "noCvQuestions" && (
+          <StepQuestions
+            me={me}
+            mainRole=""
+            setMainRole={() => {}}
+            roles={noCvRoles}
+            otherRoles={[]}
+            withRoles={false}
+            part={part}
+            setPart={setPart}
+            startPlaces={[]}
+            years=""
+            onBack={() => setScreen("noCv")}
+          />
+        )}
         {screen === "notSales" && <StepNotSales why={notSalesWhy} total={notSalesWhy.kind === "cv" ? 3 : 2} />}
       </div>
     </div>
@@ -380,16 +405,12 @@ function StepUpload({
 function StepDetails({
   found,
   fallbackEmail,
-  mainRole,
-  setMainRole,
   years,
   setYears,
   onDone,
 }: {
   found: Found;
   fallbackEmail: string;
-  mainRole: string;
-  setMainRole: (s: string) => void;
   years: string;
   setYears: (s: string) => void;
   onDone: () => void;
@@ -414,7 +435,6 @@ function StepDetails({
     <form
       onSubmit={async (e) => {
         e.preventDefault();
-        if (!mainRole.trim()) return setError("Type the role you'll apply for.");
         setBusy(true);
         setError("");
         try {
@@ -427,7 +447,7 @@ function StepDetails({
         }
       }}
     >
-      <Heading title="Check your details" sub="All taken from your CV. Change anything that's wrong." />
+      <Heading title="We filled this from your CV" sub="Check it, and change anything that's wrong." />
       <div className="card mt-8 space-y-5 p-6">
         <div className="grid gap-5 sm:grid-cols-2">
           <label className="block">
@@ -467,10 +487,6 @@ function StepDetails({
             <input className="field mt-2" inputMode="numeric" value={years} onChange={(e) => setYears(e.target.value.replace(/[^\d.]/g, "").slice(0, 4))} />
           </label>
         </div>
-        <label className="block">
-          <FieldLabel text="Role you'll apply for" tag="suggested from your last role, type anything" />
-          <input className="field mt-2" value={mainRole} onChange={(e) => setMainRole(e.target.value)} placeholder="e.g. Account Executive" />
-        </label>
       </div>
       {error && <p className="mt-4 text-sm text-bad">{error}</p>}
       <button className="btn btn-primary mt-8" disabled={busy}>
@@ -537,19 +553,28 @@ function Chips({
   );
 }
 
+/** The sign-up questions, one a screen: roles (with a CV), where, how soon. `part` counts the screens. */
 function StepQuestions({
   me,
+  mainRole,
+  setMainRole,
   roles,
   otherRoles,
   withRoles,
+  part,
+  setPart,
   startPlaces,
   years,
   onBack,
 }: {
   me: Me | null;
+  mainRole: string;
+  setMainRole: (s: string) => void;
   roles: string[];
   otherRoles: string[];
   withRoles: boolean;
+  part: number;
+  setPart: (n: number) => void;
   startPlaces: string[];
   years: string;
   onBack: () => void;
@@ -560,7 +585,7 @@ function StepQuestions({
   const findJobs = useAction(api.agent.findJobs);
   const [roleItems, setRoleItems] = useState(otherRoles);
   const [rolesOn, setRolesOn] = useState(otherRoles);
-  const [placeItems, setPlaceItems] = useState(() => [...new Set([...startPlaces.filter((p) => p !== "Remote"), "Bengaluru", "Remote"])]);
+  const [placeItems, setPlaceItems] = useState(() => [...new Set([...startPlaces.filter((p) => p !== "Remote"), ...CITY_CHOICES, "Remote"])]);
   const [placesOn, setPlacesOn] = useState(startPlaces);
   const [notice, setNotice] = useState(NOTICE[0]);
   const [pay, setPay] = useState("");
@@ -574,98 +599,130 @@ function StepQuestions({
     if (!on.includes(known)) setOn([...on, known]);
   };
 
+  const parts = withRoles ? (["roles", "where", "when"] as const) : (["where", "when"] as const);
+  const now = parts[Math.min(part, parts.length - 1)];
+  const back = () => (part > 0 ? setPart(part - 1) : onBack());
+  const next = () => {
+    if (now === "roles" && !toTracks([mainRole, ...rolesOn]).length) return setError("Type the role you'll apply for.");
+    setError("");
+    setPart(part + 1);
+  };
+
   return (
     <div>
-      <Heading title="A few quick questions" />
-      <div className="card mt-8 space-y-7 p-6">
-        {withRoles && (
-          <div>
-            <span className="label">Any other roles you&apos;d take?</span>
-            <Chips
-              items={roleItems}
-              on={rolesOn}
-              toggle={(s) => flip(rolesOn, setRolesOn, s)}
-              add={(s) => addTo(roleItems, setRoleItems, rolesOn, setRolesOn, s)}
-              addLabel="+ Type a role"
-              placeholder="e.g. Partnerships"
-            />
+      {now === "roles" && (
+        <>
+          <Heading title="Which roles?" sub="Suggested from your CV. Change anything." />
+          <div className="card mt-8 space-y-7 p-6">
+            <label className="block">
+              <span className="label">Role you&apos;ll apply for</span>
+              <input className="field mt-2" value={mainRole} onChange={(e) => setMainRole(e.target.value)} placeholder="e.g. Account Executive" />
+            </label>
+            <div>
+              <span className="label">Any other roles you&apos;d take?</span>
+              <Chips
+                items={roleItems}
+                on={rolesOn}
+                toggle={(s) => flip(rolesOn, setRolesOn, s)}
+                add={(s) => addTo(roleItems, setRoleItems, rolesOn, setRolesOn, s)}
+                addLabel="+ Type a role"
+                placeholder="e.g. Partnerships"
+              />
+            </div>
           </div>
-        )}
-        <div>
-          <span className="label">Where?</span>
-          <Chips
-            items={placeItems}
-            on={placesOn}
-            toggle={(s) => flip(placesOn, setPlacesOn, s)}
-            add={(s) => addTo(placeItems, setPlaceItems, placesOn, setPlacesOn, cityFrom(s) || s)}
-            addLabel="+ City"
-            placeholder="e.g. Pune"
-          />
-          {!placesOn.length && <p className="mt-2 text-xs text-ink-3">Nothing picked searches all of India.</p>}
-        </div>
-        <div className="grid gap-5 sm:grid-cols-2">
-          <label className="block">
-            <span className="label">Notice period</span>
-            <select className="field mt-2" value={notice} onChange={(e) => setNotice(e.target.value)}>
-              {NOTICE.map((n) => (
-                <option key={n}>{n}</option>
-              ))}
-            </select>
-          </label>
-          <label className="block">
-            <span className="label">Expected pay (lakhs a year, optional)</span>
-            <input className="field mt-2" inputMode="decimal" value={pay} placeholder="e.g. 18" onChange={(e) => setPay(e.target.value.replace(/[^\d.]/g, "").slice(0, 6))} />
-          </label>
-        </div>
-        <label className="flex items-start gap-3">
-          <input type="checkbox" className="mt-1 accent-[var(--accent)]" checked={morning} onChange={(e) => setMorning(e.target.checked)} />
-          <span>
-            <span className="font-medium">Search for me every morning</span>
-            <span className="mt-0.5 block text-sm text-ink-3">New jobs every morning, best guesses first. Turn it off any time on Today.</span>
-          </span>
-        </label>
-      </div>
+        </>
+      )}
+      {now === "where" && (
+        <>
+          <Heading title="Where do you want to work?" sub="Pick as many as you like." />
+          <div className="card mt-8 p-6">
+            <Chips
+              items={placeItems}
+              on={placesOn}
+              toggle={(s) => flip(placesOn, setPlacesOn, s)}
+              add={(s) => addTo(placeItems, setPlaceItems, placesOn, setPlacesOn, cityFrom(s) || s)}
+              addLabel="+ City"
+              placeholder="e.g. Kochi"
+            />
+            {!placesOn.length && <p className="mt-3 text-xs text-ink-3">Nothing picked searches all of India.</p>}
+          </div>
+        </>
+      )}
+      {now === "when" && (
+        <>
+          <Heading title="How soon can you start?" />
+          <div className="card mt-8 space-y-7 p-6">
+            <div className="grid gap-5 sm:grid-cols-2">
+              <label className="block">
+                <span className="label">Notice period</span>
+                <select className="field mt-2" value={notice} onChange={(e) => setNotice(e.target.value)}>
+                  {NOTICE.map((n) => (
+                    <option key={n}>{n}</option>
+                  ))}
+                </select>
+              </label>
+              <label className="block">
+                <span className="label">Expected pay (lakhs a year, optional)</span>
+                <input className="field mt-2" inputMode="decimal" value={pay} placeholder="e.g. 18" onChange={(e) => setPay(e.target.value.replace(/[^\d.]/g, "").slice(0, 6))} />
+              </label>
+            </div>
+            <label className="flex items-start gap-3">
+              <input type="checkbox" className="mt-1 accent-[var(--accent)]" checked={morning} onChange={(e) => setMorning(e.target.checked)} />
+              <span>
+                <span className="font-medium">Search for me every morning</span>
+                <span className="mt-0.5 block text-sm text-ink-3">New jobs every morning, best guesses first. Turn it off any time on Today.</span>
+              </span>
+            </label>
+          </div>
+        </>
+      )}
       {error && <p className="mt-4 text-sm text-bad">{error}</p>}
       <div className="mt-8 flex items-center gap-4">
-        <button
-          className="btn btn-primary"
-          disabled={busy}
-          onClick={async () => {
-            const tracks = toTracks([...roles, ...rolesOn]);
-            if (!tracks.length) return setError("Add at least one role.");
-            setBusy(true);
-            setError("");
-            try {
-              const mine = [
-                { question: "Notice period", answer: notice },
-                { question: "Expected CTC", answer: pay ? `₹${pay} L` : "" },
-                { question: "Years in sales", answer: years },
-              ].filter((a) => a.answer);
-              const kept = (me?.answers ?? []).filter((a) => !mine.some((m) => m.question === a.question));
-              await saveAnswers({ answers: [...kept, ...mine] });
-              await complete({ tracks, ...placeFrom(placesOn) });
-              if (morning) await setAutopilot({ on: true });
-              // The first searches; guesses stream into Today as they land, and Today says so meanwhile.
+        {now !== "when" ? (
+          <button className="btn btn-primary" onClick={next}>
+            Next
+          </button>
+        ) : (
+          <button
+            className="btn btn-primary"
+            disabled={busy}
+            onClick={async () => {
+              const tracks = toTracks([...roles, mainRole, ...rolesOn]);
+              if (!tracks.length) return setError("Add at least one role.");
+              setBusy(true);
+              setError("");
               try {
-                sessionStorage.setItem("firstSearchAt", String(Date.now()));
-                sessionStorage.removeItem("firstSearchError");
-              } catch {}
-              for (const t of tracks)
-                void findJobs({ trackKey: t.key, guessOnly: true }).catch((err) => {
-                  try {
-                    sessionStorage.setItem("firstSearchError", errorMessage(err));
-                  } catch {}
-                });
-            } catch (err) {
-              setError(errorMessage(err));
-              setBusy(false);
-            }
-          }}
-        >
-          {busy && <Spinner />}
-          {busy ? "Setting up…" : "Find my first jobs"}
-        </button>
-        <button type="button" className="text-sm text-ink-3 hover:text-ink" onClick={onBack}>
+                const mine = [
+                  { question: "Notice period", answer: notice },
+                  { question: "Expected CTC", answer: pay ? `₹${pay} L` : "" },
+                  { question: "Years in sales", answer: years },
+                ].filter((a) => a.answer);
+                const kept = (me?.answers ?? []).filter((a) => !mine.some((m) => m.question === a.question));
+                await saveAnswers({ answers: [...kept, ...mine] });
+                await complete({ tracks, ...placeFrom(placesOn) });
+                if (morning) await setAutopilot({ on: true });
+                // The first searches; guesses stream into Today as they land, and Today says so meanwhile.
+                try {
+                  sessionStorage.setItem("firstSearchAt", String(Date.now()));
+                  sessionStorage.removeItem("firstSearchError");
+                } catch {}
+                for (const t of tracks)
+                  void findJobs({ trackKey: t.key, guessOnly: true }).catch((err) => {
+                    try {
+                      sessionStorage.setItem("firstSearchError", errorMessage(err));
+                    } catch {}
+                  });
+              } catch (err) {
+                setError(errorMessage(err));
+                setBusy(false);
+              }
+            }}
+          >
+            {busy && <Spinner />}
+            {busy ? "Setting up…" : "Find my first jobs"}
+          </button>
+        )}
+        <button type="button" className="text-sm text-ink-3 hover:text-ink" onClick={back}>
           Back
         </button>
       </div>
