@@ -20,6 +20,17 @@ export function Journey({ onStart }: { onStart: () => void }) {
       }
     };
     el?.addEventListener("click", click);
+    // Proof under the headline (17 Dec 2026): this week's open roles and companies, from the weekly hiring index.
+    // Hidden until the numbers arrive, so a failed read shows nothing rather than a broken line.
+    fetch("/api/proof")
+      .then((r) => (r.ok ? (r.json() as Promise<{ open: number; companies: number } | null>) : null))
+      .then((p) => {
+        const line = document.getElementById("jp-proof");
+        if (!p || !line) return;
+        line.textContent = `${p.open.toLocaleString("en-IN")} open roles from ${p.companies.toLocaleString("en-IN")} companies this week.`;
+        line.hidden = false;
+      })
+      .catch(() => {});
     return () => {
       stop();
       el?.removeEventListener("click", click);

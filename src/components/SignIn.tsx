@@ -135,7 +135,7 @@ export function SignIn({ note }: { note?: string } = {}) {
   const head = {
     signUp: [
       "Start free",
-      "Pick a password. Sales and GTM people get in straight away.",
+      "Pick a password. GTM people get in straight away.",
     ],
     signIn: ["Welcome back", "Sign in to pick up where you left off."],
     reset: [
@@ -186,7 +186,7 @@ export function SignIn({ note }: { note?: string } = {}) {
         <section>
         <p className="rise inline-flex items-center gap-2 rounded-full border border-line px-3 py-1 text-xs text-ink-2">
           <span className="h-1.5 w-1.5 rounded-full bg-accent" />
-          For SDRs, AEs and sales leaders, wherever you are
+          For sales, customer success, partnerships and RevOps people
         </p>
         {journeyOn ? (
           // The story above already says the headline; here the form's side says what starting takes.
@@ -204,10 +204,10 @@ export function SignIn({ note }: { note?: string } = {}) {
         </p>
         <p style={{ animationDelay: "160ms" }} className="rise mt-6 max-w-xl text-lg leading-relaxed text-ink-2">{pitch}</p>
         <a href="#top-jobs" style={{ animationDelay: "240ms" }} className="rise mt-6 flex w-fit items-center gap-2 text-sm font-medium text-accent hover:underline">
-          Not ready to join? See your top 5 sales jobs from your CV →
+          Not ready to join? See your top 5 GTM jobs from your CV →
         </a>
         <Link href="/cv-review" style={{ animationDelay: "260ms" }} className="rise mt-2 flex w-fit items-center gap-2 text-sm text-ink-2 hover:text-accent hover:underline">
-          Or get a free CV review for sales roles
+          Or get a free CV review for GTM roles
         </Link>
         <p style={{ animationDelay: "300ms" }} className="rise mt-6 text-sm text-ink-3">Never invents facts · No spam applying · Open source</p>
         </section>
