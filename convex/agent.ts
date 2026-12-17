@@ -10,7 +10,7 @@ import { api, internal } from "./_generated/api";
 import type { Doc, Id } from "./_generated/dataModel";
 import { env, type ActionCtx } from "./_generated/server";
 import { action, internalAction } from "./lib/aiAction";
-import { askJSON, readBulk, sendBulk, streamChat } from "./lib/ai";
+import { askJSON, cancelBulk, readBulk, sendBulk, streamChat } from "./lib/ai";
 import { planHistory } from "./lib/chatHistory";
 import type Anthropic from "@anthropic-ai/sdk";
 import { isOwnerEmail, requireUserId } from "./lib/auth";
@@ -21,7 +21,7 @@ import { checkTitles, buildLetter, buildPack, callScript, chatSystemPrompt, less
 import type { ContactWithChat } from "./lib/chats";
 import { AGGREGATORS, companyKey, junkCompany, mergeRepeats, storeRetailJob } from "./lib/company";
 import { tidyMessage } from "./lib/messageText";
-import { AUTOPILOT_SCORES, FRESH_FIT, FRESH_SCORES, MAX_STORIES, fitsModes, type WorkMode } from "./lib/defaults";
+import { AUTOPILOT_SCORES, BULK_POLL, bulkDeadline, FRESH_FIT, FRESH_SCORES, MAX_STORIES, fitsModes, type WorkMode } from "./lib/defaults";
 import { emailOn, freshEmail, sendEmail } from "./lib/email";
 import { settleLimited } from "./lib/pool";
 import { pdfText } from "./lib/pdfText";
@@ -964,8 +964,7 @@ async function scoreIds(ctx: ActionCtx, { userId, resume, resumeFor, tracks, loc
               description: job.description,
               companyLogo: job.companyLogo,
               seniority: job.seniority,
-              scores: s.scores.map((x) => ({ trackKey: x.trackId, score: Math.max(0, Math.min(100, Math.round(x.score))), reason: x.reason, gaps: x.gaps })),
-              brief: { whatTheyWant: s.whatTheyWant, watchOuts: s.watchOuts, blocker: s.blocker.trim() || undefined },
+              ...scoreFields(s),
             });
           } catch (err) {
             failed++;
@@ -976,6 +975,89 @@ async function scoreIds(ctx: ActionCtx, { userId, resume, resumeFor, tracks, loc
     }
     return { scored: ids.length - failed, failed, lastError };
 }
+
+/** A score answer as the job saves it. */
+function scoreFields(s: z.infer<typeof ScoreSchema>) {
+  return {
+    scores: s.scores.map((x) => ({ trackKey: x.trackId, score: Math.max(0, Math.min(100, Math.round(x.score))), reason: x.reason, gaps: x.gaps })),
+    brief: { whatTheyWant: s.whatTheyWant, watchOuts: s.watchOuts, blocker: s.blocker.trim() || undefined },
+  };
+}
+
+/**
+ * Morning scores go in one half-price bulk request (17 Dec 2026: same scores in a side-by-side test, answers back in
+ * 1.5 minutes). morningBulkCheck saves them; if bulk can't be sent, the jobs are scored the normal way at once.
+ */
+async function scoreMorning(ctx: ActionCtx, me: Context, ids: Id<"jobs">[]) {
+  try {
+    const cv = requireResume(me.resume);
+    const cvFor = (t: { key: string }) => me.resumeFor[t.key] ?? cv;
+    const past: PastOutcome[] = await ctx.runQuery(internal.jobs.pastOutcomes, { userId: me.userId, now: Date.now() });
+    const asks: Parameters<typeof sendBulk>[0] = [];
+    for (const jobId of ids) {
+      const job = await withDescription(ctx, (await ctx.runQuery(internal.jobs.forAction, { userId: me.userId, jobId })) as Doc<"jobs">);
+      await ctx.runMutation(internal.jobs.patchForAction, { userId: me.userId, jobId, description: job.description, companyLogo: job.companyLogo, seniority: job.seniority });
+      asks.push({ id: jobId, ...scoreAsk(job, cvFor, me.tracks, me.location, me.markets, past) });
+    }
+    const batchId = await sendBulk(asks);
+    await ctx.scheduler.runAfter(BULK_POLL, internal.agent.morningBulkCheck, { userId: me.userId, batchId, jobIds: ids, deadline: bulkDeadline(Date.now()) });
+    return ids.length;
+  } catch (err) {
+    console.warn("Bulk scoring failed, scoring now", String(err));
+    return (await scoreIds(ctx, me, ids)).scored;
+  }
+}
+
+/**
+ * Saves a member's morning bulk scores once they're back. Not back by the deadline (9:15 IST at the latest): the
+ * bulk request is stopped and the jobs are scored the normal way, so the 9:30 email always has them. Any answer
+ * missing or unreadable is scored the normal way too.
+ */
+export const morningBulkCheck = internalAction({
+  args: { userId: v.id("users"), batchId: v.string(), jobIds: v.array(v.id("jobs")), deadline: v.number() },
+  returns: v.null(),
+  handler: async (ctx, { userId, batchId, jobIds, deadline }) => {
+    try {
+      let r: Awaited<ReturnType<typeof readBulk>> | null = null;
+      try {
+        r = await readBulk(batchId, "scoreJob");
+      } catch (err) {
+        console.warn("Bulk scoring check failed", String(err));
+      }
+      if (!r || r.status !== "ended") {
+        if (Date.now() < deadline) {
+          await ctx.scheduler.runAfter(BULK_POLL, internal.agent.morningBulkCheck, { userId, batchId, jobIds, deadline });
+          return null;
+        }
+        console.warn("Bulk scoring late, scoring now", batchId);
+        try {
+          await cancelBulk(batchId);
+        } catch (err) {
+          console.warn("Bulk cancel failed", String(err));
+        }
+        await scoreIds(ctx, await contextFor(ctx, userId), jobIds);
+      } else {
+        const left = new Set<string>(jobIds);
+        for (const a of r.answers) {
+          if (!a.text || !left.has(a.id)) continue;
+          try {
+            const s = ScoreSchema.parse(JSON.parse(a.text));
+            await ctx.runMutation(internal.jobs.patchForAction, { userId, jobId: a.id as Id<"jobs">, ...scoreFields(s) });
+            left.delete(a.id);
+          } catch (err) {
+            console.warn("Bulk answer unusable", a.id, String(err));
+          }
+        }
+        if (left.size) await scoreIds(ctx, await contextFor(ctx, userId), [...left] as Id<"jobs">[]);
+      }
+      const strong: number = await ctx.runQuery(internal.jobs.strongSince, { userId, since: Date.now() - 86_400_000 });
+      await ctx.runMutation(internal.users.setAutopilotStrong, { userId, strong });
+    } catch (err) {
+      console.error("Bulk scoring save failed", String(err));
+    }
+    return null;
+  },
+});
 
 /**
  * Scoring test (16 Dec 2026, owner: "I would like to switch to GPT"): scores a member's already-scored jobs again on
@@ -1005,46 +1087,6 @@ export const gptScoreTest = internalAction({
       }
     }
     return rows;
-  },
-});
-
-/**
- * Bulk scoring test (16 Dec 2026, owner: test half-price bulk scoring for the 8am run): sends members' already-scored
- * jobs in one bulk request and returns their current scores to compare. Writes nothing; run by hand, then
- * batchScoreCheck with the id until it has ended.
- */
-export const batchScoreTest = internalAction({
-  args: { userIds: v.array(v.id("users")), each: v.optional(v.number()) },
-  handler: async (ctx, { userIds, each }) => {
-    const asks: Parameters<typeof sendBulk>[0] = [];
-    const now: { jobId: string; member: string; scores: { trackKey: string; score: number }[] }[] = [];
-    for (const userId of userIds) {
-      const me = await contextFor(ctx, userId);
-      const cv = requireResume(me.resume);
-      const cvFor = (t: { key: string }) => me.resumeFor[t.key] ?? cv;
-      const past: PastOutcome[] = await ctx.runQuery(internal.jobs.pastOutcomes, { userId, now: Date.now() });
-      const jobs = await ctx.runQuery(internal.jobs.scoredByAction, { userId, each: each ?? 5, now: Date.now() });
-      for (const j of jobs) {
-        const job = await withDescription(ctx, (await ctx.runQuery(internal.jobs.forAction, { userId, jobId: j._id })) as Doc<"jobs">);
-        asks.push({ id: j._id, ...scoreAsk(job, cvFor, me.tracks, me.location, me.markets, past) });
-        now.push({ jobId: j._id, member: ["new", "dismissed"].includes(j.status) ? "passed over" : "took up", scores: j.scores.map((x) => ({ trackKey: x.trackKey, score: x.score })) });
-      }
-    }
-    return { batchId: await sendBulk(asks), now };
-  },
-});
-
-/** The bulk test's answers: state and minutes taken, then each job's new scores and the tokens they used. */
-export const batchScoreCheck = internalAction({
-  args: { batchId: v.string() },
-  handler: async (_ctx, { batchId }) => {
-    const r = await readBulk(batchId);
-    const answers = r.answers.map((a) => {
-      if (!a.text) return { jobId: a.id, error: a.error };
-      const s = ScoreSchema.parse(JSON.parse(a.text));
-      return { jobId: a.id, scores: s.scores.map((x) => ({ trackKey: x.trackId, score: Math.round(x.score) })), usage: a.usage };
-    });
-    return { status: r.status, counts: r.counts, createdAt: r.createdAt, endedAt: r.endedAt, answers };
   },
 });
 
@@ -1112,6 +1154,7 @@ export const autopilotFor = internalAction({
       const limit = tier === "paid" ? AUTOPILOT_SCORES : 0;
       const unscored: Id<"jobs">[] = limit ? await ctx.runQuery(internal.jobs.unscoredIds, { userId, limit }) : [];
       if (unscored.length && me.resume) {
+        const toScore: Id<"jobs">[] = [];
         // Twelve at a time, so a nearly used-up allowance still scores what it can.
         for (let i = 0; i < unscored.length; i += 12) {
           const batch = unscored.slice(i, i + 12);
@@ -1122,8 +1165,10 @@ export const autopilotFor = internalAction({
             console.warn("Autopilot scoring stopped", String(err));
             break;
           }
-          scored += (await scoreIds(ctx, me, batch)).scored;
+          toScore.push(...batch);
         }
+        // Sent in bulk at half price; the scores land a few minutes later (morningBulkCheck).
+        if (toScore.length) scored = await scoreMorning(ctx, me, toScore);
       }
       // Companies that just raised money and new YC companies, once a week on Mondays: funding news moves slowly.
       let funded = 0;

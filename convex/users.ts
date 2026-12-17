@@ -549,6 +549,17 @@ export const recordAutopilot = internalMutation({
   },
 });
 
+/** The morning's strong-fit count once bulk scores are in, since they can land after the run was recorded. */
+export const setAutopilotStrong = internalMutation({
+  args: { userId: v.id("users"), strong: v.number() },
+  returns: v.null(),
+  handler: async (ctx, { userId, strong }) => {
+    const profile = await profileFor(ctx, userId);
+    if (profile.lastAutopilot) await ctx.db.patch("profiles", profile._id, { lastAutopilot: { ...profile.lastAutopilot, strong } });
+    return null;
+  },
+});
+
 export const saveResumeForAction = internalMutation({
   args: { userId: v.id("users"), resumeId: v.id("resumes"), resume: resumeV },
   handler: async (ctx, { userId, resumeId, resume }) => {

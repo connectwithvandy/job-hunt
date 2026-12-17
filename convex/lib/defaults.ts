@@ -35,6 +35,16 @@ export const MAX_STORIES = 20;
  */
 export const AUTOPILOT_SCORES = 5;
 
+/** How often the morning bulk scores are checked for. */
+export const BULK_POLL = 2 * 60_000;
+
+/** When morning bulk answers must be back: 30 minutes after sending, and never past 9:15 IST, so the 9:30 email has scores. */
+export function bulkDeadline(sent: number) {
+  const cutoff = new Date(sent);
+  cutoff.setUTCHours(3, 45, 0, 0);
+  return sent < cutoff.getTime() ? Math.min(sent + 30 * 60_000, cutoff.getTime()) : sent + 30 * 60_000;
+}
+
 /** New roles scored for one person each time the careers boards are read during the day: off (see agent.freshFor). */
 export const FRESH_SCORES = 3;
 

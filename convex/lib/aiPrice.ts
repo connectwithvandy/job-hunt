@@ -18,10 +18,11 @@ const SEARCH_USD = 0.01;
 
 export type AiUseRow = { feature: string; model: string; input: number; cached: number; stored: number; output: number; searches: number };
 
-/** Dollars for one call. A model not in the table is priced like Opus, so a new model never looks free. */
+/** Dollars for one call. A model not in the table is priced like Opus, so a new model never looks free. A ":bulk" model is half price. */
 export function callCost(r: Omit<AiUseRow, "feature">): number {
-  const p = PRICES[r.model] ?? PRICES["claude-opus-5-5"];
-  return (r.input * p.input + r.output * p.output + r.cached * p.cached + r.stored * p.stored) / 1e6 + r.searches * SEARCH_USD;
+  const bulk = r.model.endsWith(":bulk");
+  const p = PRICES[r.model.replace(/:bulk$/, "")] ?? PRICES["claude-opus-5-5"];
+  return ((r.input * p.input + r.output * p.output + r.cached * p.cached + r.stored * p.stored) / 1e6) * (bulk ? 0.5 : 1) + r.searches * SEARCH_USD;
 }
 
 /** Calls and dollars per feature, most expensive first. */

@@ -297,8 +297,8 @@ export async function sendBulk(asks: { id: string; system: string; prompt: strin
   return batch.id;
 }
 
-/** A bulk request's state, and once it has ended, each answer's text and tokens by id. */
-export async function readBulk(batchId: string) {
+/** A bulk request's state, and once it has ended, each answer's text and tokens by id. With a feature, each answer is logged as a half-price ":bulk" call. */
+export async function readBulk(batchId: string, feature?: string) {
   const client = new Anthropic({ apiKey: env.ANTHROPIC_API_KEY });
   const batch = await client.beta.messages.batches.retrieve(batchId);
   const answers: { id: string; text?: string; error?: string; usage?: Usage }[] = [];
@@ -310,9 +310,15 @@ export async function readBulk(batchId: string) {
       }
       const used: Usage = { input: 0, cached: 0, stored: 0, output: 0, searches: 0 };
       addUsage(used, r.result.message.usage);
+      if (feature) await logUse(feature, `${r.result.message.model}:bulk`, used);
       const text = r.result.message.content.flatMap((b) => (b.type === "text" ? [b.text] : [])).join("");
       answers.push({ id: r.custom_id, text, usage: used });
     }
   }
   return { status: batch.processing_status, counts: batch.request_counts, createdAt: batch.created_at, endedAt: batch.ended_at, answers };
+}
+
+/** Stops a bulk request; answers already written are still charged. */
+export async function cancelBulk(batchId: string) {
+  await new Anthropic({ apiKey: env.ANTHROPIC_API_KEY }).beta.messages.batches.cancel(batchId);
 }

@@ -187,7 +187,7 @@ export async function scoreJob(job: Job, resumeFor: (track: { key: string }) => 
   return askJSON(scoreAsk(job, resumeFor, tracks, location, markets, past, tier, openai));
 }
 
-/** What scoreJob asks the AI, also sent in bulk by the bulk scoring test (agent.batchScoreTest). */
+/** What scoreJob asks the AI, also sent in bulk for the morning scores (agent.scoreMorning). */
 export function scoreAsk(job: Job, resumeFor: (track: { key: string }) => Resume, tracks: Track[], location = "", markets = "", past: PastOutcome[] = [], tier: Tier = "standard", openai?: string) {
   const active = tracks.filter((t) => t.status === "active");
   const matching = active.filter((t) => job.trackKey === t.key || t.titles.some((title) => titleMatches(title, job.title)));

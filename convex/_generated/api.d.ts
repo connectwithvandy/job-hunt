@@ -126,7 +126,6 @@ import type * as postedJobs from "../postedJobs.js";
 import type * as prospects from "../prospects.js";
 import type * as publicRoles from "../publicRoles.js";
 import type * as scoreSpread from "../scoreSpread.js";
-import type * as seo from "../seo.js";
 import type * as serviceCheck from "../serviceCheck.js";
 import type * as setupHelp from "../setupHelp.js";
 import type * as setupHelpData from "../setupHelpData.js";
@@ -271,7 +270,6 @@ declare const fullApi: ApiFromModules<{
   prospects: typeof prospects;
   publicRoles: typeof publicRoles;
   scoreSpread: typeof scoreSpread;
-  seo: typeof seo;
   serviceCheck: typeof serviceCheck;
   setupHelp: typeof setupHelp;
   setupHelpData: typeof setupHelpData;
