@@ -88,6 +88,8 @@ export default defineSchema({
     stored: v.number(),
     output: v.number(),
     searches: v.number(),
+    /** Whose call it was, when known (from 17 Dec 2026), to see what each member costs. */
+    userId: v.optional(v.id("users")),
   }).index("by_at", ["at"]),
   /** Everyone's usage totals, saved once a night, so the night email can show what changed that day (stats.nightFacts). */
   /** Who each morning search started with, so the health count matches the run, not people who joined later that day (1 Dec). */

@@ -9,7 +9,14 @@ type Def = { handler: (ctx: never, args: never) => unknown };
 
 function withStore<T extends Def>(def: T): T {
   const handler = def.handler as (ctx: unknown, args: unknown) => unknown;
-  return { ...def, handler: (ctx: never, args: never) => aiStore.run({ ctx }, () => handler(ctx, args)) };
+  // The member the run is for: its userId argument when it has one, else the signed-in member (looked up at log time).
+  return {
+    ...def,
+    handler: (ctx: never, args: never) => {
+      const userId = (args as { userId?: unknown } | undefined)?.userId;
+      return aiStore.run({ ctx, userId: typeof userId === "string" ? userId : undefined }, () => handler(ctx, args));
+    },
+  };
 }
 
 export const action = ((def: Def) => rawAction(withStore(def) as never)) as typeof rawAction;

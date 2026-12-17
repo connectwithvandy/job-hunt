@@ -2,13 +2,14 @@
 
 import { AsyncLocalStorage } from "node:async_hooks";
 import Anthropic from "@anthropic-ai/sdk";
+import { getAuthUserId } from "@convex-dev/auth/server";
 import { makeFunctionReference } from "convex/server";
 import { ConvexError } from "convex/values";
 import { z } from "zod";
 import { env, type ActionCtx } from "../_generated/server";
 
 /** The running action's ctx, set by lib/aiAction.ts, so each AI call can be logged for the cost lines. */
-export const aiStore = new AsyncLocalStorage<{ ctx: ActionCtx }>();
+export const aiStore = new AsyncLocalStorage<{ ctx: ActionCtx; userId?: string }>();
 
 type Usage = { input: number; cached: number; stored: number; output: number; searches: number };
 
@@ -23,10 +24,12 @@ function addUsage(sum: Usage, u: Anthropic.Beta.BetaUsage) {
 /** Saves one call's tokens to the AI call log. A failed save never breaks the feature. */
 async function logUse(feature: string, model: string, u: Usage) {
   console.log(`AI ${feature} ${model}: ${u.input} in, ${u.cached} cached, ${u.stored} stored, ${u.output} out, ${u.searches} searches`);
-  const ctx = aiStore.getStore()?.ctx;
-  if (!ctx) return;
+  const store = aiStore.getStore();
+  if (!store) return;
+  const { ctx } = store;
   try {
-    await ctx.runMutation(makeFunctionReference<"mutation">("aiUse:log"), { feature, model, ...u });
+    const userId = store.userId ?? (await getAuthUserId(ctx).catch(() => null)) ?? undefined;
+    await ctx.runMutation(makeFunctionReference<"mutation">("aiUse:log"), { feature, model, ...u, ...(userId ? { userId } : {}) });
   } catch (err) {
     console.error("AI log failed:", String(err).slice(0, 200));
   }
